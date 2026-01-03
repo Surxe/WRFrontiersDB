@@ -4,6 +4,7 @@ import Icon from '../../../components/Icon.astro';
 import LocalizedText from '../../../components/LocalizedText.astro';
 import VersionList from '../../../components/VersionList.astro';
 import ObjectPageScripts from '../../../components/ObjectPageScripts.astro';
+import ParseObjectPage from '../../../components/ParseObjectPage.astro';
 import { generateObjectStaticPaths, getParseObject, getVersionsData } from '../../../utils/parse_object';
 
 export async function getStaticPaths() {
@@ -11,7 +12,7 @@ export async function getStaticPaths() {
 }
 
 const { id, version } = Astro.params;
-const { moduleVersions } = Astro.props;
+const { objectVersions } = Astro.props;
 
 const module = getParseObject<Module>(id, version, "Objects/Module.json");
 
@@ -23,11 +24,13 @@ const defaultName = module.name?.en || module.id;
 
 ---
 
-<html>
-  <head>
-    <title>{module.id} - {version}</title>
-  </head>
-  <body>
+<ParseObjectPage>
+  <LocalizedText 
+    id="module-name-title"
+    tag="title"
+    localizationKey={module.name}
+    slot="head"
+  />
     <p>Back to <a href="/WRFrontiersDB-Site/modules">Modules</a></p>
     <LocalizedText 
       id="module-name"
@@ -53,7 +56,7 @@ const defaultName = module.name?.en || module.id;
     <VersionList 
       parseObjectUrl="modules"
       id={id}
-      myVersions={moduleVersions}
+      myVersions={objectVersions}
       versionsData={versions}
     />
     
@@ -62,5 +65,4 @@ const defaultName = module.name?.en || module.id;
       objectData={module}
       jsFileName="module_page.js"
     />
-  </body>
-</html>
+</ParseObjectPage>

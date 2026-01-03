@@ -1,0 +1,21 @@
+---
+import ParseObjectList from '../components/ParseObjectList.astro';
+import BackToHome from '../components/BackToHome.astro';
+import ParseObjectListPage from '../components/ParseObjectListPage.astro';
+import { getAllVersions } from '../utils/parse_object';
+
+const { versions, latestVersion } = getAllVersions();
+---
+
+<ParseObjectListPage title="Pilot Talent Types">
+    <BackToHome />
+    <h1>Pilot Talent Types</h1>
+    
+    <p>Showing pilot talent types from latest version: {versions[latestVersion].title} ({latestVersion})</p>
+
+    <ParseObjectList 
+      parseObjectFile="Objects/PilotTalentType.json" 
+      parseObjectUrl="pilot_talent_types" 
+      version={latestVersion}
+    />
+</ParseObjectListPage>
