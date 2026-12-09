@@ -45,7 +45,9 @@ What is open and why it matters.
 **Proposed default:** optional. A suggestion, clearly not a decision.
 
 When a gap is closed, append a dated note under it (`**Resolved YYYY-MM-DD:** ...`).
-If closing it changes the decision, write a new ADR.
+If closing it changes the decision, write a new ADR. An agent may close a minor
+decision or design gap by adopting its recommendation, with
+`**Defaulted YYYY-MM-DD:** ...` instead; see `README.md`.
 
 ## References
 

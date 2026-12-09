@@ -40,8 +40,9 @@ def broken_references(known: set[str]) -> list[str]:
 
 
 def render(gaps: list[Gap]) -> str:
-    open_gaps = [g for g in gaps if not g.resolved]
-    done = [g for g in gaps if g.resolved]
+    open_gaps = [g for g in gaps if g.status == "open"]
+    defaulted = [g for g in gaps if g.status == "defaulted"]
+    done = [g for g in gaps if g.status == "resolved"]
     lines = [
         "# Open questions",
         "",
@@ -56,20 +57,29 @@ def render(gaps: list[Gap]) -> str:
         "- **design**: something has to be worked out and written down;",
         "- **action**: something has to be done.",
         "",
-        f"Open: {len(open_gaps)}. Resolved: {len(done)}.",
+        "A gap is in one of three states:",
+        "",
+        "- **open**: still to be closed;",
+        "- **defaulted**: a minor decision or design gap that an agent closed by adopting",
+        "  its recommendation, without maintainer review. It stands unless the maintainer",
+        "  reopens it (by deleting the `Defaulted` note) or confirms it (with a `Resolved`",
+        "  note);",
+        "- **resolved**: settled by the maintainer.",
+        "",
+        f"Open: {len(open_gaps)}. Defaulted: {len(defaulted)}. Resolved: {len(done)}.",
         "",
         "## Counts",
         "",
-        "| Kind | Open |",
-        "|---|---|",
+        "| Kind | Open | Defaulted |",
+        "|---|---|---|",
     ]
     for kind in KINDS:
-        lines.append(f"| {kind} | {sum(1 for g in open_gaps if g.kind == kind)} |")
+        n_open = sum(1 for g in open_gaps if g.kind == kind)
+        n_def = sum(1 for g in defaulted if g.kind == kind)
+        lines.append(f"| {kind} | {n_open} | {n_def} |")
     lines += ["", "## By ADR", ""]
-    current = ""
-    for gap in open_gaps:
-        if gap.adr != current:
-            current = gap.adr
+    for index, gap in enumerate(open_gaps):
+        if index == 0 or open_gaps[index - 1].adr != gap.adr:
             lines += [
                 f"### ADR-{gap.adr}: {gap.adr_title}",
                 "",
@@ -78,9 +88,22 @@ def render(gaps: list[Gap]) -> str:
             ]
         link = f"[{gap.gap_id}](adr/{gap.adr_file})"
         lines.append(f"| {link} | {gap.kind} | {cell(gap.needed_by)} | {cell(gap.title)} |")
-        following = open_gaps[open_gaps.index(gap) + 1 :]
-        if not following or following[0].adr != gap.adr:
+        if index + 1 == len(open_gaps) or open_gaps[index + 1].adr != gap.adr:
             lines.append("")
+    if defaulted:
+        lines += [
+            "## Defaulted",
+            "",
+            "Closed on an agent's recommendation and not reviewed by the maintainer. The",
+            "note under each gap says what was adopted.",
+            "",
+            "| Gap | Kind | Defaulted | Question |",
+            "|---|---|---|---|",
+        ]
+        for gap in defaulted:
+            link = f"[{gap.gap_id}](adr/{gap.adr_file})"
+            lines.append(f"| {link} | {gap.kind} | {gap.defaulted} | {cell(gap.title)} |")
+        lines.append("")
     if done:
         lines += ["## Resolved", "", "| Gap | Resolved | Question |", "|---|---|---|"]
         for gap in done:

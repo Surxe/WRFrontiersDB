@@ -135,6 +135,10 @@ incomplete); or write the week with the unmapped name recorded as text. This is 
 product choice as much as a technical one, and it decides whether discount weeks can
 block.
 
+**Defaulted 2026-12-08:** Write the week with every item, recording an unmapped name as
+text, and report it. The week goes live on time, and adding an alias plus a rebuild
+fills the gap. A week never blocks on mapping.
+
 ### G-0017-2. The matcher, and Jev's place in it
 
 - **Kind:** design
@@ -175,6 +179,10 @@ announcement is stored, the expansion rule becomes part of every build and old w
 change when a robot's parts change. Whatever is chosen, the imported weeks can only
 ever hold the expansion, so both kinds of week must be readable side by side.
 
+**Defaulted 2026-12-08:** A new week stores both what was announced and its expansion as
+it was computed when the week was written. Old weeks never change when a robot's parts
+change. Imported weeks hold only the expansion, with the announced field empty.
+
 ### G-0017-5. Prediction history as state
 
 - **Kind:** decision
@@ -185,6 +193,9 @@ keeps a per-week record of what it would have predicted. If the formula changes,
 rows reflect the old formula and cannot be regenerated as they were. Under ADR-0012
 anything that cannot be rebuilt is state. These files are not on the state list. See
 G-0012-5.
+
+**Defaulted 2026-12-08:** Yes, both prediction files are state and go under `state/`.
+Added to G-0012-5's list.
 
 ### G-0017-6. The link-preview screenshot
 
@@ -204,6 +215,10 @@ the image. Since DV pull request #90 a build step reads each captured image's re
 size and writes it into every built page that uses that image. The merged Site needs
 the same step: whatever builds `/discounts/` must declare the captured size, not a
 fixed one.
+
+**Defaulted 2026-12-08:** As described: Puppeteer captures the table in the Site build,
+and the build writes the captured image's real size into each page's `og:image` tags, as
+DV pull request #90 does.
 
 ### G-0017-7. Detection depends on a third party's page
 
@@ -233,6 +248,9 @@ reports nothing.
 Today: six polls a day on Mondays and Fridays, four Tuesday to Thursday, two at
 weekends, and an email only on a new week or a problem. Whether both carry over
 unchanged is assumed, not decided.
+
+**Defaulted 2026-12-08:** Both carry over unchanged: the same poll schedule, and an
+email only on a new week or a problem.
 
 ### G-0017-9. The Discord scheduled event as a second announcement source
 

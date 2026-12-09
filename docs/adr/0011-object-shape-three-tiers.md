@@ -139,6 +139,11 @@ a crashed stage stops a run, and a parse with `logger.error` lines is still publ
 Recent parse runs logged no ERROR lines (baseline, section 2.1), so the rule would not
 have blocked them.
 
+**Defaulted 2026-12-08:** The rule is "ERROR and above blocks". `UNKNOWN_PROPERTY` keeps
+its number and does not block. Before the rule is switched on, every existing
+`logger.error` call is classified, and advisory ones are lowered to WARNING; the rule
+then covers every stage.
+
 ### G-0011-2. The tier 2 split was the assistant's reading
 
 - **Kind:** decision
@@ -147,6 +152,10 @@ have blocked them.
 The maintainer said tier 2 should raise errors "to an extent". The split in the table
 (wrong shape or value type is an error; a changed set of keys is a warning) is the
 assistant's interpretation and has not been confirmed.
+
+**Defaulted 2026-12-08:** The split in the table is adopted: a wrong shape or value type
+is an error, a changed set of keys is a warning. It fits "to an extent" and can be
+tightened per type when the first type is reshaped.
 
 ### G-0011-3. The format of the lifting map
 
@@ -185,6 +194,10 @@ measured.
 Decision 7 validates at the end of parsing and at database build. If both use the same
 models on the same documents, the second run can only catch corruption between the two
 stages. If the first is meant to be a quicker, partial check, that should be said.
+
+**Defaulted 2026-12-08:** Both validations use the same models in full. The first fails
+the run close to its cause; the second guards against anything changing the documents
+between stages and costs little. That is the stated purpose of each.
 
 ## References
 

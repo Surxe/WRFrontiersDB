@@ -101,6 +101,9 @@ generator: it must leave out any historical slug that is some object's current s
 the same route. If it does not, reusing a freed name would make the new object's page
 unreachable.
 
+**Defaulted 2026-12-08:** The generator leaves out any historical slug that is some
+object's current slug in the same route, and a test covers a freed name being reused.
+
 ### G-0013-2. The redirect limit
 
 - **Kind:** verification
@@ -122,6 +125,9 @@ to B to C. If it goes A to B and back to A, the history contains A, which is als
 current, and G-0013-1's rule drops it. The generator needs both behaviours and tests
 for them.
 
+**Defaulted 2026-12-08:** The generator resolves every chain to its final slug, drops
+entries that point back to a current slug (G-0013-1), and has tests for both.
+
 ### G-0013-4. A reused name silently points somewhere else
 
 - **Kind:** decision
@@ -133,6 +139,9 @@ behaviour for a renamed-and-replaced game item, but it means "an old link never
 breaks" is not the same as "an old link always shows what it showed". Stated here so
 the trade is deliberate.
 
+**Defaulted 2026-12-08:** The trade is accepted: an old link opens whatever object holds
+the name now.
+
 ### G-0013-5. Seeding the history at migration
 
 - **Kind:** design
@@ -143,6 +152,10 @@ changes, or the migration's own changes will not get redirects. The import there
 has to read today's slug map as the first recorded state. If the slug rules are also
 changed during the migration, the first new build produces a burst of history entries;
 see G-0013-2.
+
+**Defaulted 2026-12-08:** The import records today's live slug map as the first history
+entry, before any rule or route change is applied. Slug rule changes are made in a
+separate, later release, so their redirects are counted on their own (G-0013-2).
 
 ### G-0013-6. Redirect sources and trailing slashes
 
@@ -163,6 +176,9 @@ link.
 History is per object within a route. If the game moved an object to a different type,
 its page would move to a different route folder. Nothing handles that. It may never
 happen; it is listed so that it is a known limit.
+
+**Defaulted 2026-12-08:** Accepted as a known limit. If it happens, the gate's slug
+check reports it and a redirect is added by hand.
 
 ### G-0013-8. The evidence window is short
 

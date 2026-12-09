@@ -112,6 +112,11 @@ Three details are open:
   evening, local time, lands on a different date in UTC. The code version should name
   its clock.
 
+**Defaulted 2026-12-08:** Tags carry a `v` prefix and keep leading zeros (`v2026.10.09`,
+`v2026.10.09.2`), dated by the UTC day, the same clock as the data version. The
+workspace packages stay at version `0.0.0`; the release version reaches the code as a
+build argument written into the image, so Python's normalisation never applies to it.
+
 ### G-0005-2. A tag whose build fails
 
 - **Kind:** decision
@@ -124,6 +129,10 @@ commit before tagging at all.
 
 **Proposed default:** refuse to tag a commit whose CI run on `main` is not green, and
 never move or delete a pushed tag.
+
+**Defaulted 2026-12-08:** The proposed default is adopted: `wrf release` refuses to tag
+a commit whose CI run on `main` is not green, and a pushed tag is never moved or
+deleted. A tag that still fails to build is followed by the next `.N`.
 
 ### G-0005-3. A code release that changes the data
 
@@ -180,6 +189,12 @@ like, who changes them or when. For the schema: is it an integer bumped by hand 
 any incompatible change, or derived from the models (a hash)? A derived value cannot be
 forgotten but changes on every edit, compatible or not.
 
+**Defaulted 2026-12-08:** The schema version is an integer bumped by hand on any
+incompatible change. A test compares a hash of the models' JSON Schema with a hash
+recorded next to the version; when the models change, the test fails until the hash is
+updated, which forces a deliberate bump-or-not decision without bumping on every edit.
+API versions are G-0018-6.
+
 ### G-0005-7. Urgent fixes
 
 - **Kind:** decision
@@ -190,6 +205,10 @@ whatever else is on `main`. If `main` holds unfinished work, the choices are to 
 from a branch cut at the last tag, or to always keep `main` releasable. Neither is
 stated. The commit-hash image tag (decision 4) makes a branch release mechanically
 possible.
+
+**Defaulted 2026-12-08:** `main` is kept releasable: unfinished work stays on branches
+or behind a switch. If `main` is ever not releasable when a fix is urgent, the fix is
+released from a branch cut at the last tag, then merged into `main`.
 
 ## References
 

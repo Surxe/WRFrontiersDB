@@ -156,6 +156,9 @@ the whole image set at 140 MB, that is harmless for years. With content-hashed n
 every changed image leaves its old version behind as well. A clean-up rule (delete
 what no kept database refers to) can wait but should be written down as owed.
 
+**Defaulted 2026-12-08:** No clean-up for now. Owed: a manual command that deletes
+objects referenced by no kept database, written when storage use passes 1 GB.
+
 ### G-0020-3. How code in the browser gets hashes and copies
 
 - **Kind:** design
@@ -169,6 +172,9 @@ See ADR-0009, G-0009-6.
 *Narrowed 2026-10-20:* ADR-0009, G-0009-6 settled that the Site build generates the
 browser's data files from the database; whichever answer is chosen here is produced
 by that same build.
+
+**Defaulted 2026-12-08:** The object tables shipped to the browser carry each asset's
+hash and sizes, written by the same Site build; no separate manifest.
 
 ### G-0020-4. Model files: caching, compression and cross-origin access
 
@@ -194,6 +200,11 @@ downloads at full size, and pre-compressing the stored files becomes the fallbac
 - Are images scaled up if the game ships one smaller than expected? (No, presumably.)
 - Which tool does the conversion in the pipeline image: ImageMagick as measured, or a
   Python library? The choice sets the encoder version.
+
+**Defaulted 2026-12-08:** Sizes refer to the longest side. The small copy of a lossless
+image is also lossless. Images are never scaled up. Conversion uses Pillow, so the
+encoder's version is pinned in `uv.lock` and visible to the stage cache (G-0020-6); the
+quality setting is re-checked once against the ImageMagick measurements.
 
 ### G-0020-6. The encoder is an input to the hash
 
@@ -234,6 +245,11 @@ Not chosen: the upload tool; how it decides what to upload (compare hashes, or u
 everything); the content type and cache headers set on each object; and whether the
 upload is a pipeline stage or part of promotion. A full upload is about 2,100 objects,
 far inside the free allowance of write operations.
+
+**Defaulted 2026-12-08:** Uploads use boto3 (already a planned dependency) as a pipeline
+stage before the gate. It uploads only objects whose name or hash differs from what
+storage holds, sets the content type from the extension, and sets a long cache lifetime;
+how long depends on G-0020-1.
 
 ## References
 

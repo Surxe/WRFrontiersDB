@@ -125,6 +125,9 @@ last patch is the one most worth keeping.
 each promoted release overwrites `patches/wrfdb-<game version>.sqlite`. The last build
 of a patch is then always the one kept, with no dependence on a later event.
 
+**Defaulted 2026-12-08:** The proposed default is adopted: every promotion writes
+`patches/wrfdb-<game version>.sqlite`, overwriting the previous build of that patch.
+
 ### G-0015-2. Where the counter `n` comes from
 
 - **Kind:** design
@@ -135,6 +138,12 @@ source of truth is not chosen: the highest existing name in storage, a value in
 `state/`, or the previous database's `meta`. It must behave sensibly when a build
 fails the gate (is the number reused?), when the same inputs are built twice, and in
 staging (ADR-0008, G-0008-6).
+
+**Defaulted 2026-12-08:** Object storage is the source of truth: `n` is one more than
+the highest existing `n` for that game version. A candidate that fails the gate is not
+uploaded, so its number is used by the next build; reports name it as a candidate.
+Building the same inputs twice gives two numbers. Staging counts in its own bucket
+(G-0008-6).
 
 ### G-0015-3. What a rollback restores
 
@@ -194,6 +203,11 @@ cache, another is the promoted file, and two more are the previous releases. On 
 volume with 39 GB free this is small, but which copy is "the" file the services read,
 and who deletes what, should be decided in one place so that a cache clean-up cannot
 remove the file production is serving.
+
+**Defaulted 2026-12-08:** Services read only the promoted copy, at a fixed path outside
+DVC's project directory, which is a link to the current file in a `promoted/` folder
+holding the last three. Only promotion writes or deletes in that folder; DVC's clean-up
+touches only the cache and the stage outputs. This also answers G-0016-8.
 
 ## References
 

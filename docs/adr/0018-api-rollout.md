@@ -96,6 +96,9 @@ becomes hard to change once anything links to it.
 **Proposed default:** `api.<domain>` for production and a matching staging name, with
 the path-proxy question left open as planned.
 
+**Defaulted 2026-12-08:** The proposed default is adopted: `api.<domain>` for production
+and `api-staging.<domain>` for staging.
+
 ### G-0018-2. Who can reach the placeholder
 
 - **Kind:** decision
@@ -107,6 +110,9 @@ also serves interactive documentation and its schema by default, and anything ad
 for testing would be public too. A stated rule for wave 1 (for example: only
 `/v1/meta` is routed; documentation pages are switched off or kept behind a login)
 avoids deciding by accident.
+
+**Defaulted 2026-12-08:** In wave 1 only `/v1/meta` is routed. FastAPI's documentation
+pages and schema are switched off in production and staging; they are used locally.
 
 ### G-0018-3. Picking up a new database
 
@@ -151,6 +157,11 @@ complex endpoint its first real one.
 The path says `/v1`. What counts as a breaking change, how long an old version is
 kept, and how the API version relates to the schema version (ADR-0005, G-0005-6) are
 undefined.
+
+**Defaulted 2026-12-08:** A breaking change is removing or renaming a field, changing
+its type or meaning, or removing an endpoint; adding is not. A new major version is
+served next to the old one for at least three months. The API version is independent of
+the schema version; the API maps the schema to its own models.
 
 ### G-0018-7. How much of the Site the API serves
 

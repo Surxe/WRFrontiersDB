@@ -3,8 +3,8 @@
 
 Each ADR's header has a "Status" row and a "Record state" row. A record drafted for
 review is `Proposed` / `Draft for maintainer review`; once the maintainer has reviewed
-it, it is `Accepted` / `Reviewed`. This script checks the two rows agree, counts how
-many of each ADR's gaps are resolved, and rewrites the table between the
+it, it is `Accepted` / `Reviewed`. This script checks the two rows agree, counts each
+ADR's gaps by state (open, defaulted, resolved; see adr_lib.py), and rewrites the table between the
 `<!-- BEGIN generated: adr index -->` and `<!-- END generated: adr index -->` markers.
 The rest of the README is hand-written. Standard library only.
 
@@ -47,21 +47,25 @@ def header_problems(adrs: list[Adr]) -> list[str]:
 
 def render_index(adrs: list[Adr], gaps: list[Gap]) -> str:
     reviewed = sum(1 for a in adrs if a.record_state == REVIEWED)
-    resolved = sum(1 for g in gaps if g.resolved)
+
+    def count(items: list[Gap], status: str) -> int:
+        return sum(1 for g in items if g.status == status)
+
     lines = [
         BEGIN,
         "",
-        f"Reviewed: {reviewed} of {len(adrs)} ADRs. Questions resolved: {resolved} of {len(gaps)}.",
+        f"Reviewed: {reviewed} of {len(adrs)} ADRs. Questions: {count(gaps, 'open')} open, "
+        f"{count(gaps, 'defaulted')} defaulted, {count(gaps, 'resolved')} resolved, of {len(gaps)}.",
         "",
-        "| ADR | Topic | Status | Reviewed | Questions resolved |",
-        "|---|---|---|---|---|",
+        "| ADR | Topic | Status | Reviewed | Open | Defaulted | Resolved |",
+        "|---|---|---|---|---|---|---|",
     ]
     for adr in adrs:
         own = [g for g in gaps if g.adr == adr.number]
-        done = sum(1 for g in own if g.resolved)
         state = "Yes" if adr.record_state == REVIEWED else "No"
         lines.append(
-            f"| [{adr.number}]({adr.file}) | {cell(adr.title)} | {cell(adr.status)} | {state} | {done} / {len(own)} |"
+            f"| [{adr.number}]({adr.file}) | {cell(adr.title)} | {cell(adr.status)} | {state} "
+            f"| {count(own, 'open')} | {count(own, 'defaulted')} | {count(own, 'resolved')} |"
         )
     lines += ["", END]
     return "\n".join(lines)

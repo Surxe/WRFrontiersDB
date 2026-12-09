@@ -144,6 +144,12 @@ the same pair are distinguishable), and whether the destination type is one that
 objects at all. Also undecided: references whose destination type has no object file
 (if any exist), and self-references.
 
+**Defaulted 2026-12-08:** A row holds the source object, the destination object (as
+identified by G-0010-2) and the JSON path of the reference inside the source document.
+The source and path form the key, so two references between the same pair stay distinct.
+Self-references are kept. A destination whose type has no objects is kept, without a
+declared foreign key, and counted in the run report.
+
 ### G-0010-4. Text search does not cover what the bot does today
 
 - **Kind:** design
@@ -185,6 +191,12 @@ whichever values happen to be whole. Decisions needed: how missing fields and nu
 are distinguished, whether whole-number floats are integers, and how fields seen in
 only a few objects are treated. These choices become the contract.
 
+**Defaulted 2026-12-08:** A field absent from an object and a field present as null are
+different: absent makes the field optional, null makes its type nullable. A number field
+is an integer only if every value seen is whole and the Parser writes it as an integer;
+otherwise a float. A field seen in fewer than all objects is optional, and the generated
+draft lists those fields so a person decides each before the model is committed.
+
 ### G-0010-7. How localization is exposed
 
 - **Kind:** design
@@ -201,6 +213,10 @@ are not game data.
 chosen language, generated from this table at build time (ADR-0009, G-0009-6). This
 gap is now about what replaces that after cutover.
 
+**Defaulted 2026-12-08:** After cutover the Site keeps shipping the chosen language's
+whole file, generated from the table at build time, until a measured page weight shows a
+need to change. The table is then queried once per language per build.
+
 ### G-0010-8. The contents of `meta`
 
 - **Kind:** design
@@ -211,6 +227,12 @@ decisions: the game version and Steam manifest id, the build time, the minimum S
 version (ADR-0009, G-0009-1), and something that lets a reader detect a file that was
 only partly written.
 
+**Defaulted 2026-12-08:** `meta` holds: schema version, data release id, code version,
+game version, Steam manifest id, build time (UTC, ISO 8601), the minimum SQLite version,
+and a `complete` row written as the build's last statement. A reader treats a file
+without `complete` as partly written. The build also writes to a temporary name and
+renames at the end.
+
 ### G-0010-9. Whether promoted columns duplicate or replace document fields
 
 - **Kind:** decision
@@ -220,6 +242,9 @@ When `rarity` becomes a column, does it also stay inside `data`? Keeping both is
 simple for readers but allows the two to disagree if the build has a bug. Generated
 columns (computed by SQLite from the document) remove that risk and cost a little at
 build time.
+
+**Defaulted 2026-12-08:** Promoted columns are stored generated columns computed from
+`data`, so the two cannot disagree; they can be indexed like ordinary columns.
 
 ## References
 
