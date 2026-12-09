@@ -142,6 +142,11 @@ redirect); the visible text of each page between the live site and staging; and 
 bot's answers to a fixed list of queries, old bot against test bot. Without something
 like this, cutover is the test.
 
+**Defaulted 2026-12-08:** Do the parity check before cutover, with the three comparisons
+listed: every old address resolves, the visible text of each page against staging, and
+the bot's answers to a fixed list of queries against the test bot. Differences are
+reviewed, not required to be zero.
+
 ### G-0025-3. The risky assumptions should be tested before the work that depends on them
 
 - **Kind:** action
@@ -176,7 +181,8 @@ discovered one at a time:
 - how a code release that changes the data is deployed (ADR-0005, G-0005-3);
 - whether assets are named by content hash (ADR-0020, G-0020-1; ADR-0014, G-0014-1);
 - the Site being built twice, and which build is deployed (ADR-0014, G-0014-2);
-- staging storage as buckets or a prefix (ADR-0008, G-0008-2).
+- staging storage as buckets or a prefix (ADR-0008, G-0008-2; defaulted on 2026-12-08
+  to separate buckets).
 
 They interact, and are best decided together in one sitting, as a follow-up ADR.
 
@@ -190,6 +196,10 @@ enforcing it, across nine repositories that agents can edit. And each critical f
 must be made twice by hand. After the history merge, a fix made only in an old
 repository is silently lost at cutover. A simple guard: note the commit each old
 repository was merged at, and compare before cutover.
+
+**Defaulted 2026-12-08:** The merge commit of each old repository is recorded in
+`docs/migration-plan.md` at the history merge, and compared with each repository's
+default branch before cutover; any later commit is ported or explained.
 
 ### G-0025-6. The shared lock between the old and new pipelines
 
@@ -205,6 +215,10 @@ on the host and in the guest. A lock taken on the host is seen inside the guest 
 inside its Docker containers through the bind mount, and the other way round, with both
 `flock` and POSIX locks (tested 2026-10-23,
 `docs/research/2026-10-volume-ownership.md`).
+
+**Defaulted 2026-12-08:** Adding the lock to the old pipeline's units counts as a
+critical fix under the freeze, made once in the old repository and recorded for
+G-0025-5.
 
 ### G-0025-7. The final state import
 
@@ -261,6 +275,11 @@ Open:
   3, and so also have to be made in this repository?
 - Who runs the check, and when: on every agent session on the server, on a timer, or
   only before cutover?
+
+**Defaulted 2026-12-08:** Every live clone must be clean and on its default branch. A
+daily timer checks this with `git status` and `git rev-parse` and reports any
+difference, and the same check runs before cutover. A change made in a live clone is a
+critical fix and must also be made here.
 
 ## References
 

@@ -451,6 +451,11 @@ Proxmox or Docker upgrade can break production. No policy says when upgrades are
 applied or how they are tested first (staging runs in the same guest, so it shares the
 same Docker).
 
+**Defaulted 2026-12-08:** Upgrades are applied by hand, never unattended, for Proxmox
+and Docker; security updates of other packages may stay automatic. A host or Docker
+upgrade is done right after a patch-day run has finished, followed by a staging run
+before the next expected patch, so a breaking change shows up with time to spare.
+
 ### G-0006-11. The Parser's model step holds every model in memory
 
 - **Kind:** action

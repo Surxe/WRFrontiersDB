@@ -191,6 +191,10 @@ account's home directory (baseline, section 2.3), so in a container that locatio
 must be a persistent volume and must be treated as a secret in its own right; and
 without it, every pipeline run would need the password again.
 
+**Defaulted 2026-12-08:** The password is no longer passed on the command line. The
+remembered login is kept on a persistent volume, treated as a secret, and the password
+is entered by hand only for a first or expired login.
+
 ### G-0022-3. File permissions for secrets inside containers
 
 - **Kind:** design
@@ -214,6 +218,9 @@ two are treated differently for no stated reason. Options: exclude the secrets
 directory from the dump (the maintainer's password manager is the stated off-site
 copy); encrypt the dump; or accept it, given that the stick sits in the same room as
 the machine.
+
+**Defaulted 2026-12-08:** The secrets directory is excluded from the dump. The password
+manager is the copy, and the restore drill covers putting the files back.
 
 ### G-0022-5. The list of secrets
 

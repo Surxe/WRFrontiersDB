@@ -196,6 +196,10 @@ production's database, object storage, or a Site build. A clear split would be:
 `db-build` validates what it builds; the orchestrator runs everything that compares or
 reaches outside.
 
+**Defaulted 2026-12-08:** The split as written: `apps/db-build` validates the file it
+builds; `apps/orchestrator` runs every check that compares with production or reaches
+outside the file, and does promotion.
+
 ### G-0014-4. The count threshold on small types
 
 - **Kind:** design
@@ -206,6 +210,10 @@ losing one is 20% and would block. The rule needs a floor, for example "more tha
 and more than N objects", or per-type settings. It also needs a defined result for a
 type that is new in the candidate or absent in production.
 
+**Defaulted 2026-12-08:** A type blocks only when it loses more than 10% and more than 5
+objects. A type new in the candidate is reported, not blocked. A type present in
+production and absent from the candidate blocks.
+
 ### G-0014-5. Canaries that name game objects
 
 - **Kind:** design
@@ -214,6 +222,10 @@ type that is new in the candidate or absent in production.
 "Search finds the robot Alpha" fails on the day the game removes or renames Alpha. The
 canaries should be a small configured list, with a rule for what to do when one stops
 existing, so that the fix is a data edit and not a code release.
+
+**Defaulted 2026-12-08:** The canaries are a short list in a data file under `state/`,
+so changing one is a data edit. A canary whose object no longer exists in the candidate
+is a warning naming it, and the other canaries are still checked.
 
 ### G-0014-6. Which localization keys are checked
 
@@ -224,6 +236,9 @@ existing, so that the fix is a data edit and not a code release.
 those in tier 1 name and description fields only, or every key-shaped string anywhere
 in a document. The trial run checked 2,147 keys; how that set was chosen should be
 written into the check.
+
+**Defaulted 2026-12-08:** The blocking check covers keys referenced from tier 1 name and
+description fields. Other key-shaped strings are checked too but only warn.
 
 ### G-0014-7. The override when nobody is awake
 
@@ -245,6 +260,9 @@ A discount week changes only discount rows (ADR-0017). Running the whole gate,
 including a full Site build, about fifty times a year for a change of a few rows is
 safe but slow. Whether discount releases run the full gate or a reduced one is not
 decided. The default from the decision as written is the full gate.
+
+**Defaulted 2026-12-08:** Discount releases run the full gate, as the decision is
+written. Revisit if the run time becomes a problem.
 
 ### G-0014-9. The patch-day runbook
 

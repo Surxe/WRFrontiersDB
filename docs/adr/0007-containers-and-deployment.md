@@ -152,6 +152,9 @@ the same: a Compose project run from a working copy (decision 7), and an environ
 deployed by script from CI-built images (decision 8). ADR-0008 proposes treating them
 as two distinct environments and names the open points.
 
+**Defaulted 2026-12-08:** Settled by G-0008-1's default: dev and staging are two
+environments.
+
 ### G-0007-4. How selective a deployment must be
 
 - **Kind:** decision
@@ -164,6 +167,9 @@ unchanged app yields an identical image, which is not guaranteed); or have the d
 script decide from the changed paths between two tags.
 
 **Proposed default:** restart everything. Revisit only if the downtime is noticed.
+
+**Defaulted 2026-12-08:** The proposed default is adopted: every release restarts every
+service. Revisit only if the downtime is noticed.
 
 ### G-0007-5. The deploy script is unspecified
 
@@ -187,6 +193,11 @@ Two routes were mentioned: run a command in the guest from the host (Proxmox's
 (which needs an SSH server and keys in the guest). The first reuses access that already
 exists; the second works the same on a rented server later.
 
+**Defaulted 2026-12-08:** `pct exec` from the host, which reuses access that already
+exists and adds no SSH server or keys to the guest. It is called only from inside the
+`wrf` command, so moving to SSH for a rented server later (ADR-0006, G-0006-9) changes
+one function.
+
 ### G-0007-7. Are the images public
 
 - **Kind:** decision
@@ -200,6 +211,11 @@ image raises a further question: whether a third party's custom Proton build may
 redistributed inside a public image, or should instead be mounted from the data volume
 as it is today.
 
+**Defaulted 2026-12-08:** Images are public. Rule that must always hold: an image never
+contains a secret or game data, checked by the image build. The custom Proton build is
+not put in any image; it stays on the data volume and is mounted, as today, so the
+question of redistributing it does not arise.
+
 ### G-0007-8. Logs
 
 - **Kind:** design
@@ -209,6 +225,12 @@ Container logs default to JSON files that grow without limit. The pipeline today
 one log file per stage and attaches them to the report email (baseline, section 2.1).
 Where service logs and pipeline logs go in the new layout, how long they are kept, and
 how they stay readable from the host, is not designed. See ADR-0024.
+
+**Defaulted 2026-12-08:** Services use Docker's `local` log driver capped at 5 files of
+10 MB each, set once in the Compose file. Pipeline run logs go to one folder per run
+under the operational state directory (G-0023-5) and runs older than 90 days are deleted
+by the pipeline itself. The folder is on the data volume, so it is readable from the
+host. Same answer as ADR-0024, G-0024-3.
 
 ### G-0007-9. Non-secret configuration per environment
 

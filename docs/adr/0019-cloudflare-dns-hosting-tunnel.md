@@ -187,6 +187,11 @@ of order, leaving the older build live. The workflow needs a concurrency rule, a
 build must always use the current deployed tag and current database, not whatever its
 trigger named.
 
+**Defaulted 2026-12-08:** The deploy workflow has one concurrency group for each
+environment, with queued runs (no cancel), and every run resolves the deployed tag and
+the current database when it starts rather than taking them from its trigger. Two runs
+in a row then both build the latest.
+
 ### G-0019-5. Image and model domains, and cross-origin requests
 
 - **Kind:** design
@@ -197,6 +202,9 @@ Images and models are served from a storage bucket through its own hostname
 browser's requests for model files (JSON fetched by script) are cross-origin and will
 be refused unless the bucket is configured to allow the Site's origins, production and
 staging. Images in `<img>` tags are not affected.
+
+**Defaulted 2026-12-08:** `assets.<domain>` for production and `assets-staging.<domain>`
+for staging, each bucket with a CORS rule allowing GET from its Site's origins only.
 
 ### G-0019-6. Things to confirm on staging
 
@@ -261,6 +269,9 @@ login for staging.
 the site, and which form is canonical, is not stated. The Site's `robots.txt` is
 written by hand against the old routes and there is no sitemap (baseline,
 section 5.1); both need redoing for the new routes (ADR-0021).
+
+**Defaulted 2026-12-08:** The apex is canonical and `www` redirects to it permanently.
+`robots.txt` and the sitemap are generated from the route table (ADR-0021, G-0021-7).
 
 ## References
 

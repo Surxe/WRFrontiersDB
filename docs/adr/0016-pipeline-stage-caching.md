@@ -250,6 +250,10 @@ on the next pipeline run. A narrower alternative is a per-stage dependency list
 exported from the lockfile, so a stage only re-runs when its own libraries change.
 That is more moving parts for less waiting.
 
+**Defaulted 2026-12-08:** The whole-lockfile dependency stays, as the maintainer
+accepted. Dependency upgrades are grouped monthly (G-0004-6), so the export re-runs at
+most that often for them.
+
 ### G-0016-7. Stage boundaries
 
 - **Kind:** design

@@ -96,6 +96,11 @@ affect everything. Written by hand it will drift from the real dependency graph 
 `pyproject.toml` and `package.json`. Options: generate the map from the workspace
 metadata, or add a test that compares the two.
 
+**Defaulted 2026-12-08:** The filter map stays hand-written, for readability, and a unit
+test derives the dependency graph from `pyproject.toml` and `package.json` and fails
+when the map disagrees. Generating the map adds a build step for a file that changes
+rarely.
+
 ### G-0004-2. The Site cannot be built in CI without data
 
 - **Kind:** decision
@@ -125,6 +130,12 @@ uses; building on demand (a manually triggered workflow) adds a wait before each
 staging deploy. Related: container packages are private when first pushed and have to
 be made public once by hand, and commit-tagged images accumulate without a clean-up
 rule.
+
+**Defaulted 2026-12-08:** Images are built on every push to `main` and on every release
+tag. A branch commit gets images from a manually triggered workflow when it is wanted on
+staging. A scheduled clean-up deletes commit-tagged images older than 30 days unless
+they also carry a release tag. Making each package public is a one-time step in the
+phase 3 checklist.
 
 ### G-0004-4. Tests that need real game data or a GPU
 
@@ -157,6 +168,11 @@ does. An automated updater (Dependabot or Renovate) would propose upgrades; note
 Python dependency change re-runs the long export stage on the next pipeline run
 (ADR-0016, G-0016-6). No routine is defined.
 
+**Defaulted 2026-12-08:** Dependabot, monthly, with one grouped pull request per
+ecosystem (Python, JavaScript, GitHub Actions). Grouping means the export re-runs at
+most once a month for Python upgrades (G-0016-6). Dependabot needs no extra app on a
+GitHub repository.
+
 ### G-0004-7. Checks for the documents themselves
 
 - **Kind:** design
@@ -165,6 +181,11 @@ Python dependency change re-runs the long export stage on the next pipeline run
 `docs/open-questions.md` is generated from the ADRs (ADR-0001). A CI step should
 regenerate it and fail on any difference. Broken links between documents could be
 checked the same way.
+
+**Defaulted 2026-12-08:** No CI check, in line with the maintainer's answer to G-0001-4:
+the generated files are regenerated with `tools/docs/build_docs.py` in the same change
+as the edit, and its `--check` mode stays available to run by hand. A link check is not
+added.
 
 ### G-0004-8. Workflow security on a public repository
 

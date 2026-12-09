@@ -165,6 +165,11 @@ State outlives code. A file written by release A will be read by release B, and 
 a rollback by A again. Each state file therefore needs a format version, and a rule for
 what a reader does with a newer format than it knows.
 
+**Defaulted 2026-12-08:** Every state file has a top-level integer `format`. A reader
+that meets a newer format than it knows fails the run before writing anything, and the
+report says which file. A writer always writes its own format, upgrading older files as
+it goes.
+
 ### G-0012-5. Which existing files are state
 
 - **Kind:** design
@@ -206,6 +211,10 @@ Machine-made commits to permanent state are unreviewed by design. The swap gate 
 some of it (the build-code registry only grows, slug history is consistent). Whether
 anything else should be checked, or summarised in the run report, is open.
 
+**Defaulted 2026-12-08:** No extra checks for now. The run report lists every state file
+the pipeline changed with a count of added, changed and removed entries, so a person can
+spot an unexpected change.
+
 ### G-0012-8. The probe marks a patch handled when the run starts
 
 - **Kind:** design
@@ -220,6 +229,10 @@ not retried. Nothing reports it, either, unless the run itself sends an email. O
 advance the probe's state only when the run succeeds (the run writes the state, or
 the probe checks the run's last outcome); or keep the current behaviour, and have the
 boot report or the run report name any patch that has no successful run.
+
+**Defaulted 2026-12-08:** The probe's state advances only when the run succeeds: the run
+itself records the patch as handled as its last step. A failed or interrupted run is
+retried on the next probe, and the existing failure report covers it.
 
 ## References
 

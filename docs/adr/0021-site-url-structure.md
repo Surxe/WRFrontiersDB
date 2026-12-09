@@ -148,6 +148,9 @@ should be told which is the original. Pointing the canonical link at the dated a
 keeps each week's page distinct in search results; pointing it at `/discounts/` favours
 the "current" link.
 
+**Defaulted 2026-12-08:** The canonical link points at the dated address, so each week
+stays a distinct page in search results.
+
 ### G-0021-3. Outside users of files that are moving
 
 - **Kind:** verification
@@ -190,6 +193,10 @@ Decision 9 needs a mechanism: a build-time flag that excludes `test_*` routes, s
 the environment. Since staging and production are meant to be the same build
 (ADR-0008), this is a deliberate, small difference between them and should be the only
 one.
+
+**Defaulted 2026-12-08:** A build-time setting, set per environment, includes the
+`test_*` routes only in staging. It is the one intended difference between the two
+builds.
 
 ### G-0021-7. Sitemap and robots file
 

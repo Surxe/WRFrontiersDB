@@ -117,6 +117,9 @@ encrypted, while the host's secret files go through an encrypted backup on the s
 stick. Excluding the secrets directory from the dump makes a restore need one more
 manual step (re-entering secrets), which the drill would then cover.
 
+**Defaulted 2026-12-08:** Same answer as ADR-0022, G-0022-4: the secrets directory is
+excluded from the dump, and the drill covers re-entering secrets.
+
 ### G-0023-3. A backup that silently stops
 
 - **Kind:** decision
@@ -126,6 +129,10 @@ Decision 7 reports failures. It cannot report a timer that never fires, a stick 
 is unmounted, or a job that hangs. The existing backup script refuses to run when the
 stick is not mounted, which produces a failure email only if that mechanism is wired
 for the new timer too. Nothing checks that a recent dump exists. See ADR-0024.
+
+**Defaulted 2026-12-08:** The weekly backup job also checks that the newest dump on the
+stick is less than eight days old, and the pipeline's run report says the age of the
+newest dump, so a timer that never fires is noticed at the next patch at the latest.
 
 ### G-0023-4. The drill covers one failure, not the worst one
 
@@ -138,6 +145,9 @@ and on every secret being in the password manager. That path is documented in th
 `home-server` repository for the host; the WRF part of it has never been walked. Once
 after cutover would be enough to know.
 
+**Defaulted 2026-12-08:** Walk the machine-loss path once, within three months after
+cutover, following only the written instructions, and fix them where they fall short.
+
 ### G-0023-5. Where operational state lives
 
 - **Kind:** design
@@ -148,6 +158,11 @@ containers mount it are not fixed. What counts as operational state also needs
 listing: the update probe's state and registry, the discount watch's state, run logs,
 and DepotDownloader's remembered login (ADR-0022, G-0022-2), which is both
 operational state and a secret.
+
+**Defaulted 2026-12-08:** `/srv/wrfdb/ops` in the guest, owned by uid 1000, mounted by
+the pipeline and the watch. It holds the probe's state and registry, the watch's state
+and the run logs. DepotDownloader's remembered login is kept apart, in a root-only
+folder next to the secrets, because it is a secret.
 
 ### G-0023-6. `docs/cloudflare.md` does not exist yet
 

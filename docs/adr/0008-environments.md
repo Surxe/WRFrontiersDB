@@ -110,6 +110,11 @@ guest as the dev Compose project", which can be read as either "they are the sam
 If that is right, dev and staging need separate project names, output locations and
 lock handling, and "dev" needs its own rule about what it may write to.
 
+**Defaulted 2026-12-08:** The proposed default is adopted: local, dev, staging and
+production are four environments, as in the table, with separate Compose project names,
+output locations and lock handling for dev and staging. Dev may write only to its own
+output folder and never to object storage.
+
 ### G-0008-2. Staging storage: a prefix or separate buckets
 
 - **Kind:** decision
@@ -126,6 +131,10 @@ on its own.
 
 **Proposed default:** separate staging buckets, one for assets and one for databases,
 each with its own token.
+
+**Defaulted 2026-12-08:** The proposed default is adopted: separate staging buckets, one
+for assets and one for databases, each with its own token, so a staging token cannot
+reach production's objects.
 
 ### G-0008-3. What staging does with accumulated state
 
@@ -151,6 +160,9 @@ scheduled path.
 **Proposed default:** no timers in staging; the same commands are run by hand or by the
 deploy script when a staging run is wanted.
 
+**Defaulted 2026-12-08:** The proposed default is adopted: no timers in staging. The
+same commands run by hand or from the deploy script when a staging run is wanted.
+
 ### G-0008-5. Staging's shared write access to the stage cache
 
 - **Kind:** verification
@@ -173,6 +185,10 @@ independently, a staging database and a production database can carry the same i
 different contents. Staging ids need to be visibly different (for example a suffix),
 and the gate's "not older than production" check has to cope with that.
 
+**Defaulted 2026-12-08:** Staging ids carry a suffix: `<game version>.<n>-staging`, with
+`n` counted separately in staging's own bucket. The gate's "not older than production"
+check compares the game version and `n` and ignores the suffix.
+
 ### G-0008-7. Credentials that staging shares with production
 
 - **Kind:** decision
@@ -182,6 +198,12 @@ Staging has its own bot token and tunnel. Not yet decided for staging: the email
 sender for run reports (same account with a marked subject line, or no email), the Jev
 classifier key used for discount mapping (ADR-0017), the GitHub token, and read access
 to production's database bucket (needed for the gate comparison in decision 8).
+
+**Defaulted 2026-12-08:** Staging run reports use the same sender with a `[staging]`
+subject prefix (also G-0024-4). Staging uses the same Jev classifier key, since it is a
+paid API key whose misuse costs only money. Staging gets no GitHub token, because it
+never pushes state. Staging gets a read-only token for production's database bucket, for
+the gate comparison.
 
 ### G-0008-8. How the staging Site gets built and deployed
 
@@ -216,6 +238,10 @@ each profile's credentials to be unable to write to the other's destinations (wh
 G-0008-2 and ADR-0022 partly provide) and for the pipeline to refuse to start if its
 profile name and its destinations disagree.
 
+**Defaulted 2026-12-08:** Both lines are adopted. At start-up the pipeline checks that
+every destination bucket and folder in its settings belongs to its profile (by name),
+and refuses to run otherwise. Credentials are separated by G-0008-2.
+
 ### G-0008-11. Can dev run the bot
 
 - **Kind:** decision
@@ -230,6 +256,11 @@ token. ADR-0022 assigns the test bot token to staging only.
 Open: may dev run the bot; if so, is it limited to the test bot token, and what stops
 the production token from being mounted into the dev project (for example, the
 production token file being readable only by the production Compose project)?
+
+**Defaulted 2026-12-08:** Dev may run the bot, with the test bot token only, and only
+while staging's bot is stopped, since one token can only sensibly run once. The dev
+Compose project never mounts the production token, and the bot refuses to start when the
+application id of its token does not match the one configured for its profile.
 
 ## References
 

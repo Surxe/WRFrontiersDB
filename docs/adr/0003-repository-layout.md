@@ -304,6 +304,11 @@ no code checkout" (ADR-0007). ADR-0016, gap G-0016-1, treats this in full.
 whether it is a workspace package, and how it is put on the path on each machine are
 not designed.
 
+**Defaulted 2026-12-08:** `wrf` is Python, a package in the uv workspace under `tools/`
+that declares a `wrf` console script. It is run as `uv run wrf ...` from a checkout on
+any machine, so nothing is installed on a path and its version always matches the
+checkout.
+
 ### G-0003-9. Agent instruction files
 
 - **Kind:** decision
@@ -314,6 +319,11 @@ tool-specific folders (`.claude`, `.cursor`, `.windsurf`, `.agents`). Which file
 agents in use actually read, and whether `CLAUDE.md` is a link to `AGENTS.md` or
 generated from it, needs settling so there is one source. See also G-0002-4.
 
+**Defaulted 2026-12-08:** `AGENTS.md` is the one source. `CLAUDE.md` is a symbolic link
+to it, as on the maintainer's machines. The old tool-specific folders (`.cursor`,
+`.windsurf`, `.agents`) are not carried over; `.claude/` holds only settings and skills,
+never instructions.
+
 ### G-0003-10. End-to-end tests are named but not designed
 
 - **Kind:** design
@@ -322,6 +332,11 @@ generated from it, needs settling so there is one source. See also G-0002-4.
 `tests/e2e/` exists in the layout. What runs there, against what data, and whether in
 CI or only on staging, is undefined. ADR-0004 (G-0004-2) and ADR-0008 cover the data
 problem.
+
+**Defaulted 2026-12-08:** End-to-end tests run on staging only, against a deployed
+staging environment, started by the deploy script after a staging deploy. CI does not
+run them. What they cover starts as the parity checks of ADR-0025, G-0025-2, and grows
+from there.
 
 ## References
 

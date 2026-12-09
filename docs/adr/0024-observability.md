@@ -84,6 +84,10 @@ pipeline reports when it has seen no patch for longer than the longest gap on re
 and no discount week for more than ten days. Whether to do either is the maintainer's
 call.
 
+**Defaulted 2026-12-08:** Add the staleness rule, not a daily email: the pipeline
+reports when no patch has been seen for longer than the longest gap on record, or no
+discount week for more than ten days.
+
 ### G-0024-2. What the new run report contains
 
 - **Kind:** design
@@ -97,6 +101,9 @@ deployment. For staging runs it doubles as the branch-against-production summary
 (ADR-0008). Its `file://` links to logs will mean something different when logs are
 inside a guest.
 
+**Defaulted 2026-12-08:** The contents listed above are the specification. Log links
+point at paths under the operational state directory (G-0023-5), readable from the host.
+
 ### G-0024-3. Logs: where they go and how long they are kept
 
 - **Kind:** design
@@ -106,6 +113,8 @@ Same as ADR-0007, G-0007-8. Container logs grow without limit unless a size cap 
 journal driver is configured. Pipeline run logs accumulate one folder per run. No
 retention is set for either, on a guest whose disk is not yet sized.
 
+**Defaulted 2026-12-08:** Same answer as ADR-0007, G-0007-8.
+
 ### G-0024-4. Reports from staging
 
 - **Kind:** decision
@@ -113,6 +122,9 @@ retention is set for either, on a guest whose disk is not yet sized.
 
 Whether staging runs send email at all, and how a staging report is told apart from a
 production one at a glance (a subject prefix), is open. See ADR-0008, G-0008-7.
+
+**Defaulted 2026-12-08:** Staging sends email, with a `[staging]` subject prefix
+(ADR-0008, G-0008-7).
 
 ### G-0024-5. Knowing how available the bot and API are
 
