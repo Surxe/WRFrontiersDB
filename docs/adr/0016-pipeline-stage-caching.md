@@ -62,9 +62,9 @@ for an existing tool to do it, not something built in-house.
 5. **Files are shared between the working folders and the cache by hard link**, so
    nothing is stored twice. The data volume's file system has no copy-on-write. The
    rule that follows: **a stage must never edit an existing output in place.**
-6. **`dvc.lock` is kept as the record of what produced each output.** It is committed
-   with `state/` in each data-release commit (ADR-0012), and a copy is uploaded next to
-   each published database (ADR-0015). The maintainer considers this record important.
+6. **`dvc.lock` is kept as the record of what produced each output.** A copy is
+   uploaded next to each published database (ADR-0015). It is not committed to git
+   (ADR-0012, G-0012-2). The maintainer considers this record important.
 7. **The Steam download folder is not tracked by DVC. Only its marker file is.**
    - The folder is 15 GB, almost all of it one 12 GB file, and DepotDownloader patches
      it in place: the 2026-10-06 patch downloaded 742 MB.
@@ -145,13 +145,13 @@ That conflicts with three other statements:
 - production "has no code checkout" (ADR-0007, G-0007-1);
 - the pipeline runs the code of the deployed tag from an image (ADR-0005), so the
   `dvc.yaml` and `params.yaml` in the project directory must match that image exactly;
-- the pipeline needs the latest `state/`, which is not what the tag contains
-  (ADR-0012, G-0012-1).
+- the pipeline needed the latest `state/`, which is not what the tag contains
+  (ADR-0012, G-0012-1). Since 2026-12-09 this one no longer applies: state is
+  downloaded as a snapshot from object storage, not checked out.
 
 A workable arrangement has to say: how the project directory is created and updated
 at each release (and by whom, since nobody is meant to edit production); whether
-`dvc.yaml` is taken from the checkout or from inside the image; where `state/` comes
-from; and where staging's and dev's project directories are, given that all of them
+`dvc.yaml` is taken from the checkout or from inside the image; and where staging's and dev's project directories are, given that all of them
 share one cache.
 
 ### G-0016-2. Where DVC runs relative to the containers
@@ -190,7 +190,7 @@ project breaks the others' data unless they are named with `--projects`
 (`docs/research/external-facts.md`). Production, staging and dev share one cache
 (decision 4). So the clean-up rule in decision 8 needs: one place it runs from; every
 workspace listed; a way to express "what production currently uses" (which depends on
-where lockfiles are committed, G-0012-2); and confirmation of whether the run cache's
+the lockfiles uploaded next to each kept database, ADR-0015); and confirmation of whether the run cache's
 own records are ever pruned, which the documentation does not say. Group write
 permissions on the shared cache across three sets of container users are part of the
 same design (ADR-0006, G-0006-4). That part is settled: all three run as uid 1000, and a

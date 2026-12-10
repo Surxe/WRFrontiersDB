@@ -42,7 +42,7 @@ Constraints:
      made here.
    - The old host pipeline (update probe, patch day, discount watch) keeps running
      from the old repositories, so users keep getting patches and discount weeks.
-   - The import of existing state into `state/` (ADR-0012) is re-runnable: once early,
+   - The import of existing state into a state snapshot (ADR-0012) is re-runnable: once early,
      for development, and again at cutover to pick up what the old pipeline added.
    - The old pipeline on the host and the new one in the guest must never run at the
      same time. One lock file on the host is shared into the guest (ADR-0008).
@@ -119,7 +119,7 @@ writing these records. A cutover runbook has to settle at least:
 - **What users see at each step**, and which steps are the "up to a day offline".
 - **The point of no return.** Before it, going back is restarting the old units.
   After it, something has changed that the old system cannot follow (for example
-  state committed in the new format only, or the bot linking to new routes).
+  state written in the new format only, or the bot linking to new routes).
 - **Rollback for each step before that point**: the frozen Data repository and the old
   GitHub Pages deployments are the fallback; DNS can be pointed back.
 - **Timing**: immediately after a patch and a discount week, to have the longest quiet
@@ -173,13 +173,10 @@ Several gaps in other ADRs are not details to settle during implementation; the
 pipeline cannot be laid out until they are answered. Collected here so they are not
 discovered one at a time:
 
-- which branch the pipeline commits state to, and which state it reads (ADR-0012,
-  G-0012-1);
 - where DVC's project directory is and what is checked out in it (ADR-0016,
   G-0016-1);
 - where DVC runs relative to the containers (ADR-0016, G-0016-2);
 - how a code release that changes the data is deployed (ADR-0005, G-0005-3);
-- whether assets are named by content hash (ADR-0020, G-0020-1; ADR-0014, G-0014-1);
 - the Site being built twice, and which build is deployed (ADR-0014, G-0014-2);
 - staging storage as buckets or a prefix (ADR-0008, G-0008-2; defaulted on 2026-12-08
   to separate buckets).
@@ -227,8 +224,8 @@ G-0025-5.
 
 The import runs again at cutover to pick up what the old pipeline added. That only
 works if re-running it never loses anything written by the new system in between: for
-example slug history accumulated in staging, or hand corrections made in `state/`
-during development. The import needs a defined merge rule per file, not just
+example slug history accumulated in dev, or corrections written by command during
+development. The import needs a defined merge rule per file, not just
 "overwrite".
 
 ### G-0025-8. No estimate

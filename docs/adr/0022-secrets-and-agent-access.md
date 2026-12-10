@@ -35,7 +35,8 @@ permissions were examined, no secret value was read):
 The maintainer had believed the agent could not act as root there.
 
 The rework adds credentials: Cloudflare (Workers, storage, tunnels), a second Discord
-bot, and a GitHub token for the pipeline's commits.
+bot, and a GitHub token for the pipeline (originally for its commits; since 2026-12-09
+the pipeline commits nothing, ADR-0012).
 
 ## Decision
 
@@ -237,7 +238,8 @@ never its value. The list as understood today:
 | Storage, read-write | pipeline | production buckets | staging buckets |
 | Storage, read-only | API | database bucket | staging database bucket |
 | Tunnel credential | `cloudflared` | production tunnel | staging tunnel |
-| GitHub token | pipeline (state commits, workflow trigger) | yes | to decide (ADR-0008, G-0008-7) |
+| GitHub token | pipeline (workflow trigger; no commits, ADR-0012) | yes | to decide (ADR-0008, G-0008-7) |
+| B2 key, upload only | pipeline (state snapshot copies, ADR-0012) | yes | not needed |
 | Jev API key | discount mapping | yes | to decide |
 | Email sender credential | run reports | yes | to decide |
 | Cloudflare Workers token | Site deployment | in GitHub only | in GitHub only |

@@ -111,7 +111,7 @@ Needs the answers from G-0025-4 first.
       `shoulder_profiles.json` gave the Site, so that the Parser's Analysis stage can
       be dropped.
 - [ ] `apps/textures`: WebP and resized copies (G-0020-5, G-0020-6); upload
-      (G-0020-9, G-0020-1).
+      (G-0020-9; content-hashed names, G-0020-1).
 - [ ] DVC: stage definitions (G-0016-7), project directory and checkout (G-0016-1),
       where it runs (G-0016-2), shared cache and its clean-up (G-0016-3), determinism
       check (G-0016-5), tool set-up (G-0016-9).
@@ -119,7 +119,8 @@ Needs the answers from G-0025-4 first.
       remembered login is kept (G-0022-2).
 - [ ] Orchestrator: profiles and configurable sinks (ADR-0008; G-0008-10); release ids
       (G-0015-2); the gate (ADR-0014; G-0014-4, G-0014-5, G-0014-6); promotion
-      (G-0014-2); state commits (G-0012-1 to G-0012-4, G-0012-6); the new run report
+      (G-0014-2); state snapshots: load, dump, copies and the empty-state guard (ADR-0012,
+      G-0012-4, G-0012-6, G-0012-9); the new run report
       (G-0024-2); the discount watch and mapping (G-0017-1, G-0017-3, G-0017-4,
       G-0017-7, G-0017-9).
 - [ ] Classify every existing error-level log call as blocking or not (G-0011-1).

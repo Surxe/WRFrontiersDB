@@ -60,8 +60,9 @@ server and API work properly and partly for the room it gives the project to gro
 7. **History between patches comes from keeping one database per game patch** and
    comparing them (ADR-0015), using SQLite's `sqldiff`.
 8. **No public dataset.** The database is not offered for download.
-9. **Anything that must survive a rebuild lives outside the database**, in `state/` in
-   this repository (ADR-0012). The database is never the only home of anything.
+9. **Anything that must survive a rebuild lives outside the database**, in state
+   snapshots in object storage (ADR-0012). The database is never the only home of
+   anything.
 
 ## Alternatives considered
 
@@ -100,8 +101,8 @@ server and API work properly and partly for the room it gives the project to gro
   part of its deployment (ADR-0005, G-0005-3).
 - Consumers get queries, and one description of the data's shape (ADR-0010), instead
   of files and conventions.
-- The pipeline no longer commits data to git on each run. What it still commits is
-  small accumulated state (ADR-0012).
+- The pipeline no longer commits anything to git. Accumulated state is written as a
+  small snapshot next to the databases (ADR-0012).
 - Nobody outside can browse the data on GitHub any more. The archived Data repository
   remains public, frozen at the last pre-migration patch.
 - A new stage exists that can fail: converting JSON to SQLite. It is also where

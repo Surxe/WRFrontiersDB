@@ -37,7 +37,8 @@ accepts. And the bot must never link to a page that has not been deployed.
 3. Upload the candidate to object storage as `wrfdb-<release>.sqlite`. Nothing points
    at it yet.
 4. Build the Site against the candidate, at the deployed release tag.
-5. Commit `state/` and `dvc.lock` (ADR-0012).
+5. Upload the state snapshot (ADR-0012). The candidate's `dvc.lock` was uploaded with
+   it in step 3 (ADR-0015).
 6. Promote: repoint the server's `current` database, deploy the Site, and let the API
    and bot pick up the new file.
 
@@ -131,6 +132,11 @@ and old and new files coexist (this also makes the address marker unnecessary); 
 to a candidate location and copy into place at promotion; or accept the overwrite and
 say so.
 
+**Resolved 2026-12-09:** Objects are named by their content hash (ADR-0020, G-0020-1).
+An upload never overwrites anything, so a candidate that fails the gate leaves
+production's files untouched, and "a failure before step 5 changes nothing" holds for
+assets too.
+
 ### G-0014-2. Promotion is several steps, and the Site is built twice
 
 - **Kind:** design
@@ -138,7 +144,7 @@ say so.
 
 Step 6 bundles three actions on three systems: repoint the database on the server,
 deploy the Site on Cloudflare, and have services reload. They cannot happen at the
-same instant, and any of them can fail after the state commit in step 5. Not defined:
+same instant, and any of them can fail after the state upload in step 5. Not defined:
 the order within step 6; what "promoted" means if the Site deployment fails; whether
 promotion can simply be retried; and what the bot does in between.
 
@@ -165,8 +171,8 @@ for it before promoting.
   the new release, then purge the API cache. That also answers what the bot does in
   between: it keeps serving the previous release, which never links to an undeployed
   page.
-- **The state commit stays before promotion** (step 5). Committing after would risk a
-  live release whose state exists nowhere in git, so the next run could reassign build
+- **The state upload stays before promotion** (step 5). Uploading after would risk a
+  live release whose state exists in no snapshot, so the next run could reassign build
   codes or slugs that users already have.
 - **Promotion is idempotent and is retried until it succeeds.** Every action in it is
   safe to repeat: deploying the same version, repointing `current` to the same file,
@@ -223,8 +229,8 @@ production and absent from the candidate blocks.
 canaries should be a small configured list, with a rule for what to do when one stops
 existing, so that the fix is a data edit and not a code release.
 
-**Defaulted 2026-12-08:** The canaries are a short list in a data file under `state/`,
-so changing one is a data edit. A canary whose object no longer exists in the candidate
+**Defaulted 2026-12-08:** The canaries are a short list in a state table (ADR-0012),
+so changing one is a data edit made by a command, not a code release. A canary whose object no longer exists in the candidate
 is a warning naming it, and the other canaries are still checked.
 
 ### G-0014-6. Which localization keys are checked

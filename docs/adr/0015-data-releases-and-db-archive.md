@@ -55,7 +55,8 @@ What old databases are for:
    - `dbs/patches/`: one database per game patch, **kept indefinitely**. When a new
      game patch is promoted, the outgoing database is copied here (a copy within
      storage, not an upload), so that the last build of each patch is the one kept.
-   - Staging: its own location, deleted after 14 days.
+   - `state/`: the accumulated-state snapshots (ADR-0012), **kept indefinitely**.
+   - Staging: its own location, deleted after 14 days, state snapshots included.
 6. **The server keeps the current database and the previous two on its own disk**, so
    that a rollback works without object storage or an internet connection.
 7. **The archive is not a DVC remote** (ADR-0016).
@@ -81,7 +82,7 @@ Expected storage: about 0.45 GB a year in `patches/`, plus about 0.5 GB in the r
   file with its lockfile beside it gives the same traceability and stays readable.
 - **Keep everything forever.** About 2 GB a year. Rejected as unnecessary: a
   discount-week database differs from its neighbour only in discount rows, and every
-  database already contains the full discount history from `state/`.
+  database already contains the full discount history from the state snapshot.
 - **Keep only the last few, no per-patch archive.** Rejected: it gives up patch-to-patch
   history, which cannot be recovered later without re-downloading and re-exporting
   each old game build.
@@ -151,7 +152,7 @@ Building the same inputs twice gives two numbers. Staging counts in its own buck
 - **Needed by:** phase 3
 
 Decision 6 makes the file available. A complete rollback also has to: redeploy the
-Site built against the older database; leave `state/` alone (the build-code registry
+Site built against the older database; leave state alone (the build-code registry
 and slug history only ever grow, so an older database simply lacks the newest
 entries); and stop the next scheduled run from immediately re-promoting the release
 that was rolled back. None of this is specified. See ADR-0005, G-0005-4.

@@ -98,8 +98,9 @@ The accepted costs, stated when the decision was made:
   still gets a new version when another one does.
 - One clone per machine instead of nine. The submodules and the data symlinks
   disappear (ADR-0003).
-- The repository becomes the home of accumulated project state as well as code
-  (ADR-0012), which the old layout kept in the Data repository.
+- Accumulated project state, which the old layout kept in the Data repository, does
+  not move into this repository: it is stored as snapshots in object storage
+  (ADR-0012).
 - Every old commit gets a new hash. Links to old commits and pull requests keep
   working only because the old repositories stay up, archived.
 - The public repository now contains the whole system's design, including its

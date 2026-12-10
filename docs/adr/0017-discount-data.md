@@ -58,15 +58,15 @@ February to March 2025, before the archive began.
 
 ## Decision
 
-1. **Mapped discount weeks are accumulated state**: `state/discounts/<week>.json`, one
-   file per week, storing object ids (ADR-0012). The 59 existing weeks are imported.
+1. **Mapped discount weeks are accumulated state**: a state table with one entry per
+   week, storing object ids (ADR-0012). The 59 existing weeks are imported.
    The ids are authoritative: mapping announcement text to objects again later is not
    reliable, because names change and the matcher changes.
-2. **The scraped news posts are kept as provenance** in `state/news/`. The scraper's
+2. **The scraped news posts are kept as provenance** in the state snapshot. The scraper's
    working folder on the server is only a working copy.
 3. **A new discount week is a data release through the ordinary pipeline.** The watch
-   detects it, maps it, and writes the week's file. Only the database build re-runs
-   (ADR-0016). Then the swap gate, the state commit, the database swap, and a Site
+   detects it, maps it, and adds the week to state. Only the database build re-runs
+   (ADR-0016). Then the swap gate, the state upload, the database swap, and a Site
    rebuild at the deployed tag, including the link-preview screenshot (ADR-0014).
 4. **In the database:** `discount_weeks(week, starts, ends)` and
    `discount_items(week, object_id)`. Analysis such as "last discounted" and "how often
@@ -194,7 +194,8 @@ rows reflect the old formula and cannot be regenerated as they were. Under ADR-0
 anything that cannot be rebuilt is state. These files are not on the state list. See
 G-0012-5.
 
-**Defaulted 2026-12-08:** Yes, both prediction files are state and go under `state/`.
+**Defaulted 2026-12-08:** Yes, both prediction files are state and go into the state
+snapshot.
 Added to G-0012-5's list.
 
 ### G-0017-6. The link-preview screenshot

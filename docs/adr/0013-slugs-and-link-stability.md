@@ -39,7 +39,7 @@ assigned, and asked to be convinced otherwise.
 ## Decision
 
 1. **Slugs keep following names**, with the current rules.
-2. **Slug history is recorded automatically** in `state/slugs.json` (ADR-0012): for
+2. **Slug history is recorded automatically** in a state table (ADR-0012): for
    each object, its current slug and every slug it used to have. On each database
    build, if an object's slug differs from the recorded one, the old slug moves into
    its history.
@@ -77,7 +77,7 @@ assigned, and asked to be convinced otherwise.
 - An address that ever worked keeps working, by redirect, for as long as the history
   is kept, with no human action.
 - Addresses still read naturally and follow the game's current names.
-- `state/slugs.json` becomes permanent project state written by the pipeline, with the
+- Slug history becomes permanent project state written by the pipeline, with the
   obligations in ADR-0012.
 - The redirect file grows by one entry per rename, forever, against a platform limit
   (G-0013-2).

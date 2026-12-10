@@ -33,7 +33,7 @@ and a **weekly discount announcement**.
   +------------------------------------------------------------------+
   |  pipeline (scheduled jobs)                                       |
   |    download -> export -> parse -> convert images -> build DB     |
-  |         reads and updates accumulated state (state/)             |
+  |   reads and updates accumulated state (snapshots in storage)     |
   |                              |                                   |
   |                          swap gate                               |
   |                              |                                   |
@@ -82,7 +82,7 @@ and a **weekly discount announcement**.
 ### 3.2 A discount week
 
 The discount watch (several polls a day) finds a new announcement in the news feed,
-maps the announced names to objects, and writes one file under `state/discounts/`.
+maps the announced names to objects, and adds the week to accumulated state.
 Whether the week's Discord scheduled event is a second, earlier source is open
 ([G-0017-9](adr/0017-discount-data.md)). Only the database
 build re-runs. Then the same gate, commit, promotion and report
@@ -103,7 +103,7 @@ produced, the pipeline re-runs the affected stages. The order of those steps is 
 |---|---|---|
 | Home server, one container guest (2 GiB memory limit, 0.5 GiB swap) | the pipeline, API, bot, tunnel client, and staging copies of each, as Docker Compose projects | 0006, 0007 |
 | Cloudflare | DNS; the website and its staging copy; object storage; the front door of the tunnel | 0019, 0020 |
-| GitHub | the code, accumulated state, CI, container images, the Site's deployment workflow | 0002, 0004 |
+| GitHub | the code, CI, container images, the Site's deployment workflow | 0002, 0004 |
 | Discord | the bot connects out to it | 0018 |
 | Workstation | development, and where releases are started | 0007, 0008 |
 
@@ -128,7 +128,7 @@ separate "dev" environment exists on the server is open (ADR-0008, G-0008-1).
 | Data | Home | Rebuildable | ADR |
 |---|---|---|---|
 | Code | this repository | n/a | 0002 |
-| Accumulated state: build-code registry, release dates, patch manifests, slug history, discount weeks, news posts | `state/` in this repository | no | 0012 |
+| Accumulated state: build-code registry, release dates, patch manifests, slug history, discount weeks, news posts, prediction history | snapshots in private object storage, copied to the guest dump and B2 | no | 0012 |
 | Game download, exports, parsed JSON, the stage cache | the data volume on the server | yes | 0016 |
 | The live database, and the two before it | the server | yes | 0009, 0015 |
 | Every published database (90 days), one per game patch (kept) | private object storage | yes, slowly | 0015 |
@@ -160,7 +160,7 @@ is running.
 | Promote | make a candidate the live database and deploy the Site built from it |
 | Slug | the last part of a page's address, made from the object's name |
 | Stage | one step of the pipeline, with declared inputs and outputs |
-| State | accumulated data that cannot be rebuilt from game files; lives in `state/` |
+| State | accumulated data that cannot be rebuilt from game files; stored as snapshots in object storage |
 | Swap gate | the checks a candidate must pass before promotion |
 | Tier 1 / 2 / 3 | the stable, semi-stable and raw parts of an object ([`schema.md`](schema.md)) |
 | Wave 1 / 2 / 3 | the steps by which consumers move to the API |
@@ -169,7 +169,7 @@ is running.
 
 For a reader deciding where to look first. Each is a gap in an ADR.
 
-1. How the pipeline can run a release tag's code while reading and committing the
-   latest state (ADR-0012, G-0012-1; ADR-0016, G-0016-1 and G-0016-2).
+1. Where the pipeline's DVC project directory is and where DVC runs relative to the
+   containers (ADR-0016, G-0016-1 and G-0016-2).
 2. How a code release that changes the data is deployed (ADR-0005, G-0005-3).
 3. The cutover procedure (ADR-0025, G-0025-1).

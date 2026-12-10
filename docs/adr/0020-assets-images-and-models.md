@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Proposed |
-| Decided | 2026-10-08 (assets off GitHub, no laptop on page views), 2026-10-10 (models to storage, image formats, sizes, `textures` table) |
+| Decided | 2026-10-08 (assets off GitHub, no laptop on page views), 2026-10-10 (models to storage, image formats, sizes, `textures` table), 2026-12-09 (content-hashed names, staging assets) |
 | Record state | Draft for maintainer review |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0009 (data store), ADR-0010 (schema), ADR-0014 (swap gate), ADR-0016 (DVC), ADR-0019 (Cloudflare) |
@@ -51,13 +51,18 @@ three times as long to encode. No loss was visible on the robot renders at quali
 1. **Images and models are stored in Cloudflare R2 object storage**, in a public
    bucket served through its own hostname (ADR-0019).
 2. **The home machine never serves an image on a page view** (ADR-0006).
-3. **Objects keep stable names, and addresses carry the content hash as a query
-   marker: `<path>?v=<hash>`.** Responses are cached as immutable. A changed image gets
-   a new marker, so no cache purge is needed. (Explicit purges were accepted earlier as
-   tolerable; versioned addresses were then chosen as simpler.)
-4. **The bot does not need commit-pinned image addresses.** Image names rarely change.
+3. **Objects are named by their content hash: `<path>.<hash>.<ext>`**, for every
+   object: PNG originals, WebP files, resized copies (`<path>.<hash>.128.webp`) and
+   models. An upload never overwrites anything, so old and new releases each find their
+   own files and a rollback of the database rolls images back with it. Responses are
+   cached as immutable, and no cache purge is ever needed. (Stable names with a `?v=`
+   query marker were chosen first and replaced on 2026-12-09, G-0020-1; explicit purges
+   before that.)
+4. **Every image address comes from the database.** The bot, the Site build and the
+   browser's data files build addresses from the `textures` table; nobody constructs one
+   from a path alone.
 5. **The database has a `textures` table**: path, width, height, content hash, and
-   which resized copies exist (ADR-0010). The hash supplies the `?v=` marker; width
+   which resized copies exist (ADR-0010). The hash is part of each object's name; width
    and height are written onto `<img>` tags so pages do not shift while loading.
 
 ### Image formats
@@ -78,12 +83,23 @@ three times as long to encode. No loss was visible on the robot renders at quali
     textures and before the upload. It re-runs only when textures change (ADR-0016),
     and staging gets identical files.
 13. **The swap gate's "every image exists" check covers the WebP copies** (ADR-0014).
+14. **Staging has its own asset bucket** (ADR-0008, G-0008-2), with its own public
+    hostname. Staging uploads to it what it does not yet hold; production's bucket is
+    never touched by staging, so a patch run through staging first adds or renames
+    images only there. Unlike staging's databases, **staging's assets do not expire**:
+    the upload compares against what the bucket holds, so expiring files would only be
+    uploaded again. That keeps one more copy of about 570 MB in storage, well inside the
+    free allowance alongside production's assets and the database archive.
+15. **Staging's asset bucket is publicly readable**, although the staging Site is
+    behind a login. A patch's images can therefore be fetched from staging by address
+    before production publishes them. Accepted: they come from game files players
+    already have.
 
 ### Models
 
-14. **Model files move to the same storage, as JSON, unchanged for now**, relying on
+16. **Model files move to the same storage, as JSON, unchanged for now**, relying on
     Cloudflare compressing JSON in transit.
-15. **A binary mesh format is deferred.** It is estimated to be about half the size again and
+17. **A binary mesh format is deferred.** It is estimated to be about half the size again and
     faster to parse, but changes both the Parser's output and the Site's 3D viewer. It
     is tracked outside the migration.
 
@@ -116,7 +132,8 @@ module list from about 32 MB to about 0.9 MB.
 
 - List pages become light enough for mobile connections; total stored size of
   displayed images falls from 140 MB to about 26 MB.
-- An image address can be cached indefinitely and still change when the image does.
+- An image address can be cached indefinitely and still change when the image does,
+  and an upload can never change what production is already serving.
 - Every image address now needs a lookup of its hash and its available copies. The
   Site's build and the bot have the database to hand. Code running in the browser
   (the robot builder and 3D viewer) does not, and needs that information shipped to
@@ -145,6 +162,9 @@ the `?v=` marker becomes unnecessary. The cost is that addresses are no longer
 guessable from the path, which matters only to someone linking to an image without
 the database.
 
+**Resolved 2026-12-09:** Content-hashed names, as decision 3 now states. This also
+resolves ADR-0014, G-0014-1.
+
 ### G-0020-2. Nothing deletes assets
 
 - **Kind:** decision
@@ -152,7 +172,7 @@ the database.
 
 When the game removes or renames an image, its object stays in storage forever. With
 the whole image set at 140 MB, that is harmless for years. With content-hashed names
-(G-0020-1)
+(decision 3)
 every changed image leaves its old version behind as well. A clean-up rule (delete
 what no kept database refers to) can wait but should be written down as owed.
 
@@ -181,7 +201,7 @@ hash and sizes, written by the same Site build; no separate manifest.
 - **Kind:** verification
 - **Needed by:** phase 4 (on staging)
 
-Three assumptions sit under decision 14, none verified
+Three assumptions sit under decision 16, none verified
 (`docs/research/external-facts.md`): that JSON served from a storage bucket through
 its hostname is compressed in transit; that it is cached at Cloudflare's edge at all
 (JSON is not on the default list of cached file types, so a cache rule is probably
@@ -249,7 +269,8 @@ far inside the free allowance of write operations.
 **Defaulted 2026-12-08:** Uploads use boto3 (already a planned dependency) as a pipeline
 stage before the gate. It uploads only objects whose name or hash differs from what
 storage holds, sets the content type from the extension, and sets a long cache lifetime;
-how long depends on G-0020-1.
+since names are content-hashed (decision 3), objects are immutable and cached for a
+year.
 
 ## References
 
