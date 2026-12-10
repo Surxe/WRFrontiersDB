@@ -165,8 +165,10 @@ the deploy script is written.
 
 "Deploy the previous tag" is only half of a rollback when the schema changed: the
 previous code needs the previous database too. ADR-0015 keeps the last two databases on
-the server for this. What happens to state already committed by the newer release
-(ADR-0012), and to the Site, is not defined. A `deploy rollback` command is named in
+the server for this. What happens to state already written by the newer release
+(ADR-0012), and to the Site, is not defined. (State is left alone: its grow-only tables
+only gain entries, and older code reads newer snapshots only if it knows their format,
+G-0012-4.) A `deploy rollback` command is named in
 the plan but not specified.
 
 ### G-0005-5. How the pipeline knows which release is deployed
@@ -177,7 +179,8 @@ the plan but not specified.
 Decision 6 says the pipeline runs the deployed release. Something on the server must
 record which tag that is, and the scheduled jobs must use it. With images this is
 natural (the Compose file names the tag), but the pipeline also needs the repository's
-`dvc.yaml`, `params.yaml` and `state/` at matching versions. See ADR-0016, G-0016-1.
+`dvc.yaml` and `params.yaml` at matching versions. See ADR-0016, G-0016-1. (State is
+not part of this: it is read from the latest snapshot, ADR-0012.)
 
 ### G-0005-6. Schema and API version rules
 

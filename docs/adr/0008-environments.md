@@ -147,6 +147,12 @@ changes to the shared history. The log says staging's lockfile "stays in the dev
 workspace"; state was not addressed. Staging also has to start from production's
 current state, which only exists in git after production's last commit.
 
+**Resolved 2026-12-09:** State is no longer in git (ADR-0012). Each staging run loads
+production's latest state snapshot with a read-only credential for production's
+database bucket, and writes its own snapshots to staging's database bucket, where they
+expire after 14 days. Staging never starts from its own earlier snapshot, and never
+reads the state of the commit it is deploying.
+
 ### G-0008-4. The scheduled jobs in staging
 
 - **Kind:** decision
@@ -261,6 +267,30 @@ production token file being readable only by the production Compose project)?
 while staging's bot is stopped, since one token can only sensibly run once. The dev
 Compose project never mounts the production token, and the bot refuses to start when the
 application id of its token does not match the one configured for its profile.
+
+### G-0008-12. Testing more than one pull request at a time
+
+- **Kind:** decision
+- **Needed by:** phase 3
+
+Staging is a single slot: one Compose project, one hostname and tunnel, one test bot,
+one staging Site. `deploy --env staging <ref>` replaces whatever was deployed, so only
+one pull request can be tested end to end at a time. Pipeline runs are serialised by
+the machine-wide lock (decision 7) in any case; what cannot be multiplied cheaply is the
+always-running part (API, bot, hostname) on a guest with about 2.5 GiB (ADR-0006).
+
+Ways to test more than one, cheapest first:
+
+1. Site-only preview deployments per pull request (ADR-0019, decision 8): Site code
+   against production data, no pipeline.
+2. Per-pull-request staging outputs: staging names its databases and gate reports per
+   pull request in the staging bucket, so a result survives the next deploy. The
+   "live in staging" slot stays single.
+3. Full per-pull-request environments. Not affordable on this machine.
+
+**Resolved 2026-12-09:** One end-to-end staging slot for now. Site-only previews (1) are
+the next step when wanted; per-pull-request environments (2) come after them, not
+before.
 
 ## References
 

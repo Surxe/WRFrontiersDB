@@ -158,6 +158,10 @@ commits go to `main`, they must either bypass branch protection or go through it
 each one would trigger CI. ADR-0012, gap G-0012-1, covers the options; the CI side
 (what a state-only commit should run) follows from that choice.
 
+**Resolved 2026-12-09:** The pipeline makes no commits. State is stored as snapshots in
+object storage (ADR-0012, G-0012-1), so branch protection on `main` has no exception and
+CI never runs because of data.
+
 ### G-0004-6. Keeping exactly pinned dependencies current
 
 - **Kind:** decision

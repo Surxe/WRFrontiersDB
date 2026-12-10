@@ -20,16 +20,16 @@ A gap is in one of three states:
   note);
 - **resolved**: settled by the maintainer.
 
-Open: 83. Defaulted: 80. Resolved: 45.
+Open: 77. Defaulted: 79. Resolved: 54.
 
 ## Counts
 
 | Kind | Open | Defaulted |
 |---|---|---|
-| decision | 12 | 40 |
+| decision | 9 | 40 |
 | verification | 28 | 0 |
-| design | 30 | 40 |
-| action | 13 | 0 |
+| design | 26 | 39 |
+| action | 14 | 0 |
 
 ## By ADR
 
@@ -53,7 +53,6 @@ Open: 83. Defaulted: 80. Resolved: 45.
 |---|---|---|---|
 | [G-0004-2](adr/0004-continuous-integration.md) | decision | phase 4, and earlier for any pull request touching the Site | The Site cannot be built in CI without data |
 | [G-0004-4](adr/0004-continuous-integration.md) | verification | phase 1 | Tests that need real game data or a GPU |
-| [G-0004-5](adr/0004-continuous-integration.md) | decision | phase 2 | Pipeline commits against a protected branch |
 | [G-0004-8](adr/0004-continuous-integration.md) | verification | phase 3 (before any deploy secret is stored) | Workflow security on a public repository |
 
 ### ADR-0005: Versioning and release model
@@ -77,7 +76,6 @@ Open: 83. Defaulted: 80. Resolved: 45.
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0008-3](adr/0008-environments.md) | design | phase 2 | What staging does with accumulated state |
 | [G-0008-5](adr/0008-environments.md) | verification | phase 2 | Staging's shared write access to the stage cache |
 | [G-0008-8](adr/0008-environments.md) | design | phase 4 | How the staging Site gets built and deployed |
 | [G-0008-9](adr/0008-environments.md) | design | phase 2 | What can be done on the workstation |
@@ -105,14 +103,12 @@ Open: 83. Defaulted: 80. Resolved: 45.
 | [G-0011-4](adr/0011-object-shape-three-tiers.md) | design | phase 6 | When a sub-structure deserves to be an object |
 | [G-0011-5](adr/0011-object-shape-three-tiers.md) | verification | the API phase | How much `detail` weighs, and who can see it |
 
-### ADR-0012: Accumulated state lives in git
+### ADR-0012: Accumulated state lives in versioned snapshots in object storage
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0012-1](adr/0012-accumulated-state.md) | decision | phase 2; this blocks the pipeline design | Which branch the pipeline commits to, and which state it reads |
-| [G-0012-2](adr/0012-accumulated-state.md) | design | phase 2 | What a committed `dvc.lock` means |
-| [G-0012-3](adr/0012-accumulated-state.md) | design | phase 2 | Two writers |
 | [G-0012-5](adr/0012-accumulated-state.md) | design | phase 2 (the import) | Which existing files are state |
+| [G-0012-9](adr/0012-accumulated-state.md) | action | phase 3 | B2 retention and credential |
 
 ### ADR-0013: Slugs and link stability
 
@@ -126,7 +122,6 @@ Open: 83. Defaulted: 80. Resolved: 45.
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0014-1](adr/0014-swap-gate.md) | design | phase 2 | Assets are uploaded before the gate has passed |
 | [G-0014-7](adr/0014-swap-gate.md) | decision | phase 3 | The override when nobody is awake |
 | [G-0014-9](adr/0014-swap-gate.md) | action | phase 5 (cutover) | The patch-day runbook |
 
@@ -183,7 +178,6 @@ Open: 83. Defaulted: 80. Resolved: 45.
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0020-1](adr/0020-assets-images-and-models.md) | decision | phase 2 | Stable names mean uploads overwrite live files |
 | [G-0020-4](adr/0020-assets-images-and-models.md) | verification | phase 4 (on staging) | Model files: caching, compression and cross-origin access |
 | [G-0020-6](adr/0020-assets-images-and-models.md) | verification | phase 2 | The encoder is an input to the hash |
 | [G-0020-7](adr/0020-assets-images-and-models.md) | verification | phase 4 | Quality was judged on one kind of image |
@@ -265,7 +259,6 @@ note under each gap says what was adopted.
 | [G-0011-1](adr/0011-object-shape-three-tiers.md) | decision | 2026-12-08 | "Above WARNING blocks" is new behaviour, and one level sits in between |
 | [G-0011-2](adr/0011-object-shape-three-tiers.md) | decision | 2026-12-08 | The tier 2 split was the assistant's reading |
 | [G-0011-6](adr/0011-object-shape-three-tiers.md) | design | 2026-12-08 | Validating twice |
-| [G-0012-4](adr/0012-accumulated-state.md) | design | 2026-12-08 | State written by one release and read by another |
 | [G-0012-7](adr/0012-accumulated-state.md) | decision | 2026-12-08 | Reviewing what the pipeline commits |
 | [G-0012-8](adr/0012-accumulated-state.md) | design | 2026-12-08 | The probe marks a patch handled when the run starts |
 | [G-0013-1](adr/0013-slugs-and-link-stability.md) | design | 2026-12-08 | On Cloudflare, a redirect wins over a real page |
@@ -333,6 +326,7 @@ note under each gap says what was adopted.
 | [G-0003-3](adr/0003-repository-layout.md) | 2026-10-19 | One Astro version, one screenshot tool |
 | [G-0003-4](adr/0003-repository-layout.md) | 2026-10-31 | How TypeScript types are generated from the models |
 | [G-0003-5](adr/0003-repository-layout.md) | 2026-10-31 | Is DVC a workspace dependency or a separate tool |
+| [G-0004-5](adr/0004-continuous-integration.md) | 2026-12-09 | Pipeline commits against a protected branch |
 | [G-0006-1](adr/0006-hosting-topology.md) | 2026-10-21 | Docker inside an unprivileged container on this Proxmox version |
 | [G-0006-2](adr/0006-hosting-topology.md) | 2026-10-21 | The Exporter's mapper inside Docker inside the guest |
 | [G-0006-3](adr/0006-hosting-topology.md) | 2026-10-21 | Whether the pipeline fits in the limit |
@@ -345,6 +339,8 @@ note under each gap says what was adopted.
 | [G-0006-9](adr/0006-hosting-topology.md) | 2026-10-29 | When to move the API and bot to a rented server |
 | [G-0006-11](adr/0006-hosting-topology.md) | 2026-10-21 | The Parser's model step holds every model in memory |
 | [G-0007-9](adr/0007-containers-and-deployment.md) | 2026-10-30 | Non-secret configuration per environment |
+| [G-0008-3](adr/0008-environments.md) | 2026-12-09 | What staging does with accumulated state |
+| [G-0008-12](adr/0008-environments.md) | 2026-12-09 | Testing more than one pull request at a time |
 | [G-0009-1](adr/0009-data-store.md) | 2026-10-20 | Which SQLite versions must be supported |
 | [G-0009-2](adr/0009-data-store.md) | 2026-10-20 | Binary JSON or text JSON for stored documents |
 | [G-0009-3](adr/0009-data-store.md) | 2026-10-20 | What `sqldiff` can and cannot show |
@@ -353,11 +349,17 @@ note under each gap says what was adopted.
 | [G-0009-6](adr/0009-data-store.md) | 2026-10-20 | Data the browser fetches at run time |
 | [G-0009-7](adr/0009-data-store.md) | 2026-10-20 | What "no public dataset" means |
 | [G-0009-8](adr/0009-data-store.md) | 2026-10-20 | How long the intermediate JSON is kept |
+| [G-0012-1](adr/0012-accumulated-state.md) | 2026-12-09 | Which branch the pipeline commits to, and which state it reads |
+| [G-0012-2](adr/0012-accumulated-state.md) | 2026-12-09 | What a committed `dvc.lock` means |
+| [G-0012-3](adr/0012-accumulated-state.md) | 2026-12-09 | Two writers |
+| [G-0012-4](adr/0012-accumulated-state.md) | 2026-12-09 | State written by one release and read by another |
 | [G-0012-6](adr/0012-accumulated-state.md) | 2026-10-20 | Committed state that never went live |
+| [G-0014-1](adr/0014-swap-gate.md) | 2026-12-09 | Assets are uploaded before the gate has passed |
 | [G-0014-2](adr/0014-swap-gate.md) | 2026-10-20 | Promotion is several steps, and the Site is built twice |
 | [G-0015-6](adr/0015-data-releases-and-db-archive.md) | 2026-10-20 | Comparing two archived databases |
 | [G-0018-3](adr/0018-api-rollout.md) | 2026-10-20 | Picking up a new database |
 | [G-0019-1](adr/0019-cloudflare-dns-hosting-tunnel.md) | 2026-10-19 | The domain has email forwarding records |
+| [G-0020-1](adr/0020-assets-images-and-models.md) | 2026-12-09 | Stable names mean uploads overwrite live files |
 | [G-0021-4](adr/0021-site-url-structure.md) | 2026-10-20 | What generates the files under `/data/` |
 | [G-0022-5](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | The list of secrets |
 | [G-0022-6](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | Retiring the old secrets |

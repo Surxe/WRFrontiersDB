@@ -40,7 +40,7 @@ WRFrontiersDB/
     exporter/          Steam download, mapper, CUE4Parse export driver (from WRFrontiers-Exporter)
     parser/            exported JSON -> parsed JSON + textures         (from WRFrontiersDB-Parser)
     textures/          PNG -> WebP plus 128 px and 512 px copies       (new pipeline stage)
-    db-build/          parsed JSON + state/ -> SQLite; swap-gate checks (new; absorbs Data tools/wrfdb_data)
+    db-build/          parsed JSON + state snapshot -> SQLite; swap-gate checks (new; absorbs Data tools/wrfdb_data)
     orchestrator/      update probe, discount watch, runs the pipeline, gate, promotion, reports
                        (from Orchestrator + News-Scraper + DV backend)
     api/               FastAPI service                                  (new)
@@ -53,7 +53,6 @@ WRFrontiersDB/
     build-codes/       the build-code codec in Python and TypeScript, with one shared test-vector file
     types/             TypeScript types and OpenAPI schema generated from models/ (committed)
     design/            CSS tokens, fonts, style guide                   (from WRFrontiersDB-Design)
-  state/               accumulated project state, checked in (ADR-0012)
   deploy/              compose.yml, deploy script, guest systemd timer units, secrets.example
   tools/               developer-side scripts, including the `wrf` command
   docs/                adr/, research/, architecture.md, schema.md, migration-plan.md, cloudflare.md, runbooks
@@ -89,9 +88,9 @@ WRFrontiersDB/
 7. **Generated TypeScript types are committed** in `packages/types/`, with a CI check
    that fails when they are stale. The Site then builds without Python, and a change to
    the data contract shows up as a reviewable diff.
-8. **Data is not code.** Anything accumulated or curated as data lives in `state/`, not
-   inside an app folder. Otherwise a new discount week would look like a code change to
-   CI and to the pipeline's stage cache.
+8. **Data is not code.** Accumulated data is not in the repository at all: it is
+   stored as state snapshots in object storage (ADR-0012). A new discount week is
+   therefore never a code change to CI or to the pipeline's stage cache.
 9. **One Dockerfile per deployed app, inside that app's folder.** Which apps share an
    image is settled at implementation (ADR-0007).
 10. **Tests live with their code** (`apps/<x>/tests/`, `packages/<y>/tests/`).
@@ -110,14 +109,14 @@ WRFrontiersDB/
 | Parser | `apps/parser` |
 | Orchestrator | `apps/orchestrator` |
 | News-Scraper (code) | `apps/orchestrator` (the discount watch) |
-| News-Scraper `archive/` (298 posts) | `state/news/` |
+| News-Scraper `archive/` (298 posts) | the state snapshot (ADR-0012) |
 | DV backend (name mapping, grid generation) | `apps/orchestrator` (mapping), `packages/common` (name matcher) |
 | DV prediction builder | `apps/db-build` (a step writing a predictions table; decided 2026-10-11) |
-| DV `archive/discounts/` | `state/discounts/` |
+| DV `archive/discounts/` | the state snapshot (ADR-0012) |
 | DV frontend | `apps/site/src/pages/discounts/` and its components |
 | Data `tools/wrfdb_data` | `apps/db-build` (index and registry building), `packages/common` (slug rules), `packages/build-codes` (codec) |
 | Data `tools/js` (codec) | `packages/build-codes` |
-| Data `index/` | `state/` for what accumulates; the rest is rebuilt by `db-build` (ADR-0012) |
+| Data `index/` | the state snapshot for what accumulates; the rest is rebuilt by `db-build` (ADR-0012) |
 | Data `current/`, `textures/`, `Models/` | retired; produced by the pipeline into the database and object storage |
 | Bot | `apps/bot` |
 | Site | `apps/site` |

@@ -50,7 +50,7 @@ therefore costs one release to fix, which lowers the price of starting simple.
      the Site's search.
    - `textures`: path, width, height, content hash and which resized copies exist
      (ADR-0020).
-   - state tables, loaded from `state/` on every build (ADR-0012): the build-code
+   - state tables, loaded from the latest state snapshot on every build (ADR-0012): the build-code
      registry, robot release dates, patch manifests, slug history, and
      `discount_weeks` / `discount_items` (ADR-0017). A predictions table is written by
      a `db-build` step.

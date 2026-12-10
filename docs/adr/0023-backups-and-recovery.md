@@ -26,7 +26,7 @@ After the migration the things that exist are these:
 | Thing | Where it lives | Can it be rebuilt? |
 |---|---|---|
 | Code | GitHub, plus a clone on each machine | not needed |
-| Accumulated state (`state/`) | this repository | no; it is the record (ADR-0012) |
+| Accumulated state (snapshots) | the private database bucket, the guest dump, and B2 | no; it is the record (ADR-0012) |
 | Published databases | a private storage bucket | yes, slowly, from game files plus state (ADR-0015) |
 | Images and models | a public storage bucket, plus the stage cache | yes, by the pipeline |
 | Working data: game download, exports, the stage cache | the data volume on the server | yes: one download and one export |
@@ -35,8 +35,9 @@ After the migration the things that exist are these:
 
 ## Decision
 
-1. **Nothing irreplaceable lives only on the server.** Code and accumulated state are
-   in git, on GitHub and in a clone on each machine. Databases are in object storage.
+1. **Nothing irreplaceable lives only on the server.** Code is in git, on GitHub and in
+   a clone on each machine. Accumulated state snapshots are in the private database
+   bucket, the guest dump and B2 (ADR-0012, decision 8). Databases are in object storage.
 2. **The WRF guest is dumped daily to the USB stick, keeping three**, by a host
    systemd timer that runs after the Valheim dump.
    - Left out of the dump: the data volume (it is a mount, not part of the guest's
@@ -49,9 +50,11 @@ After the migration the things that exist are these:
      volume, so that the dump includes it.
    - Expected size: well under 1 GB per dump.
    - To restore: restore the dump, then run the deploy script, which pulls the images.
-3. **No off-site copy for WRF.** The stick is attached to the same machine, so a fire
-   or theft takes both; but everything irreplaceable is already elsewhere (decision
-   1). The off-site copy of the WRF secrets is the maintainer's password manager; the
+3. **No off-site copy of the guest.** The stick is attached to the same machine, so a
+   fire or theft takes both; but everything irreplaceable is already elsewhere
+   (decision 1). The one off-site copy WRF makes is of its state snapshots, to B2, by
+   the pipeline itself (ADR-0012), because object storage became their primary home on
+   2026-12-09. The off-site copy of the WRF secrets is the maintainer's password manager; the
    tokens and accounts can also be re-created.
 4. **The data volume and the stage cache are not backed up.** Losing them costs one
    download and one export.
@@ -76,8 +79,9 @@ After the migration the things that exist are these:
   instead of a whole-guest dump. Smaller and encrypted. Not chosen: the dump is
   Proxmox's standard mechanism and matches how Valheim is handled. See G-0023-2,
   which reopens this for the secrets directory.
-- **Off-site copies** (the existing backup provider). Declined: nothing irreplaceable
-  would be in them.
+- **Off-site copies of the guest** (the existing backup provider). Declined: nothing
+  irreplaceable would be in them. State snapshots, which are irreplaceable, are copied
+  there separately (ADR-0012).
 - **Backing up the data volume.** 25 GB and growing, all of it reproducible. Rejected.
 - **Terraform for Cloudflare.** Deferred (ADR-0019).
 
@@ -88,8 +92,9 @@ After the migration the things that exist are these:
 - After losing the whole machine and the stick: rebuild the host from its repository,
   recreate the guest, re-enter secrets from the password manager, deploy. Longer, and
   never rehearsed.
-- GitHub is the only remote home of accumulated state, and one storage account is the
-  only home of the database archive. Both were accepted.
+- Accumulated state has two remote homes (the database bucket and B2) and a local one
+  (the guest dump). One storage account is the only home of the database archive; that
+  was accepted.
 - The backup's value depends on the dump actually containing what is needed, which
   only the restore drill shows.
 

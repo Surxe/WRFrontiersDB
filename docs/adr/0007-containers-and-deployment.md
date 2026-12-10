@@ -120,14 +120,14 @@ What exists today (baseline, sections 2 and 3):
 - **Needed by:** phase 2, before the pipeline is wired
 
 Decision 6 says production has no working copy. But the pipeline, as designed
-elsewhere, needs three things that live in the repository: the stage definitions
-(`dvc.yaml`, `params.yaml`), the accumulated state it reads and then commits
-(`state/`, ADR-0012), and a place inside a project directory for stage outputs, because
-DVC only caches outputs inside its project (ADR-0016). The API and bot can run from
-images alone; the pipeline cannot, as currently described. Either the pipeline gets a
-managed checkout on the data volume (a deliberate exception to decision 6), or the
-stage definitions are baked into the pipeline image and only `state/` is checked out.
-ADR-0016, G-0016-1, discusses the options.
+elsewhere, needs two things that live in the repository: the stage definitions
+(`dvc.yaml`, `params.yaml`), and a place inside a project directory for stage outputs,
+because DVC only caches outputs inside its project (ADR-0016). The API and bot can run
+from images alone; the pipeline cannot, as currently described. Either the pipeline gets
+a managed checkout on the data volume (a deliberate exception to decision 6), or the
+stage definitions are baked into the pipeline image. ADR-0016, G-0016-1, discusses the
+options. (Accumulated state used to be a third thing; since 2026-12-09 it is downloaded
+from object storage, ADR-0012.)
 
 ### G-0007-2. Stages that live in different images
 
