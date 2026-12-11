@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Decided | 2026-10-10 |
-| Record state | Draft for maintainer review |
+| Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0012 (state), ADR-0014 (swap gate), ADR-0019 (Cloudflare), ADR-0021 (URL structure) |
 
@@ -47,10 +47,21 @@ assigned, and asked to be convinced otherwise.
    `_redirects` file for Cloudflare (ADR-0019).
 4. **A current slug beats an old redirect.** If a name is freed by one object and later
    used by another, the address belongs to the object that has it now.
-5. **Robots are the exception: they are routed by id** (`/robots/<id>/`), with no slug
-   and no history. A robot's id is derived from its English name by the Parser, so it
-   already reads like a slug. The risk of an id changing is accepted. (The maintainer
-   declined a proposal to give robots slugs.)
+5. **Robots follow the same rule as every other type.** (Changed on review,
+   2026-12-11. Robots used to be routed by an id built from their English name, so a
+   rename would have changed both their address and their identity in state.)
+   - **A robot's id comes from its chassis asset**: `VB_<Codename>` from
+     `DA_Module_Chassis<Codename>` (for example `VB_Inquisitor` for Purifier). It is
+     unique across types (ADR-0010, G-0010-2) and does not change when the robot is
+     renamed. A robot whose chassis does not follow that pattern fails the parse
+     instead of being guessed. Six robots have codenames that differ from their names
+     (measured 2026-12-11), which is why the codename is the id and not the address.
+   - **Its address is its slug**: the English name, slugified as today
+     (`/robots/purifier/`), with history like any other object. Addresses are
+     unchanged at cutover, so no redirects are needed then; a later rename gets its
+     redirect from the history.
+   - **State moves to the new ids**: the state import (ADR-0012, decision 14) re-keys
+     robot release dates from the old name-based ids.
 6. **Slug problems block a data release** (ADR-0014): two objects of one type with the
    same slug; an inconsistent history; and a slug equal to the name of a fixed page
    under the same route (for example a pilot who would be called `talent-overview`,

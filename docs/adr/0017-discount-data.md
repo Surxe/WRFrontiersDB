@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Decided | 2026-10-10 (state, release path, matching), 2026-10-11 (prediction builder's home) |
-| Record state | Draft for maintainer review |
+| Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0010 (schema), ADR-0012 (state), ADR-0014 (swap gate), ADR-0021 (URLs), ADR-0022 (secrets) |
 
@@ -138,6 +138,11 @@ block.
 **Defaulted 2026-12-08:** Write the week with every item, recording an unmapped name as
 text, and report it. The week goes live on time, and adding an alias plus a rebuild
 fills the gap. A week never blocks on mapping.
+
+**Resolved 2026-12-11:** The default's behaviour is accepted as the target, but built as
+a
+later, low-priority task: an item that cannot be mapped has never happened. Until then
+an unmapped item fails the run and is reported, as today.
 
 ### G-0017-2. The matcher, and Jev's place in it
 

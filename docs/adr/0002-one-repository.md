@@ -228,6 +228,9 @@ They were written to leave out addresses, account names and ids, and the machine
 own repositories are already public. The maintainer should confirm on review that
 nothing here says more than intended, in particular ADR-0006, ADR-0022 and ADR-0023.
 
+**Resolved 2026-12-11:** Done: the maintainer reviewed what the public repository
+reveals.
+
 ### G-0002-8. Whether Design has other consumers
 
 - **Kind:** verification

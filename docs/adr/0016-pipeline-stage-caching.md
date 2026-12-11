@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Decided | 2026-10-10 (DVC, shared cache, lockfile kept), 2026-10-12 (lockfile dependency, Steam download, dated folders) |
-| Record state | Draft for maintainer review |
+| Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0005 (releases), ADR-0007 (deployment), ADR-0008 (environments), ADR-0012 (state), ADR-0014 (swap gate) |
 

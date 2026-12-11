@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Decided | 2026-10-10 (backups), 2026-10-12 (settings document instead of Terraform) |
-| Record state | Draft for maintainer review |
+| Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0006 (hosting), ADR-0012 (state), ADR-0015 (database archive), ADR-0016 (DVC), ADR-0019 (Cloudflare), ADR-0022 (secrets) |
 
@@ -125,6 +125,8 @@ manual step (re-entering secrets), which the drill would then cover.
 **Defaulted 2026-12-08:** Same answer as ADR-0022, G-0022-4: the secrets directory is
 excluded from the dump, and the drill covers re-entering secrets.
 
+**Resolved 2026-12-11:** The default is confirmed.
+
 ### G-0023-3. A backup that silently stops
 
 - **Kind:** decision
@@ -139,6 +141,8 @@ for the new timer too. Nothing checks that a recent dump exists. See ADR-0024.
 stick is less than eight days old, and the pipeline's run report says the age of the
 newest dump, so a timer that never fires is noticed at the next patch at the latest.
 
+**Resolved 2026-12-11:** The default is confirmed.
+
 ### G-0023-4. The drill covers one failure, not the worst one
 
 - **Kind:** decision
@@ -152,6 +156,8 @@ after cutover would be enough to know.
 
 **Defaulted 2026-12-08:** Walk the machine-loss path once, within three months after
 cutover, following only the written instructions, and fix them where they fall short.
+
+**Resolved 2026-12-11:** The default is confirmed.
 
 ### G-0023-5. Where operational state lives
 

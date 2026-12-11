@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Decided | 2026-10-09 (release model), 2026-10-10 (data release id) |
-| Record state | Draft for maintainer review |
+| Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0004 (CI), ADR-0007 (deployment), ADR-0014 (swap gate), ADR-0015 (data release ids), ADR-0019 (site deploys) |
 

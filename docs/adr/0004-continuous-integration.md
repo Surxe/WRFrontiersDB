@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Decided | 2026-10-09 (CI builds images, no self-hosted runner), 2026-10-10 (scoping, secret scanning) |
-| Record state | Draft for maintainer review |
+| Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0002, ADR-0003, ADR-0005 (releases), ADR-0007 (deployment), ADR-0019 (site deploys), ADR-0022 (secrets) |
 

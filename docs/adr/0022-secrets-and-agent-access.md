@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Decided | 2026-10-10; one finding added 2026-10-12; list of secrets generated, 2026-10-30; old secrets' retirement planned, 2026-10-30; rotation, 2026-10-30 |
-| Record state | Draft for maintainer review |
+| Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0006 (hosting), ADR-0007 (deployment), ADR-0008 (environments), ADR-0019 (Cloudflare), ADR-0023 (backups) |
 
@@ -196,6 +196,17 @@ without it, every pipeline run would need the password again.
 remembered login is kept on a persistent volume, treated as a secret, and the password
 is entered by hand only for a first or expired login.
 
+**Resolved 2026-12-11:** The default is replaced, because a clean patch must reach
+production overnight
+without the maintainer (ADR-0004, G-0004-8). The Steam password is kept in the secrets
+directory and is never on a command line: the code supplies it only to DepotDownloader,
+through its standard input or that one subprocess's environment (decision 9). The
+remembered login is kept on a persistent volume, treated as a secret, and used while
+valid; when it has expired, the password is supplied automatically, so no one has to
+type it. To verify at implementation: that DepotDownloader takes the password this way.
+If Steam asks for a Steam Guard code on a new login, the run stops and reports it; that
+step cannot be automated.
+
 ### G-0022-3. File permissions for secrets inside containers
 
 - **Kind:** design
@@ -222,6 +233,9 @@ the machine.
 
 **Defaulted 2026-12-08:** The secrets directory is excluded from the dump. The password
 manager is the copy, and the restore drill covers putting the files back.
+
+**Resolved 2026-12-11:** Confirmed: the secrets directory is excluded from the dump; the
+password manager holds the copy.
 
 ### G-0022-5. The list of secrets
 
