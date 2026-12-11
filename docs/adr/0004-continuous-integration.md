@@ -119,6 +119,27 @@ the Site therefore needs a database from somewhere. Options:
 The same question applies to the bot's tests and to `tests/e2e/`. It also decides
 whether a contributor without credentials can build the Site at all.
 
+**Resolved 2026-12-10:** The real database, through a read-only key. One R2 token, limited
+to reading production's database bucket, is stored as a repository secret and used only
+by pull-request and `main` CI: the job downloads production's current database and builds
+the Site, runs the bot's tests and `tests/e2e/` against it. Fixtures were considered and
+rejected: references fan out so far that a closed slice of 1 to 3 objects per type is 66
+to 81% of all objects (measured 2026-12-10), and a committed full parse or database file
+is a copy of the data to keep current. Consequences, accepted:
+
+- CI tests the branch's code against production's current data, not against the
+  branch's own database build; changes to the database build are first tested on real
+  data in staging or at the gate.
+- The key is long-lived and held outside the server (ADR-0022): it is rotated under
+  G-0022-7 and can read everything in that bucket, state snapshots included, but write
+  nothing. Anyone with push access, the agent's account included, could read it through
+  a workflow; that is deliberate access, not accidental (ADR-0022's goal). A leak exposes
+  data that is not kept secret (ADR-0009, G-0009-7).
+- Forks get no secrets, so their pull requests skip the jobs that need data. Someone
+  without credentials cannot build the Site with data.
+- Release builds do not use this key; they get a one-hour link from the server
+  (ADR-0019, G-0019-3).
+
 ### G-0004-3. When images are built
 
 - **Kind:** decision

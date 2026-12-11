@@ -278,6 +278,30 @@ reads an event whose id is already known. To decide:
   year is inferred. Whether the two always give the same week needs checking against a
   few weeks.
 
+**Resolved 2026-12-10:** Both routes are kept as they are; automatic event reading is out
+of scope for this project.
+
+- **The automatic route stays the news watch**, and it may be late. It skips a week
+  that is already in state, as the current watch skips a week already in the DV's
+  `weeks.json`; it never maps a week a second time. (On 2026-12-01 the old watch did
+  map an already-published week again, 86 minutes after a manual run.)
+- **The manual route takes item names or a Discord event id**, as `all.yml` does today,
+  and goes through the same pipeline as a data release.
+- **A week mapped from an event stores the event as its provenance**, because an event
+  cannot be read after it ends: the event id, its description text, its scheduled
+  start and end, and when it was read, in the state snapshot with the week (decision
+  2). A week entered from item names alone records that it was entered by hand.
+- **The week id is the UTC date of the week's start Tuesday**, from either source.
+- Discovering events automatically is not possible without the bot being a member of
+  the game's server (only the maintainer's servers are configured), and the events are
+  not posted in an announcement channel that could be followed into one of them
+  (maintainer, 2026-12-10).
+
+The intended later state (the news route checking a week that a manual run already
+mapped, flagging different items, and otherwise attaching the news post's URL to the
+week's provenance; and possibly an event reader) is recorded in
+`docs/future-ideas/discount-provenance-merge.md`.
+
 ## References
 
 - `docs/research/2026-10-baseline.md`, sections 2.2 and 5.2.

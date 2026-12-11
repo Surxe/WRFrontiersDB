@@ -133,6 +133,25 @@ separate game assets. So is the primary key `id` alone or `(type, id)`? The seco
 safe but makes every join two columns wide. The first is simpler and needs a gate check
 that ids stay unique across types.
 
+**Resolved 2026-12-10:** The primary key is `id` alone. References keep their
+`OBJID_<Type>::<id>` form, so the type is never lost; it is just not part of the key.
+Uniqueness is enforced, not assumed, because ids do not reliably name their type (the
+128 `CharacterModule` ids are `BP_Ability_*`, chassis abilities are
+`BP_Module_*_Chassis.N`, and generated ids such as `Armor` or `alpha` carry no type):
+
+1. **Across types, in `db-build`:** before inserting, the build looks for any id used by
+   two types and fails with a message naming the id and both types.
+2. **Within a type, in the Parser:** registering an id that the type already holds
+   fails the parse, instead of the later object silently replacing the earlier one in
+   the type's dictionary.
+3. **Reference types, in the gate's dangling-reference check (ADR-0014):**
+   `OBJID_<Type>::<id>` must point at an existing object whose `type` is `<Type>`.
+
+When a check fires, the fix is a Parser change giving one object a different id. Slug
+history and build codes are keyed by id (ADR-0012), so that is the maintainer's
+decision after reading the report, never automatic. Measurements: baseline,
+section 4 (addendum of 2026-12-10).
+
 ### G-0010-3. What a `refs` row contains
 
 - **Kind:** design

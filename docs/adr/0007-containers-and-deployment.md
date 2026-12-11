@@ -129,6 +129,10 @@ stage definitions are baked into the pipeline image. ADR-0016, G-0016-1, discuss
 options. (Accumulated state used to be a third thing; since 2026-12-09 it is downloaded
 from object storage, ADR-0012.)
 
+**Resolved 2026-12-10:** The stage definitions are baked into the pipeline image and
+copied into a git-less workspace on the data volume at each run (ADR-0016, G-0016-1).
+Production keeps no working copy; decision 6 stands without an exception.
+
 ### G-0007-2. Stages that live in different images
 
 - **Kind:** design
@@ -141,6 +145,9 @@ means handing it the Docker socket (which is equivalent to root on the guest) or
 running Docker inside Docker. The alternatives are to run DVC on the guest itself, with
 each stage's command being a `docker compose run`, or to build one large pipeline
 image that includes the Exporter's dependencies. See ADR-0016, G-0016-2.
+
+**Resolved 2026-12-10:** The pipeline container gets the guest's Docker socket and
+starts other stages' images through it (ADR-0016, G-0016-2).
 
 ### G-0007-3. Three environments, two names
 

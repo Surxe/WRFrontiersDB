@@ -158,6 +158,26 @@ questions the decisions do not answer:
 This is the least specified part of the release model and should be designed before
 the deploy script is written.
 
+**Resolved 2026-12-10:** A code release is deployed as a data release. The deploy runs
+the pipeline at the new tag (re-running only the stages whose inputs changed, ADR-0016)
+and passes the swap gate (ADR-0014); nothing goes live before promotion.
+
+- **Order.** The new images are pulled in advance, but services keep running the
+  previous release's images until promotion. Promotion follows the order in ADR-0014,
+  G-0014-2, with services restarted on the new images where a data-only release would
+  only reload them: deploy the Site version, repoint `current`, restart the services on
+  the new images and confirm the new release, purge the API cache. Until then users see
+  the previous release throughout.
+- **Gate failure.** Nothing has gone live, so there is nothing to roll back: the
+  previous images, database and Site keep serving, and the run report says the release
+  failed the gate.
+- **The export inside a deploy.** Accepted. A deploy is an ordinary pipeline run under
+  the machine-wide lock, not a blocking step, so an 8-minute (or 30-minute) export only
+  delays when the release goes live.
+- **Unexpected schema version.** A service that opens a database whose schema version
+  it does not expect fails its health check and refuses to start; the previous
+  container keeps serving.
+
 ### G-0005-4. Rolling back
 
 - **Kind:** design

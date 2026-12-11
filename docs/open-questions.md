@@ -20,15 +20,15 @@ A gap is in one of three states:
   note);
 - **resolved**: settled by the maintainer.
 
-Open: 77. Defaulted: 79. Resolved: 54.
+Open: 65. Defaulted: 77. Resolved: 69.
 
 ## Counts
 
 | Kind | Open | Defaulted |
 |---|---|---|
-| decision | 9 | 40 |
+| decision | 3 | 38 |
 | verification | 28 | 0 |
-| design | 26 | 39 |
+| design | 20 | 39 |
 | action | 14 | 0 |
 
 ## By ADR
@@ -45,13 +45,11 @@ Open: 77. Defaulted: 79. Resolved: 54.
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
 | [G-0003-6](adr/0003-repository-layout.md) | verification | phase 4 | The published codec file is used from outside |
-| [G-0003-7](adr/0003-repository-layout.md) | design | phase 2 | Where the pipeline's working data lives relative to the checkout |
 
 ### ADR-0004: Continuous integration and required checks
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0004-2](adr/0004-continuous-integration.md) | decision | phase 4, and earlier for any pull request touching the Site | The Site cannot be built in CI without data |
 | [G-0004-4](adr/0004-continuous-integration.md) | verification | phase 1 | Tests that need real game data or a GPU |
 | [G-0004-8](adr/0004-continuous-integration.md) | verification | phase 3 (before any deploy secret is stored) | Workflow security on a public repository |
 
@@ -59,7 +57,6 @@ Open: 77. Defaulted: 79. Resolved: 54.
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0005-3](adr/0005-versioning-and-releases.md) | design | phase 3 | A code release that changes the data |
 | [G-0005-4](adr/0005-versioning-and-releases.md) | design | phase 3 | Rolling back |
 | [G-0005-5](adr/0005-versioning-and-releases.md) | design | phase 3 | How the pipeline knows which release is deployed |
 
@@ -67,8 +64,6 @@ Open: 77. Defaulted: 79. Resolved: 54.
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0007-1](adr/0007-containers-and-deployment.md) | design | phase 2, before the pipeline is wired | "No code checkout" against what the pipeline needs |
-| [G-0007-2](adr/0007-containers-and-deployment.md) | design | phase 2 | Stages that live in different images |
 | [G-0007-5](adr/0007-containers-and-deployment.md) | design | phase 3 | The deploy script is unspecified |
 | [G-0007-10](adr/0007-containers-and-deployment.md) | verification | phase 3 | Image size and pull time |
 
@@ -91,7 +86,6 @@ Open: 77. Defaulted: 79. Resolved: 54.
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
 | [G-0010-1](adr/0010-database-schema.md) | design | phase 2 | The actual table definitions |
-| [G-0010-2](adr/0010-database-schema.md) | decision | phase 2 | What identifies an object |
 | [G-0010-4](adr/0010-database-schema.md) | design | phase 4 | Text search does not cover what the bot does today |
 | [G-0010-5](adr/0010-database-schema.md) | design | phase 2 | Which fields the models must get right first |
 
@@ -122,7 +116,6 @@ Open: 77. Defaulted: 79. Resolved: 54.
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0014-7](adr/0014-swap-gate.md) | decision | phase 3 | The override when nobody is awake |
 | [G-0014-9](adr/0014-swap-gate.md) | action | phase 5 (cutover) | The patch-day runbook |
 
 ### ADR-0015: Data release ids and the database archive
@@ -137,8 +130,6 @@ Open: 77. Defaulted: 79. Resolved: 54.
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0016-1](adr/0016-pipeline-stage-caching.md) | design | phase 2; blocks the pipeline wiring | Where DVC's project directory is, and what is checked out in it |
-| [G-0016-2](adr/0016-pipeline-stage-caching.md) | design | phase 2 | Where DVC runs relative to the containers |
 | [G-0016-3](adr/0016-pipeline-stage-caching.md) | design | phase 2 | Cleaning a cache that several workspaces share |
 | [G-0016-4](adr/0016-pipeline-stage-caching.md) | verification | phase 2 | How fast the cache grows |
 | [G-0016-5](adr/0016-pipeline-stage-caching.md) | verification | phase 2 | Whether stages are deterministic |
@@ -153,7 +144,6 @@ Open: 77. Defaulted: 79. Resolved: 54.
 | [G-0017-2](adr/0017-discount-data.md) | design | phase 2 | The matcher, and Jev's place in it |
 | [G-0017-3](adr/0017-discount-data.md) | verification | phase 2 | What exactly `manual_mapping.json` does |
 | [G-0017-7](adr/0017-discount-data.md) | verification | phase 2 | Detection depends on a third party's page |
-| [G-0017-9](adr/0017-discount-data.md) | decision | phase 2 | The Discord scheduled event as a second announcement source |
 
 ### ADR-0018: API rollout in waves
 
@@ -168,7 +158,6 @@ Open: 77. Defaulted: 79. Resolved: 54.
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
 | [G-0019-2](adr/0019-cloudflare-dns-hosting-tunnel.md) | design | phase 0 | The DNS move, step by step |
-| [G-0019-3](adr/0019-cloudflare-dns-hosting-tunnel.md) | decision | phase 4 | How the data bucket is read from GitHub Actions |
 | [G-0019-6](adr/0019-cloudflare-dns-hosting-tunnel.md) | verification | phase 4 | Things to confirm on staging |
 | [G-0019-7](adr/0019-cloudflare-dns-hosting-tunnel.md) | verification | phase 5 | The old DV stub and archiving |
 | [G-0019-8](adr/0019-cloudflare-dns-hosting-tunnel.md) | action | phase 0 | Account security |
@@ -215,7 +204,6 @@ Open: 77. Defaulted: 79. Resolved: 54.
 |---|---|---|---|
 | [G-0025-1](adr/0025-migration-strategy.md) | decision | before phase 5; ideally sketched before phase 3, since it shapes the deploy script | The cutover procedure and rollback are not decided |
 | [G-0025-3](adr/0025-migration-strategy.md) | action | the start of phase 3, and before phase 2 goes far | The risky assumptions should be tested before the work that depends on them |
-| [G-0025-4](adr/0025-migration-strategy.md) | decision | the start of phase 2 | Design questions that block phase 2 |
 | [G-0025-7](adr/0025-migration-strategy.md) | design | phase 2 (the script), phase 5 (its last run) | The final state import |
 | [G-0025-8](adr/0025-migration-strategy.md) | action | phase -1 | No estimate |
 | [G-0025-9](adr/0025-migration-strategy.md) | design | phase 5 | Moving the bot |
@@ -245,10 +233,8 @@ note under each gap says what was adopted.
 | [G-0007-7](adr/0007-containers-and-deployment.md) | decision | 2026-12-08 | Are the images public |
 | [G-0007-8](adr/0007-containers-and-deployment.md) | design | 2026-12-08 | Logs |
 | [G-0008-1](adr/0008-environments.md) | decision | 2026-12-08 | Is "dev" on the server a third environment |
-| [G-0008-2](adr/0008-environments.md) | decision | 2026-12-08 | Staging storage: a prefix or separate buckets |
 | [G-0008-4](adr/0008-environments.md) | decision | 2026-12-08 | The scheduled jobs in staging |
 | [G-0008-6](adr/0008-environments.md) | design | 2026-12-08 | Data release ids in staging |
-| [G-0008-7](adr/0008-environments.md) | decision | 2026-12-08 | Credentials that staging shares with production |
 | [G-0008-10](adr/0008-environments.md) | design | 2026-12-08 | Protection against a staging run writing to production |
 | [G-0008-11](adr/0008-environments.md) | decision | 2026-12-08 | Can dev run the bot |
 | [G-0010-3](adr/0010-database-schema.md) | design | 2026-12-08 | What a `refs` row contains |
@@ -326,7 +312,10 @@ note under each gap says what was adopted.
 | [G-0003-3](adr/0003-repository-layout.md) | 2026-10-19 | One Astro version, one screenshot tool |
 | [G-0003-4](adr/0003-repository-layout.md) | 2026-10-31 | How TypeScript types are generated from the models |
 | [G-0003-5](adr/0003-repository-layout.md) | 2026-10-31 | Is DVC a workspace dependency or a separate tool |
+| [G-0003-7](adr/0003-repository-layout.md) | 2026-12-10 | Where the pipeline's working data lives relative to the checkout |
+| [G-0004-2](adr/0004-continuous-integration.md) | 2026-12-10 | The Site cannot be built in CI without data |
 | [G-0004-5](adr/0004-continuous-integration.md) | 2026-12-09 | Pipeline commits against a protected branch |
+| [G-0005-3](adr/0005-versioning-and-releases.md) | 2026-12-10 | A code release that changes the data |
 | [G-0006-1](adr/0006-hosting-topology.md) | 2026-10-21 | Docker inside an unprivileged container on this Proxmox version |
 | [G-0006-2](adr/0006-hosting-topology.md) | 2026-10-21 | The Exporter's mapper inside Docker inside the guest |
 | [G-0006-3](adr/0006-hosting-topology.md) | 2026-10-21 | Whether the pipeline fits in the limit |
@@ -338,9 +327,14 @@ note under each gap says what was adopted.
 | [G-0006-8](adr/0006-hosting-topology.md) | 2026-10-21 | Valheim's memory under load |
 | [G-0006-9](adr/0006-hosting-topology.md) | 2026-10-29 | When to move the API and bot to a rented server |
 | [G-0006-11](adr/0006-hosting-topology.md) | 2026-10-21 | The Parser's model step holds every model in memory |
+| [G-0007-1](adr/0007-containers-and-deployment.md) | 2026-12-10 | "No code checkout" against what the pipeline needs |
+| [G-0007-2](adr/0007-containers-and-deployment.md) | 2026-12-10 | Stages that live in different images |
 | [G-0007-9](adr/0007-containers-and-deployment.md) | 2026-10-30 | Non-secret configuration per environment |
+| [G-0008-2](adr/0008-environments.md) | 2026-12-10 | Staging storage: a prefix or separate buckets |
 | [G-0008-3](adr/0008-environments.md) | 2026-12-09 | What staging does with accumulated state |
+| [G-0008-7](adr/0008-environments.md) | 2026-12-10 | Credentials that staging shares with production |
 | [G-0008-12](adr/0008-environments.md) | 2026-12-09 | Testing more than one pull request at a time |
+| [G-0008-13](adr/0008-environments.md) | 2026-12-10 | A production run waits behind staging |
 | [G-0009-1](adr/0009-data-store.md) | 2026-10-20 | Which SQLite versions must be supported |
 | [G-0009-2](adr/0009-data-store.md) | 2026-10-20 | Binary JSON or text JSON for stored documents |
 | [G-0009-3](adr/0009-data-store.md) | 2026-10-20 | What `sqldiff` can and cannot show |
@@ -349,6 +343,7 @@ note under each gap says what was adopted.
 | [G-0009-6](adr/0009-data-store.md) | 2026-10-20 | Data the browser fetches at run time |
 | [G-0009-7](adr/0009-data-store.md) | 2026-10-20 | What "no public dataset" means |
 | [G-0009-8](adr/0009-data-store.md) | 2026-10-20 | How long the intermediate JSON is kept |
+| [G-0010-2](adr/0010-database-schema.md) | 2026-12-10 | What identifies an object |
 | [G-0012-1](adr/0012-accumulated-state.md) | 2026-12-09 | Which branch the pipeline commits to, and which state it reads |
 | [G-0012-2](adr/0012-accumulated-state.md) | 2026-12-09 | What a committed `dvc.lock` means |
 | [G-0012-3](adr/0012-accumulated-state.md) | 2026-12-09 | Two writers |
@@ -356,12 +351,18 @@ note under each gap says what was adopted.
 | [G-0012-6](adr/0012-accumulated-state.md) | 2026-10-20 | Committed state that never went live |
 | [G-0014-1](adr/0014-swap-gate.md) | 2026-12-09 | Assets are uploaded before the gate has passed |
 | [G-0014-2](adr/0014-swap-gate.md) | 2026-10-20 | Promotion is several steps, and the Site is built twice |
+| [G-0014-7](adr/0014-swap-gate.md) | 2026-12-10 | The override when nobody is awake |
 | [G-0015-6](adr/0015-data-releases-and-db-archive.md) | 2026-10-20 | Comparing two archived databases |
+| [G-0016-1](adr/0016-pipeline-stage-caching.md) | 2026-12-10 | Where DVC's project directory is, and what is checked out in it |
+| [G-0016-2](adr/0016-pipeline-stage-caching.md) | 2026-12-10 | Where DVC runs relative to the containers |
+| [G-0017-9](adr/0017-discount-data.md) | 2026-12-10 | The Discord scheduled event as a second announcement source |
 | [G-0018-3](adr/0018-api-rollout.md) | 2026-10-20 | Picking up a new database |
 | [G-0019-1](adr/0019-cloudflare-dns-hosting-tunnel.md) | 2026-10-19 | The domain has email forwarding records |
+| [G-0019-3](adr/0019-cloudflare-dns-hosting-tunnel.md) | 2026-12-10 | How the data bucket is read from GitHub Actions |
 | [G-0020-1](adr/0020-assets-images-and-models.md) | 2026-12-09 | Stable names mean uploads overwrite live files |
 | [G-0021-4](adr/0021-site-url-structure.md) | 2026-10-20 | What generates the files under `/data/` |
 | [G-0022-5](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | The list of secrets |
 | [G-0022-6](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | Retiring the old secrets |
 | [G-0022-7](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | Rotation |
 | [G-0024-5](adr/0024-observability.md) | 2026-10-29 | Knowing how available the bot and API are |
+| [G-0025-4](adr/0025-migration-strategy.md) | 2026-12-10 | Design questions that block phase 2 |

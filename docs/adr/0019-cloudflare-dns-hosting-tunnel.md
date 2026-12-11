@@ -176,6 +176,20 @@ mildly with the spirit of "no public dataset" on a public repository's CI. The
 alternative is to build on the server and hand the built files to the workflow, which
 ADR-0014, G-0014-2, also raises for a different reason. One answer should settle both.
 
+**Resolved 2026-12-10:** The release build gets no storage credential. Building on the server
+was already ruled out (ADR-0014, G-0014-2: the gate's GitHub Actions build is the one
+deployed). When the server starts the deploy workflow, it generates a presigned GET URL
+for exactly that run's candidate database, valid for one hour, and passes it as a
+workflow input; the workflow masks it (`::add-mask::`) before any step can log it. A
+retry never rebuilds (G-0014-2), so expiry does not matter to it. Staging does the same
+with its own bucket. Facts (Cloudflare's presigned-URL page, read 2026-12-10, recorded
+in `docs/research/external-facts.md`): R2 supports presigned GET for one object, with an
+expiry from 1 second to 7 days, generated on the server with no call to R2, only on the
+S3 API domain; a URL can be reused until it expires and cannot be revoked early. A leak
+exposes one database for at most an hour, which "no public dataset" (ADR-0009, G-0009-7)
+accepts. Pull-request CI, which the server does not start, uses its own read-only key
+instead (ADR-0004, G-0004-2); release builds never use that key.
+
 ### G-0019-4. Two things can deploy the Site
 
 - **Kind:** design

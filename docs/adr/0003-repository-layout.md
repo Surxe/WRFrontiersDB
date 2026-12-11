@@ -294,6 +294,10 @@ checkout of this repository placed on the data volume, with a `data/` folder ins
 that is ignored by git. That collides with the earlier statement that production "has
 no code checkout" (ADR-0007). ADR-0016, gap G-0016-1, treats this in full.
 
+**Resolved 2026-12-10:** The working data lives in a git-less DVC workspace on the data
+volume, not in a checkout; `dvc.yaml` is copied into it from the pipeline image at each
+run (ADR-0016, G-0016-1; ADR-0026).
+
 ### G-0003-8. The `wrf` command
 
 - **Kind:** design
