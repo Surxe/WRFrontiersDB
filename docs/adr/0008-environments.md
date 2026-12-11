@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Decided | 2026-10-08 (test bot, configurable sinks), 2026-10-09 (staging), 2026-10-10 (staging through the deploy script, same gate) |
-| Record state | Draft for maintainer review |
+| Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0006 (hosting), ADR-0007 (deployment), ADR-0014 (swap gate), ADR-0016 (DVC), ADR-0019 (Cloudflare), ADR-0022 (secrets) |
 

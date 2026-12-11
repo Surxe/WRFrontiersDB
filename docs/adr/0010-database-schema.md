@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Decided | 2026-10-10 |
-| Record state | Draft for maintainer review |
+| Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0009 (data store), ADR-0011 (object shape), ADR-0012 (state), ADR-0013 (slugs), ADR-0014 (swap gate), ADR-0017 (discounts), ADR-0020 (assets) |
 

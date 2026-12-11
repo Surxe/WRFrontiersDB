@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Decided | 2026-10-10 |
-| Record state | Draft for maintainer review |
+| Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0008 (environments), ADR-0009 (data store), ADR-0011 (tiers), ADR-0012 (state), ADR-0013 (slugs), ADR-0015 (archive), ADR-0019 (site deploys) |
 

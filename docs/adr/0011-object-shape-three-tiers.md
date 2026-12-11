@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Decided | 2026-10-10 (tiers, failure policy), 2026-10-11 (order of work) |
-| Record state | Draft for maintainer review |
+| Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0010 (schema), ADR-0014 (swap gate), ADR-0025 (migration); specification in `docs/schema.md` |
 
@@ -68,8 +68,8 @@ Typed models (ADR-0010) need a rule for what is typed strictly and what is not.
    | A key appears or disappears inside a tier 2 map | WARNING | does not block |
    | Anything changes in tier 3 | none | does not block |
 
-   The general rule the maintainer set: **any log line above WARNING stops the data
-   release.**
+   The general rule the maintainer set: **any log line at ERROR or above stops the data
+   release** (G-0011-1).
 7. **Validation runs twice**: at the end of parsing, and again when the database is
    built (before the swap).
 8. **The reshaping is done in the Parser**, against the models in `packages/models`.
@@ -144,6 +144,9 @@ its number and does not block. Before the rule is switched on, every existing
 `logger.error` call is classified, and advisory ones are lowered to WARNING; the rule
 then covers every stage.
 
+**Resolved 2026-12-11:** Confirmed: the blocking level is ERROR and above, not WARNING
+and not the custom `UNKNOWN_PROPERTY` level (decision 6 corrected to say so).
+
 ### G-0011-2. The tier 2 split was the assistant's reading
 
 - **Kind:** decision
@@ -156,6 +159,9 @@ assistant's interpretation and has not been confirmed.
 **Defaulted 2026-12-08:** The split in the table is adopted: a wrong shape or value type
 is an error, a changed set of keys is a warning. It fits "to an extent" and can be
 tightened per type when the first type is reshaped.
+
+**Resolved 2026-12-11:** Confirmed. A new tier 2 shape could sometimes be handled ahead
+of time so that it does not error, but that is rare and is decided per type.
 
 ### G-0011-3. The format of the lifting map
 

@@ -20,16 +20,16 @@ A gap is in one of three states:
   note);
 - **resolved**: settled by the maintainer.
 
-Open: 66. Defaulted: 77. Resolved: 70.
+Open: 65. Defaulted: 69. Resolved: 79.
 
 ## Counts
 
 | Kind | Open | Defaulted |
 |---|---|---|
-| decision | 3 | 38 |
+| decision | 3 | 30 |
 | verification | 27 | 0 |
 | design | 21 | 39 |
-| action | 15 | 0 |
+| action | 14 | 0 |
 
 ## By ADR
 
@@ -38,7 +38,6 @@ Open: 66. Defaulted: 77. Resolved: 70.
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
 | [G-0002-5](adr/0002-one-repository.md) | action | phase 5 (cutover) | Order of archiving against the old DV redirect page |
-| [G-0002-7](adr/0002-one-repository.md) | action | before the first ADR commit is pushed | Review of what the public repository reveals |
 
 ### ADR-0003: Repository layout and workspaces
 
@@ -243,8 +242,6 @@ note under each gap says what was adopted.
 | [G-0010-7](adr/0010-database-schema.md) | design | 2026-12-08 | How localization is exposed |
 | [G-0010-8](adr/0010-database-schema.md) | design | 2026-12-08 | The contents of `meta` |
 | [G-0010-9](adr/0010-database-schema.md) | decision | 2026-12-08 | Whether promoted columns duplicate or replace document fields |
-| [G-0011-1](adr/0011-object-shape-three-tiers.md) | decision | 2026-12-08 | "Above WARNING blocks" is new behaviour, and one level sits in between |
-| [G-0011-2](adr/0011-object-shape-three-tiers.md) | decision | 2026-12-08 | The tier 2 split was the assistant's reading |
 | [G-0011-6](adr/0011-object-shape-three-tiers.md) | design | 2026-12-08 | Validating twice |
 | [G-0012-7](adr/0012-accumulated-state.md) | decision | 2026-12-08 | Reviewing what the pipeline commits |
 | [G-0012-8](adr/0012-accumulated-state.md) | design | 2026-12-08 | The probe marks a patch handled when the run starts |
@@ -262,7 +259,6 @@ note under each gap says what was adopted.
 | [G-0015-2](adr/0015-data-releases-and-db-archive.md) | design | 2026-12-08 | Where the counter `n` comes from |
 | [G-0015-7](adr/0015-data-releases-and-db-archive.md) | design | 2026-12-08 | Local copies and the stage cache |
 | [G-0016-6](adr/0016-pipeline-stage-caching.md) | decision | 2026-12-08 | Every dependency upgrade re-runs the export |
-| [G-0017-1](adr/0017-discount-data.md) | decision | 2026-12-08 | What happens when an announced item cannot be mapped |
 | [G-0017-4](adr/0017-discount-data.md) | design | 2026-12-08 | Robot expansion and what a discount item is |
 | [G-0017-5](adr/0017-discount-data.md) | decision | 2026-12-08 | Prediction history as state |
 | [G-0017-6](adr/0017-discount-data.md) | design | 2026-12-08 | The link-preview screenshot |
@@ -279,11 +275,6 @@ note under each gap says what was adopted.
 | [G-0020-9](adr/0020-assets-images-and-models.md) | design | 2026-12-08 | Upload mechanics |
 | [G-0021-2](adr/0021-site-url-structure.md) | decision | 2026-12-08 | Which address is canonical for the latest week |
 | [G-0021-6](adr/0021-site-url-structure.md) | design | 2026-12-08 | How staging-only pages are kept out of production |
-| [G-0022-2](adr/0022-secrets-and-agent-access.md) | decision | 2026-12-08 | The Steam password is passed on a command line |
-| [G-0022-4](adr/0022-secrets-and-agent-access.md) | decision | 2026-12-08 | Secrets in backups |
-| [G-0023-2](adr/0023-backups-and-recovery.md) | decision | 2026-12-08 | Secrets in an unencrypted dump |
-| [G-0023-3](adr/0023-backups-and-recovery.md) | decision | 2026-12-08 | A backup that silently stops |
-| [G-0023-4](adr/0023-backups-and-recovery.md) | decision | 2026-12-08 | The drill covers one failure, not the worst one |
 | [G-0023-5](adr/0023-backups-and-recovery.md) | design | 2026-12-08 | Where operational state lives |
 | [G-0024-1](adr/0024-observability.md) | decision | 2026-12-08 | Which silent failures are worth closing first |
 | [G-0024-2](adr/0024-observability.md) | design | 2026-12-08 | What the new run report contains |
@@ -307,6 +298,7 @@ note under each gap says what was adopted.
 | [G-0002-3](adr/0002-one-repository.md) | 2026-10-19 | The old `WRFrontiersDB-API` repository |
 | [G-0002-4](adr/0002-one-repository.md) | 2026-10-19 | Agent skills and per-repository instructions |
 | [G-0002-6](adr/0002-one-repository.md) | 2026-10-19 | Open issues and pull requests in the old repositories |
+| [G-0002-7](adr/0002-one-repository.md) | 2026-12-11 | Review of what the public repository reveals |
 | [G-0002-8](adr/0002-one-repository.md) | 2026-10-19 | Whether Design has other consumers |
 | [G-0003-1](adr/0003-repository-layout.md) | 2026-10-29 | Which Python version |
 | [G-0003-2](adr/0003-repository-layout.md) | 2026-10-30 | Two settings systems |
@@ -346,6 +338,8 @@ note under each gap says what was adopted.
 | [G-0009-7](adr/0009-data-store.md) | 2026-10-20 | What "no public dataset" means |
 | [G-0009-8](adr/0009-data-store.md) | 2026-10-20 | How long the intermediate JSON is kept |
 | [G-0010-2](adr/0010-database-schema.md) | 2026-12-10 | What identifies an object |
+| [G-0011-1](adr/0011-object-shape-three-tiers.md) | 2026-12-11 | "Above WARNING blocks" is new behaviour, and one level sits in between |
+| [G-0011-2](adr/0011-object-shape-three-tiers.md) | 2026-12-11 | The tier 2 split was the assistant's reading |
 | [G-0012-1](adr/0012-accumulated-state.md) | 2026-12-09 | Which branch the pipeline commits to, and which state it reads |
 | [G-0012-2](adr/0012-accumulated-state.md) | 2026-12-09 | What a committed `dvc.lock` means |
 | [G-0012-3](adr/0012-accumulated-state.md) | 2026-12-09 | Two writers |
@@ -357,14 +351,20 @@ note under each gap says what was adopted.
 | [G-0015-6](adr/0015-data-releases-and-db-archive.md) | 2026-10-20 | Comparing two archived databases |
 | [G-0016-1](adr/0016-pipeline-stage-caching.md) | 2026-12-10 | Where DVC's project directory is, and what is checked out in it |
 | [G-0016-2](adr/0016-pipeline-stage-caching.md) | 2026-12-10 | Where DVC runs relative to the containers |
+| [G-0017-1](adr/0017-discount-data.md) | 2026-12-11 | What happens when an announced item cannot be mapped |
 | [G-0017-9](adr/0017-discount-data.md) | 2026-12-10 | The Discord scheduled event as a second announcement source |
 | [G-0018-3](adr/0018-api-rollout.md) | 2026-10-20 | Picking up a new database |
 | [G-0019-1](adr/0019-cloudflare-dns-hosting-tunnel.md) | 2026-10-19 | The domain has email forwarding records |
 | [G-0019-3](adr/0019-cloudflare-dns-hosting-tunnel.md) | 2026-12-10 | How the data bucket is read from GitHub Actions |
 | [G-0020-1](adr/0020-assets-images-and-models.md) | 2026-12-09 | Stable names mean uploads overwrite live files |
 | [G-0021-4](adr/0021-site-url-structure.md) | 2026-10-20 | What generates the files under `/data/` |
+| [G-0022-2](adr/0022-secrets-and-agent-access.md) | 2026-12-11 | The Steam password is passed on a command line |
+| [G-0022-4](adr/0022-secrets-and-agent-access.md) | 2026-12-11 | Secrets in backups |
 | [G-0022-5](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | The list of secrets |
 | [G-0022-6](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | Retiring the old secrets |
 | [G-0022-7](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | Rotation |
+| [G-0023-2](adr/0023-backups-and-recovery.md) | 2026-12-11 | Secrets in an unencrypted dump |
+| [G-0023-3](adr/0023-backups-and-recovery.md) | 2026-12-11 | A backup that silently stops |
+| [G-0023-4](adr/0023-backups-and-recovery.md) | 2026-12-11 | The drill covers one failure, not the worst one |
 | [G-0024-5](adr/0024-observability.md) | 2026-10-29 | Knowing how available the bot and API are |
 | [G-0025-4](adr/0025-migration-strategy.md) | 2026-12-10 | Design questions that block phase 2 |

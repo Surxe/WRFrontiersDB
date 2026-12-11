@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Decided | 2026-10-08 (`state/` directory), 2026-10-10 (slug history, discounts, news, commit order), 2026-12-09 (state moved out of git into snapshots) |
-| Record state | Draft for maintainer review |
+| Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0009 (data store), ADR-0013 (slugs), ADR-0014 (swap gate), ADR-0015 (archive), ADR-0016 (DVC), ADR-0017 (discounts), ADR-0023 (backups) |
 
@@ -67,15 +67,14 @@ hand edits) did not apply. State was moved out of git.
    definitions and positional rows.
 4. **The state tables are loaded into every database build** (ADR-0010). The database
    is never the only home of anything.
-5. **Contents:** the build-code registry; robot release dates, including pending
-   entries; patch manifests; slug history (ADR-0013); mapped discount weeks, stored as
+5. **Contents:** the build-code registry; robot release dates; patch manifests; slug history (ADR-0013); mapped discount weeks, stored as
    object ids (ADR-0017); the scraped news posts, as provenance; prediction history
    (ADR-0017, G-0017-5); the swap gate's canary list (ADR-0014, G-0014-5).
 6. **Only code writes state, one writer at a time.** The pipeline writes a snapshot as
    step 5 of a data release (ADR-0014): build the candidate database, run the checks,
    upload the candidate and its `dvc.lock`, build the Site against it, **then upload
    the state snapshot**, then promote. A failure before the snapshot upload changes
-   nothing. Any other writer (a correction command, a pending-robot entry, a canary
+   nothing. Any other writer (a correction command, a canary
    change) is a command in the Orchestrator that takes the machine-wide pipeline lock
    (ADR-0008, decision 7) and writes a new snapshot the same way. Its change reaches the
    database at the next data release.
@@ -107,7 +106,8 @@ hand edits) did not apply. State was moved out of git.
     when that is implemented.
 14. **Existing state is brought over by a re-runnable import** that writes a snapshot,
     once early for development and once more at cutover to pick up what the old
-    pipeline added in the meantime (ADR-0025).
+    pipeline added in the meantime (ADR-0025). The import re-keys robot release dates
+    from the old name-based robot ids to the new ones (ADR-0013, decision 5).
 
 ## Alternatives considered
 
@@ -262,7 +262,9 @@ the server). Known unclear cases:
 
 - the update probe's registry of Steam build to version id, which feeds patch
   manifests: is the manifest file enough, or is the registry itself state?
-- hand-entered pending robot entries inside the release-dates file;
+- hand-entered pending robot entries inside the release-dates file: scrapped
+  (2026-12-11). The feature was added by accident and never used; a robot's entry is
+  created when it first appears in the data;
 - the DV's prediction accuracy history and per-week prediction history, which the
   prediction builder appends to on each run. If the prediction formula changes, old
   rows cannot be regenerated as they were.

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Decided | 2026-10-10 |
-| Record state | Draft for maintainer review |
+| Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0002 (merge of Site and DV), ADR-0013 (slugs), ADR-0014 (swap gate), ADR-0019 (Cloudflare), ADR-0020 (assets) |
 
@@ -60,8 +60,9 @@ naming styles, snake_case folders with kebab-case slugs and pages.
 4. **The table from object type to route lives once**, in the shared models package.
    The Site, the bot and the redirect generator all read it. The bot's hand-copied
    table goes.
-5. **Robots stay routed by id** (`/robots/<id>/`). Every other type with pages uses
-   slugs with history (ADR-0013).
+5. **Robots use slugs with history, like every other type with pages** (ADR-0013,
+   decision 5, changed on review 2026-12-11). A robot's slug is its English name, so
+   robot addresses do not change.
 6. **A slug may not equal a fixed page name under the same folder.** This is a blocking
    check in the swap gate (ADR-0014).
 7. **Every address ends in a slash.** Astro is set to `trailingSlash: 'always'` and the
