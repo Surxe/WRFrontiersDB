@@ -226,6 +226,13 @@ permissions on the shared cache across three sets of container users are part of
 same design (ADR-0006, G-0006-4). That part is settled: all three run as uid 1000, and a
 shared cache with `cache.shared group` was shown to work even between two uids.
 
+**Defaulted 2026-12-11:** Clean-up runs in the pipeline after each successful production
+promotion, from the production workspace, naming the staging and dev workspaces with
+`--projects` (ADR-0026). It keeps what each workspace's current `dvc.lock` references,
+plus the outputs named in the lockfiles uploaded next to the two most recent kept
+databases (ADR-0015). Whether `dvc gc` prunes the run cache is checked at
+implementation; if it does not, run-cache records older than 30 days are removed by age.
+
 ### G-0016-4. How fast the cache grows
 
 - **Kind:** verification
@@ -294,6 +301,12 @@ export, which decides whether a WRFrontiersDB-CUE4Parse upgrade re-launches the 
 files are produced; whether texture extraction stays inside parse while conversion is
 separate; and whether the Site build is a stage (decision 2 left it open, and ADR-0014,
 G-0014-2, bears on it).
+
+**Defaulted 2026-12-11:** The mapper is its own stage, depending only on the game
+manifest, so a WRFrontiersDB-CUE4Parse upgrade re-runs the export but never re-launches
+the game. Model files are produced in the parse stage. Texture extraction stays inside
+parse; conversion to the published formats is a separate stage. The Site build is not a
+DVC stage: it runs in GitHub Actions (ADR-0014, G-0014-2).
 
 ### G-0016-8. A failed stage leaves its output missing
 

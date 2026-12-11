@@ -164,6 +164,13 @@ switched off before the move and back on after); and how to go back (restore the
 nameservers). The registration's renewal date and price are a separate reminder
 already noted by the maintainer.
 
+**Defaulted 2026-12-11:** The steps are: export the complete record list from Namecheap
+into `docs/cloudflare.md` (G-0023-6); recreate every record at Cloudflare, with the
+records pointing at GitHub Pages set to DNS only; confirm DNSSEC is off at Namecheap;
+switch the nameservers; check that each record resolves the same; turn DNSSEC on at
+Cloudflare. The way back is restoring the old nameservers, written down before the
+switch.
+
 ### G-0019-3. How the data bucket is read from GitHub Actions
 
 - **Kind:** decision

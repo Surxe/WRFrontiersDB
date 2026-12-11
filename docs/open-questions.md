@@ -20,7 +20,7 @@ A gap is in one of three states:
   note);
 - **resolved**: settled by the maintainer.
 
-Open: 65. Defaulted: 69. Resolved: 79.
+Open: 49. Defaulted: 84. Resolved: 80.
 
 ## Counts
 
@@ -28,8 +28,8 @@ Open: 65. Defaulted: 69. Resolved: 79.
 |---|---|---|
 | decision | 3 | 30 |
 | verification | 27 | 0 |
-| design | 21 | 39 |
-| action | 14 | 0 |
+| design | 6 | 54 |
+| action | 13 | 0 |
 
 ## By ADR
 
@@ -71,8 +71,6 @@ Open: 65. Defaulted: 69. Resolved: 79.
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
 | [G-0008-5](adr/0008-environments.md) | verification | phase 2 | Staging's shared write access to the stage cache |
-| [G-0008-8](adr/0008-environments.md) | design | phase 4 | How the staging Site gets built and deployed |
-| [G-0008-9](adr/0008-environments.md) | design | phase 2 | What can be done on the workstation |
 
 ### ADR-0009: Data store: a SQLite file, rebuilt and swapped
 
@@ -80,27 +78,16 @@ Open: 65. Defaulted: 69. Resolved: 79.
 |---|---|---|---|
 | [G-0009-9](adr/0009-data-store.md) | action | phase 4 | The list of run-time data files |
 
-### ADR-0010: Database schema: documents plus generic relations
-
-| Gap | Kind | Needed by | Question |
-|---|---|---|---|
-| [G-0010-1](adr/0010-database-schema.md) | design | phase 2 | The actual table definitions |
-| [G-0010-4](adr/0010-database-schema.md) | design | phase 4 | Text search does not cover what the bot does today |
-| [G-0010-5](adr/0010-database-schema.md) | design | phase 2 | Which fields the models must get right first |
-
 ### ADR-0011: Object shape: three tiers
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0011-3](adr/0011-object-shape-three-tiers.md) | design | phase 6 | The format of the lifting map |
-| [G-0011-4](adr/0011-object-shape-three-tiers.md) | design | phase 6 | When a sub-structure deserves to be an object |
 | [G-0011-5](adr/0011-object-shape-three-tiers.md) | verification | the API phase | How much `detail` weighs, and who can see it |
 
 ### ADR-0012: Accumulated state lives in versioned snapshots in object storage
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0012-5](adr/0012-accumulated-state.md) | design | phase 2 (the import) | Which existing files are state |
 | [G-0012-9](adr/0012-accumulated-state.md) | action | phase 3 | B2 retention and credential |
 
 ### ADR-0013: Slugs and link stability
@@ -129,10 +116,8 @@ Open: 65. Defaulted: 69. Resolved: 79.
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0016-3](adr/0016-pipeline-stage-caching.md) | design | phase 2 | Cleaning a cache that several workspaces share |
 | [G-0016-4](adr/0016-pipeline-stage-caching.md) | verification | phase 2 | How fast the cache grows |
 | [G-0016-5](adr/0016-pipeline-stage-caching.md) | verification | phase 2 | Whether stages are deterministic |
-| [G-0016-7](adr/0016-pipeline-stage-caching.md) | design | phase 2 | Stage boundaries |
 | [G-0016-8](adr/0016-pipeline-stage-caching.md) | verification | phase 2 | A failed stage leaves its output missing |
 | [G-0016-9](adr/0016-pipeline-stage-caching.md) | action | phase 2 | Tool housekeeping |
 
@@ -140,7 +125,6 @@ Open: 65. Defaulted: 69. Resolved: 79.
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0017-2](adr/0017-discount-data.md) | design | phase 2 | The matcher, and Jev's place in it |
 | [G-0017-3](adr/0017-discount-data.md) | verification | phase 2 | What exactly `manual_mapping.json` does |
 | [G-0017-7](adr/0017-discount-data.md) | verification | phase 2 | Detection depends on a third party's page |
 
@@ -149,15 +133,12 @@ Open: 65. Defaulted: 69. Resolved: 79.
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
 | [G-0018-4](adr/0018-api-rollout.md) | decision | not scheduled | What triggers waves 2 and 3 |
-| [G-0018-5](adr/0018-api-rollout.md) | design | wave 2 | The bot's query rules as an API |
 | [G-0018-7](adr/0018-api-rollout.md) | decision | before wave 3 is designed | How much of the Site the API serves |
-| [G-0018-8](adr/0018-api-rollout.md) | design | wave 2 (if the API's responses are cached) | Purging the API cache, and its token |
 
 ### ADR-0019: Cloudflare for DNS, site hosting and the tunnel
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0019-2](adr/0019-cloudflare-dns-hosting-tunnel.md) | design | phase 0 | The DNS move, step by step |
 | [G-0019-6](adr/0019-cloudflare-dns-hosting-tunnel.md) | verification | phase 4 | Things to confirm on staging |
 | [G-0019-7](adr/0019-cloudflare-dns-hosting-tunnel.md) | verification | phase 5 | The old DV stub and archiving |
 | [G-0019-8](adr/0019-cloudflare-dns-hosting-tunnel.md) | action | phase 0 | Account security |
@@ -187,7 +168,6 @@ Open: 65. Defaulted: 69. Resolved: 79.
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
 | [G-0022-1](adr/0022-secrets-and-agent-access.md) | action | phase 0 | The guard does not exist yet |
-| [G-0022-3](adr/0022-secrets-and-agent-access.md) | design | phase 3 | File permissions for secrets inside containers |
 | [G-0022-8](adr/0022-secrets-and-agent-access.md) | verification | phase 2 | What the log filter cannot catch |
 | [G-0022-9](adr/0022-secrets-and-agent-access.md) | action | phase 0 | Account security outside the machines |
 
@@ -203,7 +183,6 @@ Open: 65. Defaulted: 69. Resolved: 79.
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
 | [G-0025-1](adr/0025-migration-strategy.md) | decision | before phase 5; ideally sketched before phase 3, since it shapes the deploy script | The cutover procedure and rollback are not decided |
-| [G-0025-3](adr/0025-migration-strategy.md) | action | the start of phase 3, and before phase 2 goes far | The risky assumptions should be tested before the work that depends on them |
 | [G-0025-7](adr/0025-migration-strategy.md) | design | phase 2 (the script), phase 5 (its last run) | The final state import |
 | [G-0025-8](adr/0025-migration-strategy.md) | action | phase -1 | No estimate |
 | [G-0025-9](adr/0025-migration-strategy.md) | design | phase 5 | Moving the bot |
@@ -235,14 +214,22 @@ note under each gap says what was adopted.
 | [G-0008-1](adr/0008-environments.md) | decision | 2026-12-08 | Is "dev" on the server a third environment |
 | [G-0008-4](adr/0008-environments.md) | decision | 2026-12-08 | The scheduled jobs in staging |
 | [G-0008-6](adr/0008-environments.md) | design | 2026-12-08 | Data release ids in staging |
+| [G-0008-8](adr/0008-environments.md) | design | 2026-12-11 | How the staging Site gets built and deployed |
+| [G-0008-9](adr/0008-environments.md) | design | 2026-12-11 | What can be done on the workstation |
 | [G-0008-10](adr/0008-environments.md) | design | 2026-12-08 | Protection against a staging run writing to production |
 | [G-0008-11](adr/0008-environments.md) | decision | 2026-12-08 | Can dev run the bot |
+| [G-0010-1](adr/0010-database-schema.md) | design | 2026-12-11 | The actual table definitions |
 | [G-0010-3](adr/0010-database-schema.md) | design | 2026-12-08 | What a `refs` row contains |
+| [G-0010-4](adr/0010-database-schema.md) | design | 2026-12-11 | Text search does not cover what the bot does today |
+| [G-0010-5](adr/0010-database-schema.md) | design | 2026-12-11 | Which fields the models must get right first |
 | [G-0010-6](adr/0010-database-schema.md) | design | 2026-12-08 | Generating models from current JSON |
 | [G-0010-7](adr/0010-database-schema.md) | design | 2026-12-08 | How localization is exposed |
 | [G-0010-8](adr/0010-database-schema.md) | design | 2026-12-08 | The contents of `meta` |
 | [G-0010-9](adr/0010-database-schema.md) | decision | 2026-12-08 | Whether promoted columns duplicate or replace document fields |
+| [G-0011-3](adr/0011-object-shape-three-tiers.md) | design | 2026-12-11 | The format of the lifting map |
+| [G-0011-4](adr/0011-object-shape-three-tiers.md) | design | 2026-12-11 | When a sub-structure deserves to be an object |
 | [G-0011-6](adr/0011-object-shape-three-tiers.md) | design | 2026-12-08 | Validating twice |
+| [G-0012-5](adr/0012-accumulated-state.md) | design | 2026-12-11 | Which existing files are state |
 | [G-0012-7](adr/0012-accumulated-state.md) | decision | 2026-12-08 | Reviewing what the pipeline commits |
 | [G-0012-8](adr/0012-accumulated-state.md) | design | 2026-12-08 | The probe marks a patch handled when the run starts |
 | [G-0013-1](adr/0013-slugs-and-link-stability.md) | design | 2026-12-08 | On Cloudflare, a redirect wins over a real page |
@@ -258,14 +245,20 @@ note under each gap says what was adopted.
 | [G-0015-1](adr/0015-data-releases-and-db-archive.md) | design | 2026-12-08 | A quiet period can lose a patch database |
 | [G-0015-2](adr/0015-data-releases-and-db-archive.md) | design | 2026-12-08 | Where the counter `n` comes from |
 | [G-0015-7](adr/0015-data-releases-and-db-archive.md) | design | 2026-12-08 | Local copies and the stage cache |
+| [G-0016-3](adr/0016-pipeline-stage-caching.md) | design | 2026-12-11 | Cleaning a cache that several workspaces share |
 | [G-0016-6](adr/0016-pipeline-stage-caching.md) | decision | 2026-12-08 | Every dependency upgrade re-runs the export |
+| [G-0016-7](adr/0016-pipeline-stage-caching.md) | design | 2026-12-11 | Stage boundaries |
+| [G-0017-2](adr/0017-discount-data.md) | design | 2026-12-11 | The matcher, and Jev's place in it |
 | [G-0017-4](adr/0017-discount-data.md) | design | 2026-12-08 | Robot expansion and what a discount item is |
 | [G-0017-5](adr/0017-discount-data.md) | decision | 2026-12-08 | Prediction history as state |
 | [G-0017-6](adr/0017-discount-data.md) | design | 2026-12-08 | The link-preview screenshot |
 | [G-0017-8](adr/0017-discount-data.md) | decision | 2026-12-08 | How often the watch runs and when it reports |
 | [G-0018-1](adr/0018-api-rollout.md) | decision | 2026-12-08 | A hostname is needed now |
 | [G-0018-2](adr/0018-api-rollout.md) | decision | 2026-12-08 | Who can reach the placeholder |
+| [G-0018-5](adr/0018-api-rollout.md) | design | 2026-12-11 | The bot's query rules as an API |
 | [G-0018-6](adr/0018-api-rollout.md) | design | 2026-12-08 | Versioning the API |
+| [G-0018-8](adr/0018-api-rollout.md) | design | 2026-12-11 | Purging the API cache, and its token |
+| [G-0019-2](adr/0019-cloudflare-dns-hosting-tunnel.md) | design | 2026-12-11 | The DNS move, step by step |
 | [G-0019-4](adr/0019-cloudflare-dns-hosting-tunnel.md) | design | 2026-12-08 | Two things can deploy the Site |
 | [G-0019-5](adr/0019-cloudflare-dns-hosting-tunnel.md) | design | 2026-12-08 | Image and model domains, and cross-origin requests |
 | [G-0019-10](adr/0019-cloudflare-dns-hosting-tunnel.md) | decision | 2026-12-08 | `www` and other names |
@@ -275,6 +268,7 @@ note under each gap says what was adopted.
 | [G-0020-9](adr/0020-assets-images-and-models.md) | design | 2026-12-08 | Upload mechanics |
 | [G-0021-2](adr/0021-site-url-structure.md) | decision | 2026-12-08 | Which address is canonical for the latest week |
 | [G-0021-6](adr/0021-site-url-structure.md) | design | 2026-12-08 | How staging-only pages are kept out of production |
+| [G-0022-3](adr/0022-secrets-and-agent-access.md) | design | 2026-12-11 | File permissions for secrets inside containers |
 | [G-0023-5](adr/0023-backups-and-recovery.md) | design | 2026-12-08 | Where operational state lives |
 | [G-0024-1](adr/0024-observability.md) | decision | 2026-12-08 | Which silent failures are worth closing first |
 | [G-0024-2](adr/0024-observability.md) | design | 2026-12-08 | What the new run report contains |
@@ -367,4 +361,5 @@ note under each gap says what was adopted.
 | [G-0023-3](adr/0023-backups-and-recovery.md) | 2026-12-11 | A backup that silently stops |
 | [G-0023-4](adr/0023-backups-and-recovery.md) | 2026-12-11 | The drill covers one failure, not the worst one |
 | [G-0024-5](adr/0024-observability.md) | 2026-10-29 | Knowing how available the bot and API are |
+| [G-0025-3](adr/0025-migration-strategy.md) | 2026-12-11 | The risky assumptions should be tested before the work that depends on them |
 | [G-0025-4](adr/0025-migration-strategy.md) | 2026-12-10 | Design questions that block phase 2 |

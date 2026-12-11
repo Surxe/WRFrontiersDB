@@ -173,6 +173,10 @@ name. The Parser already has key maps per parser. How those are extended to expr
 deep source path, a default when the path is absent, and a lift out of a list, is not
 designed.
 
+**Defaulted 2026-12-11:** Designed with the first reshaped type (Module) after cutover.
+Each entry in a parser's key map is extended from a key to a path (`a.b[*].c`, where
+`[*]` lifts out of a list), with an optional default for when the path is absent.
+
 ### G-0011-4. When a sub-structure deserves to be an object
 
 - **Kind:** design
@@ -181,6 +185,10 @@ designed.
 Decision 5 gives the rule; nobody has applied it yet. A survey of which structures
 are shared (actor classes, buff classes, curves) would say how many new object types
 this creates, and whether their ids are stable across patches.
+
+**Defaulted 2026-12-11:** The survey is done type by type as each is reshaped after
+cutover. A structure becomes its own type only when decision 5 applies and its ids are
+stable across two consecutive patches.
 
 ### G-0011-5. How much `detail` weighs, and who can see it
 

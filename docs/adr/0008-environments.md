@@ -240,6 +240,13 @@ that takes a commit and an environment, and a way for the guest to trigger it. A
 earlier wording described this as a "preview deploy"; the later decision (a named
 staging environment behind a login) replaces it.
 
+**Defaulted 2026-12-11:** The deploy workflow takes two inputs, the ref and the
+environment. The guest's deploy script starts it with `staging` and the ref being
+deployed, passing a one-hour link to staging's candidate database (ADR-0019, G-0019-3).
+It uploads a version and then deploys it to the staging Worker, the same two steps as
+production (ADR-0014, G-0014-2). The `staging` environment accepts any branch (ADR-0004,
+G-0004-8).
+
 ### G-0008-9. What can be done on the workstation
 
 - **Kind:** design
@@ -250,6 +257,11 @@ to get a database to work against: download the current production database (whi
 needs a credential on the workstation, since the bucket is private), or build a small
 one from fixtures. This is the same question as ADR-0004, G-0004-2, and should have the
 same answer.
+
+**Defaulted 2026-12-11:** Same answer as ADR-0004, G-0004-2: the workstation works
+against production's current database, downloaded with a read-only token of its own that
+is kept outside any repository (ADR-0022). Agents on the workstation run stages locally
+against local exports when they work on the Parser or the Exporter.
 
 ### G-0008-10. Protection against a staging run writing to production
 

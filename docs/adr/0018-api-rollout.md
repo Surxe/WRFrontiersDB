@@ -149,6 +149,10 @@ implements them (one search endpoint that does everything the bot does today) or
 bot fetches candidates and applies the rules itself. The first makes the API's most
 complex endpoint its first real one.
 
+**Defaulted 2026-12-11:** In wave 2 the bot fetches candidates from the API and applies
+the matching rules itself, through the shared code in `packages/common` (G-0010-4), so
+the API's first real endpoints stay simple.
+
 ### G-0018-6. Versioning the API
 
 - **Kind:** design
@@ -201,6 +205,10 @@ cached answer would confirm the old release.
 
 **Proposed default:** `/v1/meta` sends `Cache-Control: no-store`, and no Cache Rule may
 cover `/v1/*` until this gap is designed in wave 2.
+
+**Defaulted 2026-12-11:** The proposed default is adopted: `/v1/meta` sends
+`Cache-Control: no-store`, and no Cache Rule covers `/v1/*` until this gap is designed
+in wave 2.
 
 ## References
 
