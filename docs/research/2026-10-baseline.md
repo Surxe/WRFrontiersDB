@@ -244,6 +244,14 @@ Measured 2026-10-10 to 2026-10-12 from the Data repository.
   `ScrapReward` (6,142) and `UpgradeCost` (3,072); the ones with pages are far smaller
   (`Module` 259, `Pilot` 82, `VirtualBot` 43).
 - **No id is shared between two types today.** Nothing guarantees that.
+  *Addendum, measured 2026-12-10 on the current parse (10,663 objects, 46 types):*
+  still no shared id, but 128 asset names are used by two types: every
+  `BP_Ability_<X>` exists both as `Sparrow/Abilities/<X>/BP_Ability_<X>` (an `Ability`)
+  and `Sparrow/Modules/Abilities/BP_Ability_<X>` (a `CharacterModule`). Ids are the file
+  name plus the export index (`path_to_id` in the old Parser drops the folder), so these
+  pairs differ only by index (for example `.2` and `.0`). The index is meaningful, not
+  arbitrary: 45 robot chassis files each hold two different abilities, the dash (`.1`)
+  and the jetpack (`.2`). 324 file names occur in more than one folder of the export.
 - References between objects are strings of the form `OBJID_<Type>::<id>`. A scan found
   28,188 of them. Before a Parser fix on 2026-10-10, 9,214 pointed at ids that did not
   exist (two currency ids hard-coded without their `.0` suffix).

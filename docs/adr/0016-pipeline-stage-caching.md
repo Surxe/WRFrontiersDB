@@ -154,6 +154,21 @@ at each release (and by whom, since nobody is meant to edit production); whether
 `dvc.yaml` is taken from the checkout or from inside the image; and where staging's and dev's project directories are, given that all of them
 share one cache.
 
+**Resolved 2026-12-10:** The project directory is a workspace on the data volume with
+no git in it (`dvc init --no-scm`), one per environment: `work/production`,
+`work/staging`, `work/dev`, all pointing at one shared cache with `cache.dir`
+(decision 4). It holds `.dvc/config`, `dvc.yaml`, `params.yaml`, the stage outputs and
+`dvc.lock`, and no source code. The pipeline image's entrypoint copies `dvc.yaml` and
+`params.yaml` from the image over the workspace's copies at the start of every run, so
+the stage definitions always come from the same tag as the code; nobody edits the
+workspace by hand. Code dependencies are absolute paths inside the image
+(`/app/apps/<stage>/src`), which DVC tracks although they are outside the project. The
+workspace is created by the first run if missing, and losing it costs only a restore
+from the cache. Without git, DVC's revision-based commands are unavailable; the
+`dvc.lock` uploaded next to each database (ADR-0015) is the record. Cache clean-up
+names all three workspaces (`dvc gc --projects`), or it deletes outputs the others
+still use. Also resolves ADR-0007, G-0007-1, without an exception to decision 6.
+
 ### G-0016-2. Where DVC runs relative to the containers
 
 - **Kind:** design
@@ -178,6 +193,21 @@ There is a second effect to design for: a stage's real inputs include its image 
 operating-system packages, Proton, WRFrontiersDB-CUE4Parse). Those are not in any dependency
 folder, so a changed image would not by itself re-run a stage. The image's identity
 may need to be a declared parameter.
+
+**Resolved 2026-12-10:** DVC runs inside the pipeline container, which gets the guest's
+Docker socket. A stage whose code lives in another image (the Exporter) is run as
+`docker compose run --rm <service> ...` through that socket. The socket is equivalent to
+root on the guest; that is accepted because the guest is an unprivileged container that
+runs only WRF (ADR-0006, decision 2), so root on the guest is not root on the host, and
+the pipeline container is the only one given the socket. DVC on the guest and one large
+pipeline image were rejected: the first puts tools and a checkout outside any image
+(ADR-0007), the second loads the Exporter's multi-gigabyte runtime on every run. The
+digest of each stage's runtime base image (operating-system packages, Proton,
+WRFrontiersDB-CUE4Parse; not this repository's code) is a parameter of that stage in
+`params.yaml`, so a changed runtime re-runs the stage. The release image's own digest is
+not used: it changes with every release, so it would re-run every stage each time; code
+changes are already caught by the code-folder dependencies (decision 3). Also resolves
+ADR-0007, G-0007-2.
 
 ### G-0016-3. Cleaning a cache that several workspaces share
 

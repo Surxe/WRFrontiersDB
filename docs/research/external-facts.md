@@ -38,6 +38,7 @@ Status values:
 | Short-lived credentials derived from a token exist (a separate "temporary credentials" feature). Whether they can be limited to a prefix was not checked. | Not checked | same page |
 | Lifecycle rules can expire objects by key prefix and age. | Assumed | to confirm at set-up |
 | Public access is granted per bucket (through a custom domain), not per prefix. | Assumed | to confirm at set-up |
+| Presigned URLs: GET (and HEAD, PUT, DELETE) on one object per URL, expiry 1 second to 7 days, generated locally from an API token's S3 credentials with no call to R2, valid only on the S3 API domain (`<ACCOUNT_ID>.r2.cloudflarestorage.com`), reusable until expiry; early revocation is not described. | Verified 2026-12-10 | https://developers.cloudflare.com/r2/api/s3/presigned-urls/ |
 | JSON files are not cached at Cloudflare's edge by default (the default cache covers a fixed list of file extensions), so model files would need a cache rule. | Assumed | to confirm on staging |
 
 ## Cloudflare compression
@@ -68,6 +69,7 @@ Status values:
 | With a cache shared between projects, `dvc gc` in one project "will break those overlapping data links in the other projects"; `--projects` lists other projects whose data must be kept. | Verified 2026-10-12 | same page |
 | Whether `dvc gc` also prunes run-cache records is not stated. | Not documented | same page |
 | The run cache is stored under the cache directory (`runs/`). | Verified 2026-10-12 | https://doc.dvc.org/user-guide/pipelines/run-cache |
+| Cache writes are atomic per entry: a file is added by `os.link` or by a copy to a temporary name then a rename; directory manifests the same way, after their files. An interrupted write leaves only a stray temporary file or unreferenced objects. | Read in source 2026-12-10 | dvc-objects 5.3.1 (`fs/local.py`, `fs/generic.py`, `fs/utils.py`), dvc-data 3.18.3 |
 
 ## Proxmox, LXC and Docker
 

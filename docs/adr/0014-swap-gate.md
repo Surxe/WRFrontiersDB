@@ -75,7 +75,7 @@ dates or patch manifests.
 ### Override
 
 `--accept <check>` lets one named check through for one run. Every use is recorded in
-the run report and in the data-release commit message.
+the run report and in the release's promotion record (G-0014-2).
 
 ### Staging
 
@@ -256,6 +256,25 @@ using the override means a person re-running the release by hand after reading t
 report. The exact command, and whether the re-run reuses the already-built candidate
 or starts again, should be in the patch-day runbook. Whether the AI agent may apply an
 override without the maintainer is a policy question.
+
+**Resolved 2026-12-10:**
+
+1. **The AI agent never applies an override.** It may investigate a blocked release,
+   explain the failing check and hand the maintainer the exact command; only the
+   maintainer runs it. Stale but consistent was already preferred to current but broken
+   (Consequences), and a wrongly accepted check puts bad data in front of users and into
+   state. This is a rule, not a mechanism: the agent's account is the server's login
+   account (ADR-0022), so it is written into the repository's agent instructions, and
+   every use of the override records who ran it.
+2. **The command** is `wrf release --accept <check>` (repeatable for several checks). A
+   blocked run's report prints it ready to copy.
+3. **The re-run reuses the candidate.** It keeps the same release id; DVC re-runs
+   nothing, since no input changed; the uploaded Site version is found by its release
+   tag; only the gate runs again before promotion. What is promoted is exactly what the
+   gate examined.
+
+The override record moved from the data-release commit message, which no longer exists
+(ADR-0012), to the promotion record.
 
 ### G-0014-8. What exactly the discount-week release re-checks
 

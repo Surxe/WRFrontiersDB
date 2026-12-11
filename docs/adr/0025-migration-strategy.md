@@ -183,6 +183,10 @@ discovered one at a time:
 
 They interact, and are best decided together in one sitting, as a follow-up ADR.
 
+**Resolved 2026-12-10:** Decided together in ADR-0026. G-0012-1, G-0020-1, G-0014-1 and
+G-0014-2 had already been closed; G-0016-1, G-0007-1, G-0003-7, G-0016-2, G-0007-2, G-0005-3,
+G-0008-2 and G-0008-7 were resolved on 2026-12-10.
+
 ### G-0025-5. Keeping the freeze honest
 
 - **Kind:** decision

@@ -136,6 +136,14 @@ each with its own token.
 for assets and one for databases, each with its own token, so a staging token cannot
 reach production's objects.
 
+**Resolved 2026-12-10:** Confirmed: separate staging buckets, one for assets and one
+for databases, each with its own token. ADR-0012 (decision 10) and ADR-0020 depend on
+it: staging writes its snapshots to its own expiring database bucket, and its asset
+bucket is public on its own terms. Staging also holds a third token, read-only on
+production's database bucket, to read production's latest snapshot and to compare with
+production in the gate. It can read everything in that bucket but write nothing, so a
+staging token still cannot change production's objects.
+
 ### G-0008-3. What staging does with accumulated state
 
 - **Kind:** design
@@ -210,6 +218,15 @@ subject prefix (also G-0024-4). Staging uses the same Jev classifier key, since 
 paid API key whose misuse costs only money. Staging gets no GitHub token, because it
 never pushes state. Staging gets a read-only token for production's database bucket, for
 the gate comparison.
+
+**Resolved 2026-12-10:** The default is confirmed except for the GitHub token. Each
+staging gate run uploads its own Site version through the deploy workflow (ADR-0014,
+G-0014-2), and starting that workflow needs a token, so staging gets a GitHub token of
+its own, limited to this repository and to starting workflows (Actions: read and
+write), with no content write. The rest stands: same email sender with a `[staging]`
+subject prefix, same Jev classifier key, and a read-only token for production's
+database bucket, used to read production's latest snapshot (ADR-0012, decision 10) and
+for the gate comparison.
 
 ### G-0008-8. How the staging Site gets built and deployed
 
@@ -291,6 +308,53 @@ Ways to test more than one, cheapest first:
 **Resolved 2026-12-09:** One end-to-end staging slot for now. Site-only previews (1) are
 the next step when wanted; per-pull-request environments (2) come after them, not
 before.
+
+### G-0008-13. A production run waits behind staging
+
+- **Kind:** design
+- **Needed by:** phase 3
+
+Decision 7 serialises every pipeline run on one lock, with no priority. A patch that
+lands while a staging (or dev) run holds the lock waits for that run to finish, which
+can include an export. A production run must never wait behind a non-production run:
+this is a business requirement (maintainer, 2026-12-10).
+
+**Proposed default:** production pre-empts. When a production run finds the lock held
+by a non-production run, it stops that run (its pipeline container), waits for the lock
+and takes it; the stopped run is reported as pre-empted and can be run again. This is
+safe because a non-production run writes nothing production uses before its own
+snapshot upload (ADR-0012, decision 10), a stopped stage is simply re-run by DVC, and a
+staging promotion stopped part-way is retried (ADR-0014, G-0014-2). To verify: that
+DVC writes cache entries atomically, so a run stopped mid-write cannot leave a partial
+entry in the cache that production shares (decision 4 of ADR-0016). The lock records
+which environment holds it, so the waiting run can tell production from the rest.
+
+**Resolved 2026-12-10:** Production pre-empts staging and dev, with two corrections to the
+default:
+
+- **The lock records its holder.** Once taken, the lock file records the holder's
+  environment and Compose project.
+- **Only `staging` and `dev` are pre-empted.** A production run that finds the lock held
+  by either stops that project's one-off run containers, which are the pipeline and any
+  stage container it started, such as the Exporter, chosen by Compose label. These are
+  siblings started through the Docker socket (ADR-0016, G-0016-2), not children, so
+  stopping the pipeline alone would leave the Exporter running the game. The project's
+  always-running API and bot are left alone. The production run then takes the lock with
+  a blocking call; `flock` releases it when the holder's process dies. The stopped run is
+  reported as pre-empted (ADR-0024) and is re-run by hand.
+- **If the holder is production, or the record cannot be read, the run waits.** This
+  covers the old host pipeline during the migration (ADR-0025), which is production, and
+  the moment between taking the lock and writing the record.
+
+Verified on 2026-12-10 by reading dvc-objects 5.3.1 and dvc-data 3.18.3: a cache entry is
+added by a single hard link (`os.link`) or by a copy to a temporary name followed by a
+rename, and directory manifests are written the same way after their files. A run
+stopped mid-write leaves at most a stray temporary file or unreferenced objects, which
+cache clean-up removes, and never a partial entry. Stage outputs enter the cache only
+after the stage's command finishes. A non-production run writes nothing production uses
+before its own snapshot upload (ADR-0012, decision 10). A staging promotion stopped part
+way is retried (ADR-0014, G-0014-2), and a Site version uploaded by its workflow serves
+no traffic.
 
 ## References
 
