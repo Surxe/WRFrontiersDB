@@ -178,6 +178,30 @@ decides how large the API is, how much of the Site depends on the home server
 (G-0018-4), and how much can be out of step after a swap
 ([`../future-ideas/site-api-swap-consistency.md`](../future-ideas/site-api-swap-consistency.md)).
 
+### G-0018-8. Purging the API cache, and its token
+
+- **Kind:** design
+- **Needed by:** wave 2 (if the API's responses are cached)
+
+Promotion ends with "purge the API cache" in three places (ADR-0014, G-0014-2; ADR-0005,
+G-0005-3; ADR-0026, decision 6), but ADR-0009 sets the condition: only once the API's
+responses are cached. In wave 1 nothing is cached. The API is a placeholder with one
+endpoint (decision 3), Cloudflare does not cache JSON or HTML unless a Cache Rule says
+so, and the Site needs no purge (Worker versions switch atomically, HTML revalidates on
+every request, ADR-0019; assets are content-hashed, ADR-0020). So the purge step does
+nothing until wave 2 caches API responses. Then it needs: one
+`POST /zones/{zone}/purge_cache` per promotion (by host or prefix, available on every
+plan since April 2025); a zone token with Cache Purge permission held on the server for
+production only, since the pipeline runs promotion; and a line for it in ADR-0022's
+secrets table. Facts are in `docs/research/external-facts.md`.
+
+There is one wave-1 requirement. `/v1/meta` must never be served from the edge cache:
+the deploy health check (ADR-0007) and the proof that a swap was picked up read it, and a
+cached answer would confirm the old release.
+
+**Proposed default:** `/v1/meta` sends `Cache-Control: no-store`, and no Cache Rule may
+cover `/v1/*` until this gap is designed in wave 2.
+
 ## References
 
 - FastAPI: https://fastapi.tiangolo.com/

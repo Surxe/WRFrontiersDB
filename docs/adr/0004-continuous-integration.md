@@ -223,6 +223,61 @@ jobs on pull requests from forks, deploy jobs limited to release tags through a
 protected environment, and third-party actions pinned to commit hashes. None of this
 is written down yet.
 
+**Resolved 2026-12-11:** The rules are judged by what a mistake can reach, not by what a
+leaked token could do (maintainer). They must not stop a clean patch from going to
+production overnight without the maintainer: a data release runs at the already-deployed
+tag (ADR-0005), and every workflow the server starts for it (the gate's Site upload and
+the promotion deploy) runs on that existing tag. So no rule may require a person at
+release time; in particular the `production` environment has no required reviewers. The
+rules:
+
+1. **Tags are created, moved and deleted only by the maintainer.** A tag ruleset on this
+   repository allows only `Surxe` to bypass it, so only the maintainer can cut a release
+   (`wrf release`, ADR-0005) and a pushed tag is never moved (G-0005-2). The agent account
+   (`Surxe-dev`) keeps write access to branches. This restriction applies to this
+   repository only; the agent's release rights on other repositories are unchanged unless
+   stated there.
+2. **Release images are deployed by digest.** Any branch workflow can request package
+   write access and push an image under an existing tag, so the deploy records each
+   image's digest at release and the server pulls by digest.
+3. **One Cloudflare token per Worker.** The production token is limited to the production
+   Worker and held in a `production` environment usable only from tags; the staging token
+   is limited to the staging Worker and held in a `staging` environment usable from any
+   branch (staging deploys arbitrary commits, ADR-0008, G-0008-8). Cloudflare has offered
+   tokens limited to specified Workers since 2026-09-15 (recorded in
+   `docs/research/external-facts.md`).
+4. **Workflow hygiene, enforced by a required check.** The default `GITHUB_TOKEN` is
+   read-only and every job declares its `permissions:`; allowed triggers are
+   `pull_request`, `push` and `workflow_dispatch` (never `pull_request_target`, and never
+   `workflow_run` acting on pull-request output with secrets); third-party actions are
+   pinned to full commit hashes and kept current by Dependabot; untrusted values (pull
+   request titles, branch names, workflow inputs such as the one-hour link of ADR-0019,
+   G-0019-3) reach `run:` only through `env`, and the link is masked before any step can
+   log it. `zizmor` and `actionlint` run as a required check, added to the `protect-core`
+   ruleset once CI exists (decision 9).
+5. **Pull requests from forks need approval before their workflows run.**
+
+Accepted: the read-only database key (G-0004-2) and the staging token are reachable from
+any branch. The settings only the maintainer can apply are G-0004-9.
+
+### G-0004-9. Apply the workflow hardening settings
+
+- **Kind:** action
+- **Needed by:** phase 3, before the first secret is stored in GitHub
+
+The agent's account cannot read or change the repository's Actions settings or rulesets,
+so the maintainer applies and checks these (G-0004-8):
+
+- a tag ruleset on all tags, bypass `Surxe` only, blocking creation, update and deletion;
+- default workflow permissions set to read-only;
+- approval required before workflows run for pull requests from forks;
+- environments `production` (deployment rule: tags only; no required reviewers) and
+  `staging` (any branch);
+- the two Cloudflare tokens created as account-owned tokens scoped to their specified
+  Worker, and stored in their environments;
+- once CI exists, the `zizmor`/`actionlint` check and the aggregate check added as
+  required status checks in `protect-core`.
+
 ## References
 
 - `docs/research/2026-10-baseline.md`, section 1.
