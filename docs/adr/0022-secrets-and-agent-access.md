@@ -176,6 +176,21 @@ current server, where the exposure in the Context exists today. Until it is buil
 nothing has changed. A second agent harness in use on these machines needs an
 equivalent, if it supports such hooks; that was not checked.
 
+**Approach agreed 2026-12-11** (still to be done):
+
+- **The hook** is a script with its own tests in the shared machine-configuration
+  repository, declared in that repository's `hooks.json` as a `PreToolUse` hook. A hook's
+  denial holds in every permission mode, including the one that skips prompts.
+- **The permission rules** need a small addition to that repository's settings tool,
+  which today merges single keys and hooks but not lists of rules.
+- **It must not block harmless work**, or it will be switched off: `*.env.example` files
+  and `systemctl show` limited to harmless named properties are allowed, and the tests
+  cover what is allowed as well as what is blocked.
+- The second agent harness is a separate question, G-0022-10.
+
+State on 2026-12-11: the agent's configuration on the workstation has no permission
+rules and no `PreToolUse` hook. The server's was not checked.
+
 ### G-0022-2. The Steam password is passed on a command line
 
 - **Kind:** decision
@@ -338,6 +353,19 @@ URL-encoded form, would show what gets through.
 
 See ADR-0019, G-0019-8: two-factor authentication on the Cloudflare, GitHub and
 registrar accounts.
+
+**Resolved 2026-12-11:** Closed as a duplicate. The work is tracked in ADR-0019, G-0019-8,
+whose list now covers the further accounts this project depends on. It is not yet done.
+
+### G-0022-10. A guard for the second agent harness
+
+- **Kind:** verification
+- **Needed by:** with G-0022-1
+
+Split from G-0022-1 on 2026-12-11. A second agent harness runs on these machines, and the
+guard covers only the first. A quick search of its guide found no equivalent of a hook
+that can refuse a command; its source and plugin interface were not read. If it has none,
+the choice is to accept the gap or to keep that harness off the server.
 
 ## References
 

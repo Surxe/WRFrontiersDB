@@ -129,6 +129,19 @@ writing these records. A cutover runbook has to settle at least:
   (ADR-0002, G-0002-5); retiring old secrets (ADR-0022, G-0022-6); open issues in old
   repositories (ADR-0002, G-0002-6); the old API repository (ADR-0002, G-0002-3).
 
+**Added 2026-12-11:** The approach for seven set-up gaps is agreed, but **when each is done
+is decided here, with the cutover**. Until then their "Needed by" lines are the latest
+point, not a schedule:
+
+| Gap | Work | Must come before |
+|---|---|---|
+| G-0022-1 | the agent secrets guard | nothing; it protects the current server from the day it exists |
+| G-0019-8 (and G-0022-9) | account security | the nameserver change |
+| G-0023-6 | `docs/cloudflare.md` | the nameserver change |
+| G-0004-9 | GitHub settings | the first secret stored in GitHub |
+| G-0016-9 | DVC settings | the first pipeline run in the new system |
+| G-0012-9 | B2 bucket and key | the first production state snapshot |
+
 ### G-0025-2. How to know the new system matches the old one
 
 - **Kind:** design

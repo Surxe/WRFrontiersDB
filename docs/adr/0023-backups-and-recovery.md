@@ -184,6 +184,16 @@ The document is the only record of settings made in a dashboard. It is most usef
 it is written as each setting is made, beginning with the list of DNS records that the
 move in ADR-0019 needs anyway.
 
+**Approach agreed 2026-12-11** (still to be done): The first draft is written from public
+DNS, then completed from Namecheap's own record list, because a lookup only finds names
+one already knows to ask for. Public DNS on 2026-12-11 showed:
+
+- four `A` records at the apex pointing at GitHub Pages, and `www` as an alias of the
+  apex: to be recreated, DNS only (ADR-0019, G-0019-2);
+- the `MX` and SPF records of Namecheap's forwarding, unused: not carried over
+  (ADR-0019, G-0019-1);
+- no `AAAA` or `CAA` record at the apex, and no `DS` record, so DNSSEC is not active.
+
 ## References
 
 - `docs/research/2026-10-baseline.md`, section 3.

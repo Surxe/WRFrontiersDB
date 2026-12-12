@@ -269,6 +269,15 @@ The Cloudflare account becomes able to redirect the domain, replace the site and
 the databases. Two-factor authentication on it, and on the Namecheap and GitHub
 accounts, was raised early in planning and never recorded as done.
 
+**Approach agreed 2026-12-11** (still to be done): One checklist, which also covers
+ADR-0022, G-0022-9. Done before the nameservers move to Cloudflare.
+
+- Two-factor authentication on Cloudflare, Namecheap, GitHub (the maintainer's account
+  and the agent's), Backblaze, the Discord account that owns the bots, and the email
+  account that can reset the others.
+- Recovery codes for each are in the password manager.
+- This repository records only that the list was confirmed, and the date.
+
 ### G-0019-9. Limits to keep in view
 
 - **Kind:** verification

@@ -30,7 +30,8 @@ Exporter needs its own image (ADR-0007, decision 4).
    one cache. A workspace holds `.dvc/config`, `dvc.yaml`, `params.yaml`, the stage
    outputs and `dvc.lock`, and no source code. (ADR-0016, G-0016-1; ADR-0007, G-0007-1; ADR-0003, G-0003-7.)
 2. **The stage definitions come from the image.** The pipeline image's entrypoint
-   copies `dvc.yaml` and `params.yaml` into the workspace at the start of every run.
+   copies `dvc.yaml`, `params.yaml` and (added 2026-12-11; ADR-0016, G-0016-9)
+   `.dvc/config` into the workspace at the start of every run.
    Code dependencies are absolute paths inside the image (`/app/apps/<stage>/src`).
    Production keeps no working copy (ADR-0007, decision 6, without an exception).
 3. **Cache clean-up names every workspace** (`dvc gc --projects`).

@@ -247,6 +247,13 @@ It uploads a version and then deploys it to the staging Worker, the same two ste
 production (ADR-0014, G-0014-2). The `staging` environment accepts any branch (ADR-0004,
 G-0004-8).
 
+**Resolved 2026-12-11:** Confirmed, with one correction. A production deploy is started
+**on the release tag itself** (the tag is the ref of the `workflow_dispatch` call), not
+on `main` with the tag as an input: the `production` environment accepts only tags, and
+GitHub tests the ref the workflow runs on (ADR-0004, G-0004-9). For production the
+workflow builds the ref it runs on and fails if the ref input names another. A staging
+run is started on a branch, with the commit to build as the input.
+
 ### G-0008-9. What can be done on the workstation
 
 - **Kind:** design
