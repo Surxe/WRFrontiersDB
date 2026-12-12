@@ -152,17 +152,18 @@ too); whether objects are named by content hash (ADR-0020, G-0020-1).
 
 ### 2.6 State tables
 
-Loaded on every build from `state/` in the repository
-([ADR-0012](adr/0012-accumulated-state.md)). The database is never their only home.
+Loaded on every build from the latest state snapshot in private object storage, an
+archive with one JSON file per state table ([ADR-0012](adr/0012-accumulated-state.md)).
+Nothing here is checked into the repository, and the database is never their only home.
 
 | Table (working names) | Source |
 |---|---|
-| build-code registry | `state/` |
-| robot release dates | `state/` |
-| patch manifests | `state/` |
-| slug history | `state/slugs.json` ([ADR-0013](adr/0013-slugs-and-link-stability.md)) |
-| `discount_weeks(week, starts, ends)` | `state/discounts/` ([ADR-0017](adr/0017-discount-data.md)) |
-| `discount_items(week, object_id)` | `state/discounts/` |
+| build-code registry | state snapshot |
+| robot release dates | state snapshot |
+| patch manifests | state snapshot |
+| slug history | state snapshot ([ADR-0013](adr/0013-slugs-and-link-stability.md)) |
+| `discount_weeks(week, starts, ends)` | state snapshot ([ADR-0017](adr/0017-discount-data.md)) |
+| `discount_items(week, object_id)` | state snapshot |
 | predictions | computed by a build step from discount history |
 
 Open: every column list; whether a discount item records what was announced or what it

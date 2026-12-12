@@ -308,6 +308,10 @@ the game. Model files are produced in the parse stage. Texture extraction stays 
 parse; conversion to the published formats is a separate stage. The Site build is not a
 DVC stage: it runs in GitHub Actions (ADR-0014, G-0014-2).
 
+**Resolved 2026-12-12:** The mapper as its own stage is confirmed, and it gets its own
+folder, `apps/mapper`, split out of `apps/exporter` in phase 2 (ADR-0027). The rest of the
+default stands.
+
 ### G-0016-8. A failed stage leaves its output missing
 
 - **Kind:** verification
