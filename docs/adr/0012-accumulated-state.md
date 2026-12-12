@@ -269,6 +269,12 @@ the server). Known unclear cases:
   prediction builder appends to on each run. If the prediction formula changes, old
   rows cannot be regenerated as they were.
 
+**Defaulted 2026-12-11:** The classification in the Context is adopted. The update
+probe's registry is operational: the patch manifests file is the state, and the registry
+can be rebuilt from it. Both prediction files are state (ADR-0017, G-0017-5). Each
+remaining file's class is confirmed when the import is written; a file still unclear
+then is treated as state, since state is never lost and can be dropped later.
+
 ### G-0012-6. Committed state that never went live
 
 - **Kind:** design

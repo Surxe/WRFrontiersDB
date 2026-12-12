@@ -218,6 +218,12 @@ running as an ordinary user inside its container, which is how services should r
 The ownership scheme (a dedicated group, or one owner per service) has to be chosen
 together with the user-id mapping in ADR-0006, G-0006-4.
 
+**Defaulted 2026-12-11:** Secret files are owned by root and a dedicated group, mode
+0640. Service containers join that group with Compose's `group_add` while running as uid
+1000 (ADR-0006, G-0006-4). The agent's login account is not in the group, so its shell
+cannot read the files; starting a container with the group is a deliberate act, which
+ADR-0022 accepts (decision 13).
+
 ### G-0022-4. Secrets in backups
 
 - **Kind:** decision

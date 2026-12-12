@@ -122,6 +122,13 @@ tables are declared `STRICT`, and which foreign keys are declared (the swap gate
 "declared foreign keys", which means some must exist). `docs/schema.md` is the place
 for this.
 
+**Defaulted 2026-12-11:** The definitions are written in `docs/schema.md` and in code
+during phase 2, following these rules: every table is `STRICT`; `objects.id` is the
+primary key (G-0010-2); `(type, slug)` is unique; `objects(type)` and `refs` on its
+target id are indexed; foreign keys are declared wherever the referenced row must exist
+(the source of a `refs` row, `discount_items.object_id`, slug history), while the target
+of a reference is checked by the gate's dangling-reference check rather than declared.
+
 ### G-0010-2. What identifies an object
 
 - **Kind:** decision
@@ -188,6 +195,14 @@ languages), which tokenizer, whether the Site's search uses the same rules as th
 (the Site's is TypeScript in the browser, the bot's is Python), and where nicknames,
 aliases and abbreviations are stored.
 
+**Defaulted 2026-12-11:** `search` is a candidate index and the matching rules live in
+code in `packages/common`. The index holds names in all 12 languages plus aliases and
+nicknames, with SQLite's `trigram` tokenizer, which also handles Chinese, Japanese and
+Korean. Type priority, first names, abbreviations and typo correction are applied in
+Python. Aliases, nicknames and abbreviations are curated data in a package. The Site's
+browser search keeps its own TypeScript implementation in wave 1, kept in line with the
+bot's by shared test cases.
+
 ### G-0010-5. Which fields the models must get right first
 
 - **Kind:** design
@@ -198,6 +213,11 @@ fields that consumers read (ADR-0025). That requires knowing which fields those 
 The Site's hand-written TypeScript types, the bot's lookups and the DV's backend are
 the evidence; no inventory has been made. Without it, "strict where consumers read"
 cannot be implemented or tested.
+
+**Defaulted 2026-12-11:** The inventory is built at the start of phase 2 by scanning the
+Site's TypeScript types, the bot's lookups and the DV's backend for the fields they
+read, with a script where possible. The resulting list is the strict set in
+`packages/models`, and each entry names the consumer that reads it.
 
 ### G-0010-6. Generating models from current JSON
 

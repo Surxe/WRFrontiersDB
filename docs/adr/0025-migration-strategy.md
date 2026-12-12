@@ -164,6 +164,10 @@ The plan puts infrastructure in phase 3, "mostly in parallel with phase 2". Thes
 three spikes should come first in that parallel track, before the Dockerfiles and the
 deploy script are written around an arrangement that might not work.
 
+**Resolved 2026-12-11:** Done: all three spikes it asks for were carried out and
+resolved on 2026-10-21: Docker in the unprivileged guest (ADR-0006, G-0006-1), the
+Exporter's game-launching step there (G-0006-2), and the memory limit (G-0006-3).
+
 ### G-0025-4. Design questions that block phase 2
 
 - **Kind:** decision

@@ -159,6 +159,12 @@ and a list of object ids, not the names that were announced. A test set would ha
 be rebuilt by pairing archived weeks with the announcement text in the scraped posts,
 where that text exists.
 
+**Defaulted 2026-12-11:** One engine in `packages/common` with two modes. The bot's mode
+is forgiving and ranked by type; the mapping mode returns one confident answer per
+announced name or refuses, and only it falls back to Jev. The test set is built at
+implementation by pairing archived weeks with the announcement text in the scraped
+posts, where that text exists.
+
 ### G-0017-3. What exactly `manual_mapping.json` does
 
 - **Kind:** verification
