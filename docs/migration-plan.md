@@ -4,14 +4,15 @@
 Orchestrator, Data, Site, Discount Visualizer, Discord bot, Design and News-Scraper)
 into this one, and moves the system from a JSON data repository, host units and GitHub
 Pages to a database, containers in a guest, Cloudflare and one combined site. It
-switches over in a single cutover, with the old pipeline still serving patches and
-discount weeks until the new system is complete.
+switches over in a single cutover. Until then the current pipeline keeps serving patches
+and discount weeks, from this repository once its code has moved here (phase 1a).
 
 The working plan for moving the WRF ecosystem into this repository. It is a living
 document: edit it as work proceeds. The strategy behind it, and the alternatives that
 were rejected, are in [ADR-0025](adr/0025-migration-strategy.md).
 
-**State (2026-10-12):** the order of work was agreed on 2026-10-11. Phase -1 is in
+**State (2026-12-12):** the order of work was agreed on 2026-10-11; on 2026-12-12 the
+pipeline was planned to switch on the same day as the code. Phase -1 is in
 progress. Phase 5, the cutover itself, is not yet designed.
 
 Each task lists the gaps that must be closed to do it, by id. The ids resolve in
@@ -20,9 +21,8 @@ Each task lists the gaps that must be closed to do it, by id. The ids resolve in
 ## Ground rules
 
 1. **One cutover.** The old system serves users until the new one is complete.
-2. **Freeze the old code, keep the old data flowing.** The old repositories take only
-   critical fixes, which are also made here. The old host pipeline keeps running until
-   cutover.
+2. **The current pipeline keeps running, from here.** It moves with the code in phase 1a
+   and runs until cutover. Patch fixes and features are made once, in this repository.
 3. **The old and new pipelines never run at the same time.** One lock on the host,
    shared into the guest.
 4. **Pipe first, reshape later.** Prove the whole new system on today's data shapes.
@@ -73,18 +73,32 @@ before the DNS move. When the open items here are done is decided with the cutov
 
 ## Phase 1: repository skeleton
 
-Code moves. Behaviour does not change.
+Code moves. Behaviour does not change. Two parts: 1a moves
+everything as it is, 1b restructures it.
+
+### 1a: merge and switch
+
+- [ ] First, in the separate repositories: finish the `mvp` branches and merge them to
+      `main`, with the movement simulator switched off for the public (runbook, step 1).
+- [ ] Follow [`runbooks/repo-merge-switch.md`](runbooks/repo-merge-switch.md): import the
+      Exporter, Parser, Orchestrator, Site, bot and News-Scraper into `apps/`, wire them
+      up, and run production from here. Data, the Discount Visualizer and Design stay out.
+
+**Done when:** a patch and a feature can both be published to production from a clone of
+this repository.
+
+### 1b: structure
 
 - [x] Decide: licence (G-0002-2). Apache-2.0; `LICENSE` and `NOTICE` at the root.
 - [ ] Decide: Python version (G-0003-1); agent instruction files (G-0003-9).
-- [ ] History merge with `git filter-repo`, each repository into its folder
-      (ADR-0002). Rewrite pull-request numbers in commit messages (G-0002-1). Data
-      repository: `tools/` and `tests/` history only. Exporter: Windows DLLs left out
-      of tree and history.
-- [ ] Record the commit each old repository was merged at (G-0025-5).
+- [ ] Import the Data repository's `tools/` and `tests/` history (ADR-0002), when the
+      database build needs it (phase 2).
+- The Exporter moves whole into `apps/exporter`, mapper included, and keeps downloading a
+  published `WRFrontiersDB-CUE4Parse` release. **Not in this phase:** splitting out
+  `apps/mapper` (phase 2) and moving in `apps/cue4parse` (phase 6); see ADR-0027.
 - [ ] Convert loose `src/` modules into `src/wrfdb_<app>/` packages (ADR-0003).
-- [ ] uv workspace with exact pins; npm workspaces with exact pins; `packages/design`
-      replaces the submodule.
+- [ ] uv workspace with exact pins; npm workspaces with exact pins. `packages/design`
+      replaces the submodule when the Discount Visualizer merges into the Site (phase 4).
 - [ ] Drop the Exporter's Windows-only code.
 - [ ] Root lint and format configuration.
 - [ ] CI: path-scoped jobs and one aggregate required check (ADR-0004; G-0004-1);
@@ -117,6 +131,8 @@ Needs the answers from G-0025-4 first.
 - [ ] DVC: stage definitions (G-0016-7), project directory and checkout (G-0016-1),
       where it runs (G-0016-2), shared cache and its clean-up (G-0016-3), determinism
       check (G-0016-5), tool set-up (G-0016-9).
+- [ ] Split the mapper out of `apps/exporter` into `apps/mapper`, with its own stage
+      (ADR-0027) and a decision on its image (G-0027-1).
 - [ ] Exporter: stop passing the Steam password on a command line; decide where the
       remembered login is kept (G-0022-2).
 - [ ] Orchestrator: profiles and configurable sinks (ADR-0008; G-0008-10); release ids
@@ -171,7 +187,9 @@ Mostly in parallel with phase 2. **The three spikes come first** (G-0025-3).
       component; legal pages (G-0021-5); sitemap and robots file (G-0021-7);
       staging-only test pages (G-0021-6).
 - [ ] Site deployment workflow for production and staging (G-0019-3, G-0019-4,
-      G-0008-8); a database for CI builds (G-0004-2).
+      G-0008-8); a database for CI builds: production's by default
+      (G-0004-2), or a staging database the pull request names (ADR-0028, G-0028-1);
+      cloud agents' access to one (G-0028-2).
 - [ ] Bot: reads the database; the shared route table; image addresses; the test bot.
 - [ ] The old DV redirect page, prepared and not deployed.
 - [ ] Everything on the staging checklist (G-0019-6, G-0021-1, G-0013-6, G-0020-4,
@@ -192,8 +210,8 @@ for it:
 - update the Discord developer portal's links (G-0021-5);
 - `www` and canonical host (G-0019-10);
 - retire old secrets and tokens (G-0022-6);
-- close or move open issues; archive the old repositories, including the old API
-  repository (G-0002-3, G-0002-6);
+- close or move open issues; archive the repositories still separate (Data, the
+  Discount Visualizer, Design, and the old API repository; G-0002-3, G-0002-6);
 - rewrite the patch-day runbook (G-0014-9).
 
 ## Phase 6: after cutover
@@ -201,6 +219,8 @@ for it:
 Nothing here blocks the switch.
 
 - Three-tier reshaping, one type per pull request (ADR-0011; G-0011-2 to G-0011-4).
+- Move `WRFrontiersDB-CUE4Parse` in as `apps/cue4parse`, replace its release tag as the
+  export stage's dependency, then archive the old repository (ADR-0027, G-0027-2).
 - API waves 2 and 3 (ADR-0018; G-0018-4).
 - Housekeeping decisions deferred until the system is running: dependency updates
   (G-0004-6), token rotation (G-0022-7), upgrade policy for the host (G-0006-10),

@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | Status | Proposed |
-| Decided | 2026-10-10 (layout, workspaces), 2026-10-12 (uv installed on the workstation), 2026-10-19 (JavaScript pins, Astro version, browser tools), 2026-10-29 (Python version), 2026-10-30 (settings), 2026-10-31 (TypeScript generation, DVC in the workspace) |
+| Decided | 2026-10-10 (layout, workspaces), 2026-10-12 (uv installed on the workstation), 2026-10-19 (JavaScript pins, Astro version, browser tools), 2026-10-29 (Python version), 2026-10-30 (settings), 2026-10-31 (TypeScript generation, DVC in the workspace), 2026-12-12 (`mapper` and `cue4parse` apps) |
 | Record state | Draft for maintainer review |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
-| Related | ADR-0002 (one repository), ADR-0004 (CI), ADR-0010 (schema), ADR-0012 (state), ADR-0016 (DVC) |
+| Related | ADR-0002 (one repository), ADR-0004 (CI), ADR-0010 (schema), ADR-0012 (state), ADR-0016 (DVC), ADR-0027 (`mapper` and `cue4parse`) |
 
 ## Context
 
@@ -37,7 +37,9 @@ The layout has to serve three mechanical consumers besides people: CI path filte
 ```
 WRFrontiersDB/
   apps/                things that run; each has a README, tests/, and a Dockerfile if deployed
-    exporter/          Steam download, mapper, CUE4Parse export driver (from WRFrontiers-Exporter)
+    exporter/          Steam download, running the export               (from WRFrontiers-Exporter)
+    mapper/            launches the game once to write the mapping file (split out of exporter in phase 2)
+    cue4parse/         C# export tool                (from WRFrontiersDB-CUE4Parse, in phase 6)
     parser/            exported JSON -> parsed JSON + textures         (from WRFrontiersDB-Parser)
     textures/          PNG -> WebP plus 128 px and 512 px copies       (new pipeline stage)
     db-build/          parsed JSON + state snapshot -> SQLite; swap-gate checks (new; absorbs Data tools/wrfdb_data)
@@ -105,7 +107,8 @@ WRFrontiersDB/
 
 | Old location | New location |
 |---|---|
-| Exporter | `apps/exporter` |
+| Exporter | `apps/exporter`, whole in phase 1; its mapper moves to `apps/mapper` in phase 2 (ADR-0027) |
+| WRFrontiersDB-CUE4Parse | `apps/cue4parse`, in phase 6; consumed as a release until then (ADR-0027) |
 | Parser | `apps/parser` |
 | Orchestrator | `apps/orchestrator` |
 | News-Scraper (code) | `apps/orchestrator` (the discount watch) |
