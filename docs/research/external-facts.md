@@ -96,7 +96,24 @@ Status values:
 | An archived repository is read-only, so nothing can be pushed to it (including a redirect page). | Assumed | standard GitHub behaviour |
 | Secret-scanning push protection is free for public repositories. | Assumed | to confirm at set-up |
 | Packages in the container registry are private when first pushed and must be made public by hand. | Assumed | to confirm at set-up |
+| A ruleset's bypass list is described as taking roles, teams and apps; a named user is not mentioned. | Verified 2026-12-11 | https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository |
+| An environment's branch and tag rule is tested against the ref the workflow runs on, not against a workflow input. | Assumed | to confirm at set-up |
 | In a repository, the text `#123` in a commit message links to that repository's own issue or pull request 123. | Assumed | standard GitHub behaviour |
+
+## Backblaze B2
+
+| Fact | Status | Source |
+|---|---|---|
+| Hiding a file needs only the `writeFiles` capability. | Verified 2026-12-11 | https://www.backblaze.com/apidocs/b2-hide-file |
+| A lifecycle rule can hide files by age since upload and delete them by age since hiding. | Verified 2026-12-11 | https://www.backblaze.com/docs/cloud-storage-lifecycle-rules |
+| Deleting a specific file version needs the `deleteFiles` capability. | Reported 2026-12-11 | https://www.backblaze.com/docs/cloud-storage-map-iam-policies-and-s3-acls-to-backblaze-b2-access-controls (search summary) |
+| Uploading under an existing name adds a version and keeps the old one. | Assumed | to confirm at set-up |
+
+## Claude Code
+
+| Fact | Status | Source |
+|---|---|---|
+| A `PreToolUse` hook that denies a call blocks it in every permission mode, `bypassPermissions` included. | Verified 2026-12-11 | https://code.claude.com/docs/en/hooks-guide |
 
 ## SQLite
 

@@ -51,12 +51,14 @@ answers recorded as new ADRs.
 
 ## Phase 0: preparation
 
-Independent of each other and of everything else.
+Independent of each other and of everything else, except that account security comes
+before the DNS move. When the open items here are done is decided with the cutover
+(G-0025-1).
 
 - [ ] **Agent secrets guard** in the shared machine-configuration repository
       (ADR-0022; G-0022-1). Protects the current server at once.
-- [ ] **Account security**: two-factor authentication on the Cloudflare, GitHub and
-      registrar accounts (G-0019-8).
+- [ ] **Account security**: two-factor authentication and recovery codes for every
+      account on the list in G-0019-8.
 - [ ] **DNS move** to Cloudflare (ADR-0019). Email forwarding checked: none in use
       (G-0019-1, resolved); write the record list and the way back (G-0019-2); start
       `docs/cloudflare.md` (G-0023-6).
@@ -154,6 +156,8 @@ Mostly in parallel with phase 2. **The three spikes come first** (G-0025-3).
       (G-0009-4, G-0018-3); the tunnel.
 - [ ] Cloudflare: storage buckets and lifecycle rules (G-0015-1, G-0015-5), asset
       hostname and cross-origin access (G-0019-5), staging login, `docs/cloudflare.md`.
+- [ ] GitHub settings, by a checked-in script the maintainer runs (G-0004-9).
+- [ ] Backblaze B2: the state snapshot bucket and its upload-only key (G-0012-9).
 
 **Done when:** `deploy --env staging <commit>` brings up the staging stack and
 `/v1/meta` answers through the staging tunnel. Then the restore drill (ADR-0023).

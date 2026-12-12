@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Accepted |
-| Decided | 2026-10-08 (`state/` directory), 2026-10-10 (slug history, discounts, news, commit order), 2026-12-09 (state moved out of git into snapshots) |
+| Decided | 2026-10-08 (`state/` directory), 2026-10-10 (slug history, discounts, news, commit order), 2026-12-09 (state moved out of git into snapshots), 2026-12-11 (B2 copies kept indefinitely) |
 | Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | ADR-0009 (data store), ADR-0013 (slugs), ADR-0014 (swap gate), ADR-0015 (archive), ADR-0016 (DVC), ADR-0017 (discounts), ADR-0023 (backups) |
@@ -85,9 +85,9 @@ hand edits) did not apply. State was moved out of git.
 8. **Copies.** Every snapshot is also:
    - kept in a plain directory in the guest (latest three), so the daily guest dump
      (ADR-0023) contains it;
-   - uploaded to Backblaze B2 with a key that can upload but not delete, under a
-     short lifecycle rule. At under 100 KB a snapshot, B2's cost is negligible; the
-     retention length is the maintainer's to set at set-up (G-0012-9).
+   - uploaded to Backblaze B2 with a key that can upload but not delete, and **kept
+     indefinitely: the bucket has no lifecycle rule**. At under 100 KB a snapshot, B2's
+     cost is negligible. (Changed 2026-12-11 from a short lifecycle rule; G-0012-9.)
 9. **The run report is the history.** It lists every state table the run changed with
    a count of added, changed and removed entries (G-0012-7). No separate diff file is
    kept. Old snapshots remain for comparison as long as they are kept.
@@ -332,6 +332,21 @@ long snapshots are kept; the maintainer will check the cost of a short retention
 an application key with upload but no delete permission, stored like the other
 pipeline secrets (ADR-0022). The existing backup account (the `b2-backup` set-up) may
 be reused with a separate bucket.
+
+**Approach agreed 2026-12-11** (still to be done):
+
+- **A separate private bucket in the existing backup account**, for production's
+  snapshots only.
+- **No lifecycle rule**, which replaces the short retention in decision 8. A rule by age
+  would delete the newest snapshot too if no release happened for long enough. It would
+  also weaken the upload-only key: that key can still *hide* a file, and a lifecycle
+  rule can delete hidden files. Without a rule, nothing done with the key removes a
+  stored version. One snapshot a day would come to about 36 MB a year.
+- **An application key limited to that bucket, with the `writeFiles` capability only.**
+  To verify at set-up: that the upload client works with no list or read capability, and
+  that a delete with this key is refused.
+- The key is stored like the other pipeline secrets (ADR-0022). Restoring uses a
+  different key, held by the maintainer.
 
 ## References
 

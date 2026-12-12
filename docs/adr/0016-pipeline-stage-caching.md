@@ -328,6 +328,19 @@ set the cache location, link type and shared-group mode in checked-in configurat
 and decide whether DVC's own lock is enough or the machine-wide pipeline lock
 (ADR-0008) wraps every invocation.
 
+**Approach agreed 2026-12-11** (still to be done):
+
+- **Version:** already settled, pinned exactly as a dependency of `apps/orchestrator`
+  (ADR-0003, G-0003-5).
+- **Checked-in `.dvc/config`:** `core.no_scm true`, `core.analytics false`, `cache.dir`
+  set to the shared cache, `cache.type hardlink,copy`, `cache.shared group`. The image's
+  entrypoint copies it into the workspace with `dvc.yaml` and `params.yaml` on every
+  run; without that the checked-in settings would never reach a workspace (ADR-0026,
+  decision 2).
+- **Locking:** every DVC command that changes a workspace or the cache, `dvc gc`
+  included, runs under the machine-wide pipeline lock (ADR-0008, decision 7). DVC's own
+  lock is not relied on, because three workspaces share one cache.
+
 ## References
 
 - `docs/research/2026-10-baseline.md`, sections 2 and 3.2.

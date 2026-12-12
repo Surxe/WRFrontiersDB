@@ -278,6 +278,24 @@ so the maintainer applies and checks these (G-0004-8):
 - once CI exists, the `zizmor`/`actionlint` check and the aggregate check added as
   required status checks in `protect-core`.
 
+**Approach agreed 2026-12-11** (still to be done):
+
+- **Two parts.** The tag ruleset, the read-only default token, the fork approval and the
+  two environments depend on nothing and can be applied at any time. The Cloudflare
+  tokens wait until the Workers exist, and the required checks until CI exists.
+- **Applied by a checked-in script** with a `--check` mode that reports differences and
+  changes nothing. The maintainer runs it, because it needs administrator rights.
+- **The tag ruleset's bypass is the "Repository admin" role.** GitHub's documentation
+  describes bypass for roles, teams and apps, not for a named user. The maintainer is
+  expected to be this repository's only administrator; the script checks that.
+- **The `production` environment's tags-only rule is tested against the ref the workflow
+  runs on**, not against an input. See ADR-0008, G-0008-8, for what that requires of the
+  deploy workflow.
+
+State on 2026-12-11, as far as the agent's account can see: `protect-core` is active on
+`main`; there is no tag ruleset and no environment. The Actions settings are not
+readable by that account.
+
 ## References
 
 - `docs/research/2026-10-baseline.md`, section 1.

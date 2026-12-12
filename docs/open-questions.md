@@ -20,16 +20,16 @@ A gap is in one of three states:
   note);
 - **resolved**: settled by the maintainer.
 
-Open: 49. Defaulted: 84. Resolved: 80.
+Open: 49. Defaulted: 83. Resolved: 82.
 
 ## Counts
 
 | Kind | Open | Defaulted |
 |---|---|---|
 | decision | 3 | 30 |
-| verification | 27 | 0 |
-| design | 6 | 54 |
-| action | 13 | 0 |
+| verification | 28 | 0 |
+| design | 6 | 53 |
+| action | 12 | 0 |
 
 ## By ADR
 
@@ -169,7 +169,7 @@ Open: 49. Defaulted: 84. Resolved: 80.
 |---|---|---|---|
 | [G-0022-1](adr/0022-secrets-and-agent-access.md) | action | phase 0 | The guard does not exist yet |
 | [G-0022-8](adr/0022-secrets-and-agent-access.md) | verification | phase 2 | What the log filter cannot catch |
-| [G-0022-9](adr/0022-secrets-and-agent-access.md) | action | phase 0 | Account security outside the machines |
+| [G-0022-10](adr/0022-secrets-and-agent-access.md) | verification | with G-0022-1 | A guard for the second agent harness |
 
 ### ADR-0023: Backups and recovery
 
@@ -214,7 +214,6 @@ note under each gap says what was adopted.
 | [G-0008-1](adr/0008-environments.md) | decision | 2026-12-08 | Is "dev" on the server a third environment |
 | [G-0008-4](adr/0008-environments.md) | decision | 2026-12-08 | The scheduled jobs in staging |
 | [G-0008-6](adr/0008-environments.md) | design | 2026-12-08 | Data release ids in staging |
-| [G-0008-8](adr/0008-environments.md) | design | 2026-12-11 | How the staging Site gets built and deployed |
 | [G-0008-9](adr/0008-environments.md) | design | 2026-12-11 | What can be done on the workstation |
 | [G-0008-10](adr/0008-environments.md) | design | 2026-12-08 | Protection against a staging run writing to production |
 | [G-0008-11](adr/0008-environments.md) | decision | 2026-12-08 | Can dev run the bot |
@@ -321,6 +320,7 @@ note under each gap says what was adopted.
 | [G-0008-2](adr/0008-environments.md) | 2026-12-10 | Staging storage: a prefix or separate buckets |
 | [G-0008-3](adr/0008-environments.md) | 2026-12-09 | What staging does with accumulated state |
 | [G-0008-7](adr/0008-environments.md) | 2026-12-10 | Credentials that staging shares with production |
+| [G-0008-8](adr/0008-environments.md) | 2026-12-11 | How the staging Site gets built and deployed |
 | [G-0008-12](adr/0008-environments.md) | 2026-12-09 | Testing more than one pull request at a time |
 | [G-0008-13](adr/0008-environments.md) | 2026-12-10 | A production run waits behind staging |
 | [G-0009-1](adr/0009-data-store.md) | 2026-10-20 | Which SQLite versions must be supported |
@@ -357,6 +357,7 @@ note under each gap says what was adopted.
 | [G-0022-5](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | The list of secrets |
 | [G-0022-6](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | Retiring the old secrets |
 | [G-0022-7](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | Rotation |
+| [G-0022-9](adr/0022-secrets-and-agent-access.md) | 2026-12-11 | Account security outside the machines |
 | [G-0023-2](adr/0023-backups-and-recovery.md) | 2026-12-11 | Secrets in an unencrypted dump |
 | [G-0023-3](adr/0023-backups-and-recovery.md) | 2026-12-11 | A backup that silently stops |
 | [G-0023-4](adr/0023-backups-and-recovery.md) | 2026-12-11 | The drill covers one failure, not the worst one |
