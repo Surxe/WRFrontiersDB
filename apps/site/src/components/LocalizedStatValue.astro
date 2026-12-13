@@ -1,0 +1,78 @@
+---
+import type { LocalizationKey } from '../types/localization';
+import { formatStatValue } from '../../public/js/stat_formatting.js';
+import { DEFAULT_STAT_DECIMAL_PLACES } from '../utils/stat_display';
+
+export interface Props {
+  tag?: string;
+  value?: number;
+  choices?: Record<number, number>;
+  initialChoice?: number;
+  pattern: string;
+  unitName?: LocalizationKey;
+  decimalPlaces?: number;
+  unitExponent?: number;
+}
+
+const {
+  tag = 'span',
+  value,
+  choices,
+  initialChoice = 0,
+  pattern,
+  unitName,
+  decimalPlaces,
+  unitExponent,
+} = Astro.props;
+const Tag = tag as any;
+
+const finalDecimalPlaces = decimalPlaces ?? DEFAULT_STAT_DECIMAL_PLACES;
+
+const finalChoices = choices ?? (value !== undefined ? { 0: value } : {});
+const hasChoices = Object.keys(finalChoices).length > 0;
+
+// Prepare the choice map for the client-side localization engine.
+// We use a dummy key "Val" to simulate a StatEmbed replacement.
+const choiceMap = hasChoices
+  ? {
+      Val: {
+        pattern,
+        unitName,
+        decimalPlaces: finalDecimalPlaces,
+        unitExponent,
+        choices: finalChoices,
+      },
+    }
+  : undefined;
+
+// Calculate the default English text for the static server HTML
+// An empty object {} for locData is fine because formatStatValue falls back to unitName.en
+const defaultText =
+  hasChoices && finalChoices[initialChoice] !== undefined
+    ? formatStatValue(
+        finalChoices[initialChoice],
+        pattern,
+        unitName,
+        unitExponent,
+        finalDecimalPlaces,
+        {}
+      )
+    : '-';
+---
+
+{
+  !hasChoices ? (
+    <Tag>-</Tag>
+  ) : (
+    <Tag
+      data-loc-key="none"
+      data-loc-namespace="none"
+      data-stat-value-choices={JSON.stringify(choiceMap)}
+      data-current-choice={initialChoice.toString()}
+      data-number-format="true"
+      data-loc-fallback="{Val}"
+    >
+      {defaultText}
+    </Tag>
+  )
+}

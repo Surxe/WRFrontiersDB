@@ -1,0 +1,52 @@
+---
+import type { PilotPersonality } from '../../types/pilot';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import LocalizedText from '../../components/LocalizedText.astro';
+import ObjectPageScripts from '../../components/ObjectPageScripts.astro';
+import ParseObjectPage from '../../components/ParseObjectPage.astro';
+import {
+  getParseObject,
+  generateSlugBasedStaticPaths,
+} from '../../utils/parse_object';
+import { getPilotPersonalityDetailBreadcrumbs } from '../../utils/breadcrumb';
+import { getObjectMetaDescriptions } from '../../utils/object_meta_descriptions';
+import PilotPersonalitiesNavBox from '../../components/nav/PilotPersonalitiesNavBox.astro';
+
+export async function getStaticPaths() {
+  return generateSlugBasedStaticPaths('PilotPersonality');
+}
+
+const { slug: _slug } = Astro.params;
+const { id } = Astro.props;
+
+const pilotPersonality = getParseObject<PilotPersonality>(
+  id,
+  'Objects/PilotPersonality.json'
+);
+
+// Generate localized meta descriptions
+const localizedDescriptions = getObjectMetaDescriptions('PilotPersonality', id);
+---
+
+<ParseObjectPage localizedDescriptions={localizedDescriptions} type="article">
+  <LocalizedText
+    id="pilot-personality-name-title"
+    tag="title"
+    localizationKey={pilotPersonality.name}
+    slot="head"
+  />
+  <Breadcrumb
+    breadcrumbs={getPilotPersonalityDetailBreadcrumbs(pilotPersonality)}
+  />
+  <LocalizedText
+    id="pilot-personality-name"
+    tag="h1"
+    localizationKey={pilotPersonality.name}
+  />
+
+  <p>Language: <span id="current-lang">en</span></p>
+
+  <PilotPersonalitiesNavBox currentPersonality={pilotPersonality} />
+
+  <ObjectPageScripts objectData={pilotPersonality} slug={_slug} />
+</ParseObjectPage>

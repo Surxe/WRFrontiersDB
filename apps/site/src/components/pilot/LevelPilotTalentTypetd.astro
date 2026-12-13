@@ -1,0 +1,38 @@
+---
+import ObjRef from '../obj_ref/ObjRef.astro';
+import type { PilotTalentType } from '../../types/pilot';
+import { refToId } from '../../utils/object_reference';
+
+interface Props {
+  levelIndex: number; // 0 for level 1, 1 for level 2, 2 for level 3, 3 for level 4, 4 for level 5
+  level: {
+    talents_refs: string[];
+    talent_type_ref: string;
+  };
+  talent_index: number;
+  maxTalents: number;
+  pilotTalentTypes?: Record<string, PilotTalentType>;
+}
+
+/*
+Create table data cells that look like this for the respective levels:
+Level 1-5:
+TalentType (rowspan=maxTalents)
+*/
+
+const { level, talent_index, maxTalents, pilotTalentTypes } = Astro.props;
+---
+
+{/* Talent column */}
+{/* For level 5, use rowspan and only render on first talent row */}
+{/* For levels 1 and 2-4, render for each talent index */}
+
+{
+  talent_index === 0 && (
+    <td rowspan={maxTalents}>
+      {level?.talent_type_ref && pilotTalentTypes && (
+        <ObjRef obj={pilotTalentTypes[refToId(level.talent_type_ref)]} />
+      )}
+    </td>
+  )
+}

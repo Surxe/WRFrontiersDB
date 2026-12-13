@@ -1,0 +1,86 @@
+---
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import ParseObjectPage from '../../components/ParseObjectPage.astro';
+import LocalizedText from '../../components/LocalizedText.astro';
+import BotItem from '../../components/bot/BotItem.astro';
+import ObjectPageScripts from '../../components/ObjectPageScripts.astro';
+import {
+  getParseObject,
+  getParseObjects,
+  generateSlugBasedStaticPaths,
+} from '../../utils/parse_object';
+import { getCharacterPresetDetailBreadcrumbs } from '../../utils/breadcrumb';
+import { getObjRefData } from '../../utils/obj_ref';
+import { getObjectMetaDescriptions } from '../../utils/object_meta_descriptions';
+import TextElements from '../../components/obj_ref/TextElements.astro';
+import type { CharacterPreset } from '../../types/character_preset';
+import { selectionFromPreset } from '../../scripts/robot/build/graph';
+import ModelViewerLink from '../../components/models/ModelViewerLink.astro';
+
+export async function getStaticPaths() {
+  return generateSlugBasedStaticPaths('CharacterPreset');
+}
+
+const { slug: _slug } = Astro.params;
+const { id } = Astro.props;
+
+const preset = getParseObject(
+  id,
+  'Objects/CharacterPreset.json'
+) as CharacterPreset;
+const pilots = getParseObjects('Objects/Pilot.json');
+const modules = getParseObjects('Objects/Module.json');
+
+const objRefData = preset ? getObjRefData(preset) : null;
+
+const localizedDescriptions = getObjectMetaDescriptions('CharacterPreset', id);
+---
+
+<ParseObjectPage
+  localizedDescriptions={localizedDescriptions}
+  headerImage="/images/T_UnLockPilots.png"
+  type="article"
+>
+  {
+    preset && (
+      <LocalizedText
+        id="character-preset-name-title"
+        tag="title"
+        localizationKey={preset.name}
+        slot="head"
+      />
+    )
+  }
+
+  <Breadcrumb breadcrumbs={getCharacterPresetDetailBreadcrumbs(preset)} />
+
+  {
+    preset ? (
+      <div class="character-preset-detail">
+        <h1>
+          <TextElements
+            textElements={
+              Array.isArray(objRefData!.text)
+                ? (objRefData!.text as any)
+                : [objRefData!.text as any]
+            }
+          />
+        </h1>
+
+        <ModelViewerLink
+          selection={selectionFromPreset(preset.modules)}
+          kind="loadout"
+        />
+
+        <BotItem preset={preset} modules={modules} pilots={pilots} />
+      </div>
+    ) : (
+      <div class="character-preset-not-found">
+        <h1>Character Preset Not Found</h1>
+        <p>The character preset with ID {id} was not found.</p>
+      </div>
+    )
+  }
+
+  <ObjectPageScripts objectData={preset} slug={_slug} />
+</ParseObjectPage>

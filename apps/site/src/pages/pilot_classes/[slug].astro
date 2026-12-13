@@ -1,0 +1,61 @@
+---
+import type { PilotClass } from '../../types/pilot';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import Icon from '../../components/Icon.astro';
+import LocalizedText from '../../components/LocalizedText.astro';
+import ObjectPageScripts from '../../components/ObjectPageScripts.astro';
+import ParseObjectPage from '../../components/ParseObjectPage.astro';
+import {
+  getParseObject,
+  generateSlugBasedStaticPaths,
+} from '../../utils/parse_object';
+import { getDefaultString } from '../../utils/localization';
+import { getObjectMetaDescriptions } from '../../utils/object_meta_descriptions';
+import PilotClassesNavBox from '../../components/nav/PilotClassesNavBox.astro';
+import { getPilotClassDetailBreadcrumbs } from '../../utils/breadcrumb';
+
+export async function getStaticPaths() {
+  return generateSlugBasedStaticPaths('PilotClass');
+}
+
+const { slug: _slug } = Astro.params;
+const { id } = Astro.props;
+
+const pilotClass = getParseObject<PilotClass>(id, 'Objects/PilotClass.json');
+
+// Extract English text as fallback
+const defaultName = getDefaultString(pilotClass.name) || pilotClass.id;
+
+// Generate localized meta descriptions
+const localizedDescriptions = getObjectMetaDescriptions('PilotClass', id);
+---
+
+<ParseObjectPage
+  localizedDescriptions={localizedDescriptions}
+  headerImage="/images/T_RobotClassesDefenderBig.png"
+  type="article"
+>
+  <LocalizedText
+    id="pilot-class-name-title"
+    tag="title"
+    localizationKey={pilotClass.name}
+    slot="head"
+  />
+  <Breadcrumb breadcrumbs={getPilotClassDetailBreadcrumbs(pilotClass)} />
+  <LocalizedText
+    id="pilot-class-name"
+    tag="h1"
+    localizationKey={pilotClass.name}
+  />
+
+  <Icon
+    iconPath={pilotClass.badge.image_path}
+    altText={`${defaultName} icon`}
+  />
+
+  <p>Language: <span id="current-lang">en</span></p>
+
+  <PilotClassesNavBox currentClass={pilotClass} />
+
+  <ObjectPageScripts objectData={pilotClass} slug={_slug} />
+</ParseObjectPage>

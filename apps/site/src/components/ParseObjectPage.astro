@@ -1,0 +1,40 @@
+---
+import Page from './Page.astro';
+import type { LocalizationKey } from '../types/localization';
+import type { LocalizedDescription } from '../utils/meta_description';
+
+export interface Props {
+  title?: string | LocalizationKey | LocalizationKey[];
+  description?: string;
+  localizedDescriptions?: LocalizedDescription[];
+  metaImage?: string;
+  url?: string;
+  type?: string;
+  headerImage?: string;
+}
+
+const {
+  title,
+  description,
+  localizedDescriptions,
+  metaImage,
+  url,
+  type,
+  headerImage,
+} = Astro.props;
+
+// Basic parse object page layout, e.g. pages/modules/[slug].astro. Not pages/modules.astro.
+---
+
+<Page
+  title={title}
+  description={description}
+  localizedDescriptions={localizedDescriptions}
+  metaImage={metaImage}
+  url={url}
+  type={type}
+  headerImage={headerImage}
+>
+  <slot name="head" slot="head" />
+  <slot />
+</Page>

@@ -1,0 +1,70 @@
+---
+import type { LocalizationKey } from '../types/localization';
+import type { StatValueChoices } from '../types/stat';
+import { getDefaultString } from '../utils/localization';
+
+export interface Props {
+  id?: string;
+  tag: string;
+  localizationKey: LocalizationKey;
+  statValueChoices: StatValueChoices;
+  /** Stat choice (level index) shown first. */
+  initialChoice?: number;
+}
+
+const {
+  id,
+  tag,
+  localizationKey,
+  statValueChoices,
+  initialChoice = 0,
+} = Astro.props;
+const Tag = tag as any;
+
+// Build the choice map using shortKey from data
+// Format: { shortKey: { pattern, unitName, unitExponent, decimalPlaces, choices: { 0: amount, ... } } }
+const choiceMap: Record<
+  string,
+  {
+    pattern: string;
+    unitName?: LocalizationKey;
+    unitExponent?: number;
+    decimalPlaces?: number;
+    choices: Record<number, number>;
+  }
+> = {};
+for (const [_, data] of Object.entries(statValueChoices)) {
+  choiceMap[data.shortKey] = {
+    pattern: data.pattern,
+    unitName: data.unitName,
+    unitExponent: data.unitExponent,
+    decimalPlaces: data.decimalPlaces,
+    choices: data.choices,
+  };
+}
+
+const namespace = localizationKey.TableNamespace;
+const key = localizationKey.Key;
+const hasLocalizableKey = !!(key && namespace);
+const defaultText = getDefaultString(localizationKey);
+---
+
+<!--
+Creates an html element with localization data attributes and stat replacement data
+-->{
+  hasLocalizableKey ? (
+    <Tag
+      id={id}
+      data-loc-key={key}
+      data-loc-namespace={namespace}
+      data-stat-value-choices={JSON.stringify(choiceMap)}
+      data-current-choice={String(initialChoice)}
+      data-number-format="true"
+      data-loc-fallback={defaultText}
+    >
+      {defaultText}
+    </Tag>
+  ) : (
+    <Tag id={id}>{defaultText}</Tag>
+  )
+}

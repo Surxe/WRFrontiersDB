@@ -1,0 +1,96 @@
+---
+import Breadcrumb from '../components/Breadcrumb.astro';
+import ParseObjectListPage from '../components/ParseObjectListPage.astro';
+import { getParseObjects } from '../utils/parse_object';
+import { prepareObjectList, groupBy, sortGroups } from '../utils/list';
+import { getStatValueChoices } from '../utils/stat';
+import type { PilotTalent, PilotTalentType } from '../types/pilot';
+import type { ModuleStat } from '../types/module';
+import StatEmbedLocalizedText from '../components/StatEmbedLocalizedText.astro';
+import ObjRef from '../components/obj_ref/ObjRef.astro';
+import PilotTalentsNavBox from '../components/nav/PilotTalentsNavBox.astro';
+import { getPilotTalentsBreadcrumbs } from '../utils/breadcrumb';
+import { refToId } from '../utils/object_reference';
+
+// Load all data
+const pilotTalents = getParseObjects<PilotTalent>('Objects/PilotTalent.json');
+const pilotTalentTypes = getParseObjects<PilotTalentType>(
+  'Objects/PilotTalentType.json'
+);
+// Pilot talents are now enriched by parser
+const enrichedTalents = pilotTalents;
+
+// Load ModuleStats for stat replacements
+const moduleStats = getParseObjects<ModuleStat>('Objects/ModuleStat.json');
+
+// Prepare and filter
+const entries = prepareObjectList(enrichedTalents, { prodReadyOnly: false });
+
+// Group by level
+const grouped = groupBy(entries, ([_, talent]) =>
+  (talent.level ?? -1).toString()
+);
+
+// Sort groups numerically
+const sortedGroups = sortGroups(grouped, (a, b) => Number(a) - Number(b));
+---
+
+<ParseObjectListPage
+  title="Pilot Talents"
+  description="Browse all pilot talents with their effects and pilot assignments from War Robots Frontiers"
+  headerImage="/images/T_GeneralTalent3.png"
+>
+  <Breadcrumb breadcrumbs={getPilotTalentsBreadcrumbs()} />
+  <h1>Pilot Talents</h1>
+
+  {
+    sortedGroups.map(([levelNum, pilotTalentEntries]) => (
+      <section>
+        <h2>Level {levelNum}</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Description</th>
+              <th>Talent Type</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pilotTalentEntries.map(([_id, talent]) => (
+              <tr>
+                <td>
+                  <ObjRef obj={talent} />
+                </td>
+                <td>
+                  <StatEmbedLocalizedText
+                    tag="span"
+                    localizationKey={talent.description}
+                    statValueChoices={getStatValueChoices(
+                      talent.stats || [],
+                      moduleStats
+                    )}
+                  />
+                </td>
+                <td>
+                  {talent.talent_type_ref && (
+                    <ObjRef
+                      obj={pilotTalentTypes[refToId(talent.talent_type_ref)]}
+                    />
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    ))
+  }
+
+  <div style="display: flex; gap: 20px; margin-top: 20px; flex-wrap: wrap;">
+    <PilotTalentsNavBox level={1} />
+    <PilotTalentsNavBox level={2} />
+    <PilotTalentsNavBox level={3} />
+    <PilotTalentsNavBox level={4} />
+    <PilotTalentsNavBox level={5} />
+  </div>
+</ParseObjectListPage>

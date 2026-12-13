@@ -1,0 +1,133 @@
+---
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import ParseObjectPage from '../../components/ParseObjectPage.astro';
+import LocalizedText from '../../components/LocalizedText.astro';
+import ModuleGroupsNavBox from '../../components/nav/ModuleGroupsNavBox.astro';
+import ObjectPageScripts from '../../components/ObjectPageScripts.astro';
+import {
+  getParseObjects,
+  generateSlugBasedStaticPaths,
+  getParseObject,
+} from '../../utils/parse_object';
+import { getObjectMetaDescriptions } from '../../utils/object_meta_descriptions';
+import { getModuleGroupDetailBreadcrumbs } from '../../utils/breadcrumb';
+import { prepareObjectList } from '../../utils/list';
+import type { Module } from '../../types/module';
+import type { ModuleGroup } from '../../types/module_group';
+import ObjRef from '../../components/obj_ref/ObjRef.astro';
+import { getObjRefData } from '../../utils/obj_ref';
+import TextElements from '../../components/obj_ref/TextElements.astro';
+import { refToId } from '../../utils/object_reference';
+import ShoulderProfileViewer from '../../components/shoulder_profiles/ShoulderProfileViewer.astro';
+import ShoulderLevelDiffViewer from '../../components/shoulder_profiles/ShoulderLevelDiffViewer.astro';
+
+export async function getStaticPaths() {
+  return generateSlugBasedStaticPaths('ModuleGroup');
+}
+
+const { slug: _slug } = Astro.params;
+const { id } = Astro.props;
+
+let group: ModuleGroup;
+try {
+  group = getParseObject<ModuleGroup>(id, 'Objects/ModuleGroup.json');
+} catch {
+  throw new Error(`Module group not found: ${id}`);
+}
+
+// Load modules
+const modules = getParseObjects<Module>('Objects/Module.json');
+
+// Filter modules for this specific group
+const allGroupModules = Object.entries(modules).filter(
+  ([_, module]) =>
+    module.module_group_ref && refToId(module.module_group_ref) === id
+);
+
+// Use prepareObjectList to filter production-ready modules
+const filteredModules = prepareObjectList(Object.fromEntries(allGroupModules), {
+  prodReadyOnly: true,
+}).sort(([_a, a], [_b, b]) => {
+  // Sort by module name
+  const nameA = a.name?.Key || a.id;
+  const nameB = b.name?.Key || b.id;
+  return nameA.localeCompare(nameB);
+});
+
+// Generate localized meta descriptions
+const localizedDescriptions = getObjectMetaDescriptions('ModuleGroup', id);
+
+const objRefData = getObjRefData(group);
+---
+
+<ParseObjectPage
+  title={[objRefData.text as any, { InvariantString: '- Module Group' }]}
+  localizedDescriptions={localizedDescriptions}
+  type="article"
+>
+  <Breadcrumb breadcrumbs={getModuleGroupDetailBreadcrumbs(id)} />
+
+  <h1 id="category-name">
+    <TextElements
+      textElements={Array.isArray(objRefData.text)
+        ? objRefData.text
+        : [objRefData.text]}
+    />
+  </h1>
+
+  {
+    group.description && (
+      <LocalizedText
+        id="category-desc"
+        tag="p"
+        localizationKey={group.description}
+      />
+    )
+  }
+  <p>Language: <span id="current-lang">en</span></p>
+
+  {
+    id === 'non-titan-shoulder' && (
+      <>
+        <section
+          class="shoulder-profiles-section"
+          style="margin-top: 2rem; margin-bottom: 2rem;"
+        >
+          <ShoulderProfileViewer />
+        </section>
+
+        <section
+          class="shoulder-level-diffs-section"
+          style="margin-top: 2rem; margin-bottom: 2rem;"
+        >
+          <ShoulderLevelDiffViewer />
+        </section>
+      </>
+    )
+  }
+
+  {
+    filteredModules.length > 0 && (
+      <section>
+        <h2>Modules in this group</h2>
+        <ul>
+          {filteredModules.map(([_id, module]) => (
+            <li>
+              <ObjRef obj={module} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <ModuleGroupsNavBox />
+
+  <ObjectPageScripts objectData={{}} slug={_slug} />
+
+  {
+    id === 'non-titan-shoulder' && (
+      <script is:inline src="/js/shoulder_profiles.js" />
+    )
+  }
+</ParseObjectPage>
