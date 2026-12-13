@@ -1,0 +1,22 @@
+# Snapshot output + watch state — local working data, not tracked.
+/data/
+
+# Scraped catalog — local working data, rebuilt by `scripts/archive.py`. Not
+# tracked, so git history does NOT record how WRF edits posts.
+/archive/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
