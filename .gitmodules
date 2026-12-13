@@ -1,0 +1,3 @@
+[submodule "apps/site/vendor/wrf-design"]
+	path = apps/site/vendor/wrf-design
+	url = https://github.com/Surxe/WRFrontiersDB-Design

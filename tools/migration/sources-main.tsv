@@ -1,0 +1,7 @@
+repository	branch	folder	commit
+WRFrontiers-Exporter	main	apps/exporter	f95ced562c5e6789507ff8887e8a7fd24aa0261d
+WRFrontiersDB-Parser	main	apps/parser	6b06deeaaf0ba7150a15c108e3fdd36dc4dc9a97
+WRFrontiersDB-Orchestrator	main	apps/orchestrator	3f5cf80c2002449b065cc6f7d2938b31179d34e6
+WRFrontiersDB-Site	main	apps/site	527a1302f6fd8d11c5fb7bf122041138b96740bd
+WRFrontiersDB-Discord-Bot	main	apps/bot	b4534b1c8897d8ca8ad4f06a393fce0c3b930bbb
+WRFrontiers-News-Scraper	master	apps/news-scraper	b3d9dc851739d83fd8464c205a5bcbffb78fa398
