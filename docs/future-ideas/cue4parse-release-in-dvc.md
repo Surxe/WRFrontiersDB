@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Recorded | 2026-10-19 |
-| State | Idea; not planned for the migration |
-| Related | ADR-0002 (what stays outside this repository), ADR-0005 (releases), ADR-0007 (exporter image), ADR-0016 (DVC stages and parameters) |
+| State | Partly adopted 2026-12-12: ADR-0027 moves the tool into `apps/cue4parse` after cutover (phase 6). How it is built and tracked is still open (G-0027-2); the notes below are input to that. |
+| Related | ADR-0002 (what stays outside this repository), ADR-0005 (releases), ADR-0007 (exporter image), ADR-0016 (DVC stages and parameters), ADR-0027 (the move) |
 
 ## Where things stand
 
@@ -43,8 +43,8 @@ re-runs the export without anyone cutting a release and bumping a tag:
 
 ## Why it is deferred
 
-- ADR-0002 keeps the C# exporter outside this repository and consumes it as a versioned
-  release; building it in the pipeline reopens that decision.
+- ADR-0002 kept the C# exporter outside this repository. ADR-0027 (2026-12-12) changes
+  that, but only after cutover.
 - It adds a .NET SDK build to the pipeline (or to the `exporter` image, ADR-0007), and
   a build toolchain is a heavier dependency than a downloaded zip.
 - Releases are rare. Bumping one pinned tag in `params.yaml` per release is cheap, and
@@ -62,7 +62,7 @@ re-runs the export without anyone cutting a release and bumping a tag:
 ## Questions to answer first
 
 - **Where the source lives:** submodule, vendored copy, or fetched by commit hash.
-  A submodule or vendored copy reopens ADR-0002, decision 5.
+  Settled by ADR-0027: the source moves into `apps/cue4parse`.
 - **Whether the build is deterministic:** if two builds of the same source produce
   different bytes, DVC sees a change every time. Hashing the source revision instead
   of the binary would avoid that.

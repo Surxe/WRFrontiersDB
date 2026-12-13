@@ -140,6 +140,10 @@ is a copy of the data to keep current. Consequences, accepted:
 - Release builds do not use this key; they get a one-hour link from the server
   (ADR-0019, G-0019-3).
 
+**Resolved 2026-12-12:** Extended by ADR-0028: a pull request can name a staging database,
+built from its own branch, for CI to use in place of production's. This removes the first
+consequence above for pull requests that change the data's shape.
+
 ### G-0004-3. When images are built
 
 - **Kind:** decision

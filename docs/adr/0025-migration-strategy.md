@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Proposed (the cutover procedure is not yet decided) |
-| Decided | 2026-10-08 (single cutover), 2026-10-10 (start now), 2026-10-11 (order of work, live data during the rework, reshaping after cutover), 2026-10-12 (ADRs and learning come first) |
+| Decided | 2026-10-08 (single cutover), 2026-10-10 (start now), 2026-10-11 (order of work, live data during the rework, reshaping after cutover), 2026-10-12 (ADRs and learning come first), 2026-12-12 (the pipeline moves with the code) |
 | Record state | Draft for maintainer review |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |
 | Related | every other ADR; the working plan is `docs/migration-plan.md` |
@@ -36,12 +36,18 @@ Constraints:
 1. **One cutover, not a staged migration.** The old system serves users until the new
    one is complete; then everything switches.
 2. **Up to about a day offline at cutover is acceptable.** Less is better.
-3. **During the rework, the old code is frozen but the old pipeline keeps running.**
-   (This revises an earlier decision that the old sites would simply go stale.)
-   - The old repositories take no code changes except critical fixes, which are also
-     made here.
-   - The old host pipeline (update probe, patch day, discount watch) keeps running
-     from the old repositories, so users keep getting patches and discount weeks.
+3. **The current pipeline moves into this repository on the day the code does, and keeps
+   running from here until cutover.** (Revised 2026-12-12. Before, it was to keep running
+   from the old, frozen repositories, so every patch fix and feature would have been made
+   twice.)
+   - Six repositories move: Exporter, Parser, Orchestrator, Site, bot and News-Scraper.
+     Data, the Discount Visualizer and Design stay where they are until cutover.
+   - It is still the old system: the same host units, Data repository and GitHub Pages.
+     "The old pipeline" below means this one, wherever its code is.
+   - The six old repositories are frozen on the switch day and archived once a real patch
+     and a real discount week have gone through. The procedure is
+     `docs/runbooks/repo-merge-switch.md`.
+   - Work on the target system must not break the running one: both are on `main`.
    - The import of existing state into a state snapshot (ADR-0012) is re-runnable: once early,
      for development, and again at cutover to pick up what the old pipeline added.
    - The old pipeline on the host and the new one in the guest must never run at the
@@ -92,8 +98,9 @@ Constraints:
 ## Consequences
 
 - Users see no change and no staleness until cutover day.
-- For the whole rework there are two code bases: the frozen old one in production and
-  the new one here. A critical fix has to be made twice.
+- Patch fixes and features are made once, here (revised 2026-12-12). In exchange, `main`
+  runs production during the whole rework, so the target system has to be built beside the
+  running code and not in place of it.
 - Nothing in the new system serves real users until everything does. Problems that
   only real traffic or a real patch day would reveal are found after cutover, not
   before. Staging (ADR-0008) is the mitigation, and its fidelity matters accordingly.
@@ -219,6 +226,10 @@ repository was merged at, and compare before cutover.
 `docs/migration-plan.md` at the history merge, and compared with each repository's
 default branch before cutover; any later commit is ported or explained.
 
+**Revised 2026-12-12:** The freeze now lasts only for the switch day (decision 3).
+`tools/migration/import_repos.sh` records the imported commits in
+`tools/migration/sources-*.tsv`, and re-running it merges anything later.
+
 ### G-0025-6. The shared lock between the old and new pipelines
 
 - **Kind:** design
@@ -298,6 +309,9 @@ Open:
 daily timer checks this with `git status` and `git rev-parse` and reports any
 difference, and the same check runs before cutover. A change made in a live clone is a
 critical fix and must also be made here.
+
+**Revised 2026-12-12:** After the switch there is one live clone to check, of this
+repository. The old clones are checked once, on the switch day.
 
 ## References
 

@@ -11,7 +11,7 @@
 ```
 local builders (parallel agents in worktrees, on the workstation)
    -> push a branch, open a pull request (Surxe-dev)
-   -> CI in the cloud: lint, unit tests, fixture builds, branch images
+   -> CI in the cloud: lint, unit tests, builds against a real database, branch images
    -> cloud review by a small model (Haiku): only branches it passes go on
    -> staging queue: the home server polls GitHub, deploys the branch to staging,
       posts the gate result back to the pull request
@@ -20,12 +20,13 @@ local builders (parallel agents in worktrees, on the workstation)
 
 Builders work locally because the game installation and its exports are local; most
 end-to-end work has to analyse them. Builders without game data (Site, API, bot, docs)
-could run in the cloud against fixtures (ADR-0004, G-0004-2).
+could run in the cloud against production's database, if given read access (ADR-0028,
+G-0028-2).
 
 ## Two lanes
 
-- **Cloud lane:** a pull request that changes only the Site, the API or the bot. Fixture
-  CI and a Site preview are enough.
+- **Cloud lane:** a pull request that changes only the Site, the API or the bot. CI
+  against production's database and a Site preview are enough.
 - **Home lane:** a pull request that changes the export, the parse or the database build.
   It needs the staging queue on the home server: the export needs the 15 GB of game files,
   Proton and the GPU, and the later stages need the export and the DVC cache. Hosted
@@ -63,7 +64,8 @@ comes first.
    write. Anyone with that token on the server could post a false "passed"; the
    maintainer's merge stays the real gate.
 3. **G-0008-9:** builders need game data or exports on the workstation.
-4. **G-0004-2:** fixtures are what make cloud builders and the cloud reviewer possible.
+4. **G-0028-2:** cloud builders need read access to a database. Fixtures were rejected
+   (G-0004-2).
 5. **G-0019-3:** a cloud-lane Site preview against production data would need read access
    from GitHub without the server, which favours a GitHub-held read-only token over
    server-made links.

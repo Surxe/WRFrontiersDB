@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Accepted (decision 5 changed in part by ADR-0027: WRFrontiersDB-CUE4Parse moves in after cutover) |
 | Decided | 2026-10-09 (new repository, history merge), 2026-10-10 (monorepo confirmed) |
 | Record state | Reviewed |
 | Decided by | The maintainer. Analysis and drafting by Claude (AI assistant). |

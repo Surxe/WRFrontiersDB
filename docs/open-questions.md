@@ -20,15 +20,15 @@ A gap is in one of three states:
   note);
 - **resolved**: settled by the maintainer.
 
-Open: 49. Defaulted: 83. Resolved: 82.
+Open: 49. Defaulted: 86. Resolved: 83.
 
 ## Counts
 
 | Kind | Open | Defaulted |
 |---|---|---|
-| decision | 3 | 30 |
+| decision | 3 | 31 |
 | verification | 28 | 0 |
-| design | 6 | 53 |
+| design | 6 | 55 |
 | action | 12 | 0 |
 
 ## By ADR
@@ -246,7 +246,6 @@ note under each gap says what was adopted.
 | [G-0015-7](adr/0015-data-releases-and-db-archive.md) | design | 2026-12-08 | Local copies and the stage cache |
 | [G-0016-3](adr/0016-pipeline-stage-caching.md) | design | 2026-12-11 | Cleaning a cache that several workspaces share |
 | [G-0016-6](adr/0016-pipeline-stage-caching.md) | decision | 2026-12-08 | Every dependency upgrade re-runs the export |
-| [G-0016-7](adr/0016-pipeline-stage-caching.md) | design | 2026-12-11 | Stage boundaries |
 | [G-0017-2](adr/0017-discount-data.md) | design | 2026-12-11 | The matcher, and Jev's place in it |
 | [G-0017-4](adr/0017-discount-data.md) | design | 2026-12-08 | Robot expansion and what a discount item is |
 | [G-0017-5](adr/0017-discount-data.md) | decision | 2026-12-08 | Prediction history as state |
@@ -277,6 +276,10 @@ note under each gap says what was adopted.
 | [G-0025-5](adr/0025-migration-strategy.md) | decision | 2026-12-08 | Keeping the freeze honest |
 | [G-0025-6](adr/0025-migration-strategy.md) | design | 2026-12-08 | The shared lock between the old and new pipelines |
 | [G-0025-10](adr/0025-migration-strategy.md) | decision | 2026-12-08 | The live services run unreviewed working copies |
+| [G-0027-1](adr/0027-mapper-and-cue4parse-apps.md) | design | 2026-12-12 | Whether the mapper has its own image |
+| [G-0027-2](adr/0027-mapper-and-cue4parse-apps.md) | design | 2026-12-12 | How `apps/cue4parse` is built and tracked |
+| [G-0028-1](adr/0028-ci-staging-database.md) | design | 2026-12-12 | How a pull request names its database, and what `main` uses after the merge |
+| [G-0028-2](adr/0028-ci-staging-database.md) | decision | 2026-12-12 | Cloud agents' access to a database |
 
 ## Resolved
 
@@ -299,7 +302,7 @@ note under each gap says what was adopted.
 | [G-0003-4](adr/0003-repository-layout.md) | 2026-10-31 | How TypeScript types are generated from the models |
 | [G-0003-5](adr/0003-repository-layout.md) | 2026-10-31 | Is DVC a workspace dependency or a separate tool |
 | [G-0003-7](adr/0003-repository-layout.md) | 2026-12-10 | Where the pipeline's working data lives relative to the checkout |
-| [G-0004-2](adr/0004-continuous-integration.md) | 2026-12-10 | The Site cannot be built in CI without data |
+| [G-0004-2](adr/0004-continuous-integration.md) | 2026-12-12 | The Site cannot be built in CI without data |
 | [G-0004-5](adr/0004-continuous-integration.md) | 2026-12-09 | Pipeline commits against a protected branch |
 | [G-0004-8](adr/0004-continuous-integration.md) | 2026-12-11 | Workflow security on a public repository |
 | [G-0005-3](adr/0005-versioning-and-releases.md) | 2026-12-10 | A code release that changes the data |
@@ -345,6 +348,7 @@ note under each gap says what was adopted.
 | [G-0015-6](adr/0015-data-releases-and-db-archive.md) | 2026-10-20 | Comparing two archived databases |
 | [G-0016-1](adr/0016-pipeline-stage-caching.md) | 2026-12-10 | Where DVC's project directory is, and what is checked out in it |
 | [G-0016-2](adr/0016-pipeline-stage-caching.md) | 2026-12-10 | Where DVC runs relative to the containers |
+| [G-0016-7](adr/0016-pipeline-stage-caching.md) | 2026-12-12 | Stage boundaries |
 | [G-0017-1](adr/0017-discount-data.md) | 2026-12-11 | What happens when an announced item cannot be mapped |
 | [G-0017-9](adr/0017-discount-data.md) | 2026-12-10 | The Discord scheduled event as a second announcement source |
 | [G-0018-3](adr/0018-api-rollout.md) | 2026-10-20 | Picking up a new database |

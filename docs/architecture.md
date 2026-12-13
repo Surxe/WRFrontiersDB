@@ -4,7 +4,7 @@ A map of the system this repository is being built into. It is a living document
 is edited as the system changes, and it may add detail to the ADRs but may not
 contradict them. Each section names the ADR that holds the reasoning.
 
-**State of this document (2026-10-12): everything here is the planned target. None of
+**State of this document (2026-12-12): everything here is the planned target. None of
 it is built.** The system that is running today is described in
 [`research/2026-10-baseline.md`](research/2026-10-baseline.md). Parts of the target
 that are not yet designed are marked "open" and point at the gap that tracks them; the
@@ -32,7 +32,7 @@ and a **weekly discount announcement**.
    home server, WRF guest      v                           v
   +------------------------------------------------------------------+
   |  pipeline (scheduled jobs)                                       |
-  |    download -> export -> parse -> convert images -> build DB     |
+  |    download -> mapper -> export -> parse -> images -> build DB   |
   |   reads and updates accumulated state (snapshots in storage)     |
   |                              |                                   |
   |                          swap gate                               |
@@ -50,7 +50,9 @@ and a **weekly discount announcement**.
 
 | Part | Where the code is | Runs | ADR |
 |---|---|---|---|
-| Exporter | `apps/exporter` | pipeline stage, on patch days | 0016 |
+| Exporter | `apps/exporter` | pipeline stages (download, export), on patch days | 0016 |
+| Mapper | `apps/mapper`; inside `apps/exporter` until phase 2 | pipeline stage, when the game changes | 0016, 0027 |
+| CUE4Parse export tool (C#) | `apps/cue4parse` from phase 6; until then a release of `WRFrontiersDB-CUE4Parse` | run by the export stage | 0027 |
 | Parser | `apps/parser` | pipeline stage | 0011, 0016 |
 | Image conversion | `apps/textures` | pipeline stage | 0020 |
 | Database build | `apps/db-build` | pipeline stage | 0009, 0010 |
@@ -67,14 +69,15 @@ and a **weekly discount announcement**.
 1. The update probe (every 20 minutes) sees a new Steam build and starts the pipeline.
 2. DVC works out which stages need to run: all of them, since the game changed
    ([ADR-0016](adr/0016-pipeline-stage-caching.md)).
-3. Download (patches the existing game folder in place), export (launches the game
-   once to dump a mapping, then extracts assets to JSON), parse, convert images, build
-   the database.
+3. Download (patches the existing game folder in place), mapper (launches the game once
+   to dump a mapping), export (extracts assets to JSON), parse, convert images, build the
+   database.
 4. The swap gate checks the candidate database
    ([ADR-0014](adr/0014-swap-gate.md)). If a blocking check fails, production is left
    as it was and the report says why.
-5. Accumulated state and the pipeline's lockfile are committed
-   ([ADR-0012](adr/0012-accumulated-state.md)).
+5. Accumulated state is uploaded as a new snapshot in private object storage
+   ([ADR-0012](adr/0012-accumulated-state.md)). The pipeline commits nothing to git; its
+   lockfile was uploaded next to the candidate database.
 6. Promotion: the database is swapped in, the Site is rebuilt and deployed, the API
    and bot pick up the new file.
 7. A run report is emailed ([ADR-0024](adr/0024-observability.md)).
@@ -85,7 +88,7 @@ The discount watch (several polls a day) finds a new announcement in the news fe
 maps the announced names to objects, and adds the week to accumulated state.
 Whether the week's Discord scheduled event is a second, earlier source is open
 ([G-0017-9](adr/0017-discount-data.md)). Only the database
-build re-runs. Then the same gate, commit, promotion and report
+build re-runs. Then the same gate, state snapshot, promotion and report
 ([ADR-0017](adr/0017-discount-data.md)).
 
 ### 3.3 A code release
@@ -115,9 +118,13 @@ a web page or an image.
 
 | | Code comes from | Data | Outputs go to | Started by |
 |---|---|---|---|---|
-| Local | working copy on the workstation | open (ADR-0008, G-0008-9) | nowhere public | hand |
+| Local | working copy on the workstation | production's current database, with a read-only key (ADR-0008, G-0008-9) | nowhere public | hand |
 | Staging | CI-built image of any commit | production's game files, read-only; its own database | staging storage, staging site (behind a login), test bot | the deploy script |
 | Production | CI-built image of a release tag | everything | production storage, the public site, the bot | the deploy script; scheduled jobs |
+
+CI builds the Site and tests the bot against production's current database, or against a
+staging database that the pull request names ([ADR-0028](adr/0028-ci-staging-database.md)).
+No data is checked into the repository.
 
 Staging and production share one guest, one stage cache and one lock, so their
 pipelines never run at the same time ([ADR-0008](adr/0008-environments.md)). Whether a
