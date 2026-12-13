@@ -126,6 +126,9 @@ Only `main` is imported. Unpushed and unmerged branches are not. On the workstat
 The server's clones were checked the same day: all clean, no stashes, and no commits that
 exist only there. What exists only there is ignored files (the table in step 5).
 
+**Done 2026-12-13** (#24, merge commit `d5a166b`). `backup/pre-import` marks `main` just
+before it. Merge commits stay allowed until the switch day's top-up (step 6.3).
+
 ## 3. Wiring pull request (any day; no effect until the switch)
 
 | Where | Change |
@@ -144,6 +147,12 @@ exist only there. What exists only there is ignored files (the table in step 5).
 Do **not** reformat, rename `src/` into packages or merge lockfiles here: that is phase 1b,
 and a top-up import (step 6.3) would conflict with it.
 
+**Done 2026-12-13** (#25). Beyond the table: `republish-prep` also prints an `ALSO:` line
+for each commit in another app that its pull deploys, since every app now runs from the
+one checkout; it refreshes the pipeline's venvs with `tools/setup.sh`, which takes an app
+list. Names used as identity in output (log lines the warning report matches, report
+titles, User-Agents) keep the old repository names.
+
 ## 4. Machine repositories (prepare the pull requests; merge on the day)
 
 | Repository | Change |
@@ -155,6 +164,11 @@ and a top-up import (step 6.3) would conflict with it.
 Secrets do not move. `GH_DATA_REPO_PAT` is for the Data repository, and the Site deploy
 uses `dev`'s `gh` login.
 
+**Prepared 2026-12-13** as draft pull requests: home-server #86, dev-env #36, my-system
+#151. **Merge none of them before step 6.6.** home-server's server blueprint also moves
+feature work to a `WRFrontiersDB-dev` worktree (replacing `WRFrontiersDB-Parser-dev`),
+because the main checkout now runs the pipeline, probe, discount watch and bot at once.
+
 ## 5. Rehearse on the server (a day or more before)
 
 Production keeps running from the old clones throughout.
@@ -162,8 +176,10 @@ Production keeps running from the old clones throughout.
 **Never start the pipeline without flags.** With no `--should-*` flag it turns every stage
 on and publishes.
 
-1. Clone this repository to `/srv/dev/repos/WRFrontiersDB`, or update it; run
-   `tools/setup.sh`.
+1. Update `/srv/dev/repos/WRFrontiersDB` (on 2026-12-13 it was a clean, docs-only clone on
+   `main`) and run `tools/setup.sh`. Add the feature-work worktree,
+   `git worktree add /srv/dev/repos/WRFrontiersDB-dev origin/main --detach`, and run its
+   own `tools/setup.sh`.
 2. Copy the untracked state (table below).
 3. **Parser parity.** With no patch work in progress (this resets `$WRF_ROOT/dev`):
    ```bash
@@ -195,7 +211,7 @@ Copy with `cp -a` from each old clone. Copy again on the day, because it changes
 | Orchestrator | `data/site_deploy_state.json` | the bot keeps old embed text until the next deploy |
 | News-Scraper | `data/`, `archive/` | a discount week may be processed again |
 | Parser | `build/gltfpack/`, `build/map_cook_cache/` | slower first run |
-| Parser (on the server: `WRFrontiersDB-Parser-dev`) | `decisions/` | patch triage decisions are lost |
+| Parser (on the server: `WRFrontiersDB-Parser-dev`), to `WRFrontiersDB-dev/apps/parser/` | `decisions/` | patch triage decisions are lost |
 | Discord bot, CUE4Parse (server) | `personal/` | design and benchmark notes are lost. Ignored through `.git/info/exclude`, so a new clone would not ignore them |
 | Exporter | `src/steam/DepotDownloader/`, `src/batch_export/WRFrontiersDB-CUE4Parse/`, `src/mapper/ue4ss/` | downloaded again |
 | each app | `.env`, if present | defaults apply: the Orchestrator's `TARGET_BRANCH` is `dev`, not `main` |
@@ -218,12 +234,14 @@ a few hours, mostly checking.
    certificate**; how long was not measured.
    Check: `https://wrf-db.info/deploy.json` has `"app": "WRFrontiersDB"`.
 6. **Switch the services.** Merge and install the `home-server`, `dev-env` and `my-system`
-   pull requests. Check with `systemctl cat` that no unit names an old clone, and that the
-   bot restarted and answers `[[Alpha]]` and `/about`.
+   pull requests (my-system: `users/install.sh` as ethan). The home-server installers
+   `enable --now` the probe and discount timers and restart the bot, so the timers are
+   armed again from here. Check with `systemctl cat` that no unit names an old clone, and
+   that the bot restarted and answers `[[Alpha]]` and `/about`.
 7. **Publish once for real.** `bin/republish-prep --force`, then
    `sudo systemctl start --no-block wrf-orchestrator@<live version>.service`. It must end
    COMPLETE, and Data's new commit must carry a `Parser-Commit:` that exists here.
-8. **Start the timers** and watch one run of each.
+8. **Watch the timers** (step 6 re-armed them): one run of each.
 
 ## 7. Done when
 

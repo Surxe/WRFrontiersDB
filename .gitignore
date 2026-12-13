@@ -1,1 +1,5 @@
 __pycache__/
+
+# Personal notes (design, benchmarks); the old repositories ignored them through
+# .git/info/exclude, which a new clone does not have.
+personal/
