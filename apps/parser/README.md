@@ -6,7 +6,7 @@ War Robots Frontiers Database Parser
 Create and activate a virtual environment for this repo, then install its dependencies:
 
 ```bash
-# From the repo root (WRFrontiersDB-Parser/)
+# From the app folder (apps/parser/); tools/setup.sh at the repository root does this
 python -m venv .venv
 
 # Activate it
@@ -35,7 +35,7 @@ still completes and publishes, logging each gap as a warning. Tooling for the fi
 * `tools/patch_day.sh` - scratch parse + a git "review repo" of the parsed output, so each parser change shows up as a diff in VS Code.
 * `tools/asset-viewer/serve.py` - click through the exported JSON (reads `EXPORT_DIR` from `.env`).
 * `.claude/skills/patch-warnings` - the Claude Code skill that runs the process with two human approval gates.
-* The end-to-end runbook is `PATCH_DAY.md` in WRFrontiersDB-Orchestrator.
+* The end-to-end runbook is `apps/orchestrator/PATCH_DAY.md`.
 
 ## Maps
 

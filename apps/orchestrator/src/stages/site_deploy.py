@@ -1,13 +1,13 @@
-"""Site-deploy stage: dispatch WRFrontiersDB-Site's CI workflow, then follow it.
+"""Site-deploy stage: dispatch the Site's workflow (site.yaml in this repository), then follow it.
 
-The orchestrator publishes data to WRFrontiersDB-Data but does not push the Site
-repo, so nothing auto-triggers the Site's Pages deploy. This stage fires it
+The orchestrator publishes data to WRFrontiersDB-Data but changes nothing under
+apps/site, so nothing auto-triggers the Site's Pages deploy. This stage fires it
 explicitly, mirroring the news-scraper's `gh workflow run` dispatch pattern.
 
 It runs AFTER PARSE and INDEX (data and slug map pushed to `main`), so the Pages
 build, which checks out Surxe/WRFrontiersDB-Data@main, bakes in the fresh data.
 We always target `--ref main` explicitly: the deploy is a main-branch concern,
-independent of the Site repo's default branch.
+independent of the branch this checkout is on.
 
 Then it waits for that CI run to finish (its own `site-ci` step log). Consumers
 link to pages from the data repo's slug map as soon as it is pushed, so a deploy
@@ -21,7 +21,7 @@ changes, so it refreshes once per deploy and can tell a stale CDN copy from the
 new build.
 
 Auth: uses the ambient `gh` (authed as dev on the home server), which must have
-Actions-dispatch rights on the Site repo. `gh workflow run` exits 0 once the run
+Actions-dispatch rights on this repository. `gh workflow run` exits 0 once the run
 is queued; a non-zero exit fails the pipeline so a missed dispatch is loud.
 """
 
@@ -36,10 +36,10 @@ from repos import Repos
 
 FRONTEND = deploy_record.SITE
 SITE_REPO = FRONTEND.repo
-# ci.yaml (check -> test -> build -> deploy) replaced pages.yaml in Site #122.
-# Its deploy job runs for any non-PR event on main, so a workflow_dispatch on
-# --ref main builds against the fresh data and publishes GitHub Pages.
-SITE_WORKFLOW = "ci.yaml"
+# site.yaml (check -> test -> build -> deploy), the Site's ci.yaml from before the
+# repositories merged. Its deploy job runs for any non-PR event on main, so a
+# workflow_dispatch on --ref main builds against the fresh data and publishes Pages.
+SITE_WORKFLOW = "site.yaml"
 SITE_DEPLOY_REF = "main"
 # A dispatched run takes about 2 minutes.
 CI_TIMEOUT_SECONDS = 1200

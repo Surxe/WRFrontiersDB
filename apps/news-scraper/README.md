@@ -16,7 +16,7 @@ directly instead of scraping HTML:
 
 Run on a schedule on the home server: the `hs-wrf-discount-watch` timer
 (home-server repo) runs
-[WRFrontiersDB-Orchestrator](https://github.com/Surxe/WRFrontiersDB-Orchestrator)'s
+the Orchestrator's (`apps/orchestrator`)
 discount run (`src/discount.py`), which runs both steps below as logged stages,
 waits for the dispatched visualizer run to finish, and emails a report when a new
 week was found or anything failed. The scripts stay standalone and stdlib-only;

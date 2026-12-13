@@ -229,7 +229,9 @@ def ensure_parser_tree_clean():
         RuntimeError: If the tree is dirty and ALLOW_DIRTY_PUSH is not set.
     """
     parser_repo_dir = Path(__file__).resolve().parents[2]
-    result = run_git_command(['git', 'status', '--porcelain'], cwd=parser_repo_dir)
+    # `-- .`: only apps/parser. The Parser shares its checkout with the other apps,
+    # and their uncommitted changes don't touch what it publishes.
+    result = run_git_command(['git', 'status', '--porcelain', '--', '.'], cwd=parser_repo_dir)
     changes = result.stdout.rstrip()
     if not changes:
         return

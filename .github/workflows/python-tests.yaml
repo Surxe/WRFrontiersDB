@@ -1,0 +1,54 @@
+# Tests for the Python apps, each in its own folder with its own dependencies,
+# as the apps' own repositories ran them before the merge.
+name: Python tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['apps/exporter/**', 'apps/parser/**', 'apps/orchestrator/**', 'apps/bot/**',
+            'apps/news-scraper/**', '.github/workflows/python-tests.yaml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: exporter
+            install: pip install -r requirements.txt
+            test: python -m unittest discover -s tests -p "test_*.py" -v
+          - app: parser
+            install: pip install -r requirements.txt
+            test: python -m unittest discover -s tests -p "test_*.py" -v
+          - app: orchestrator
+            install: pip install -r requirements.txt
+            test: python -m unittest discover -s tests -p "test_*.py" -v
+          - app: bot
+            install: pip install -e '.[dev]'
+            test: python -m pytest -q
+          - app: news-scraper
+            install: 'true'   # standard library only
+            test: python -m unittest discover -s tests -p "test_*.py" -v
+    name: ${{ matrix.app }}
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          ${{ matrix.install }}
+
+      - name: Run tests
+        run: ${{ matrix.test }}

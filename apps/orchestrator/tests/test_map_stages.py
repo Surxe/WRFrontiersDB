@@ -90,7 +90,7 @@ class RetentionTests(unittest.TestCase):
 
 class PreflightMapsTests(unittest.TestCase):
     def _validate(self, tmp: str, **over):
-        repos = Repos(wrf_root=Path(tmp), repos_dir=Path(tmp))
+        repos = Repos(wrf_root=Path(tmp), repos_dir=Path(tmp), apps_dir=Path(tmp))
         repos.exports_dir_for_version(VERSION).mkdir(parents=True, exist_ok=True)
         (repos.parser_dir / ".venv" / "bin").mkdir(parents=True)
         (repos.parser_dir / ".venv" / "bin" / "python").touch()

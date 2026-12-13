@@ -118,7 +118,7 @@ class SiteDeployUnitTests(unittest.TestCase):
     def test_success_records_the_deployed_run(self):
         rc, _follow = self._deploy(Recorder())
         self.assertEqual(rc, 0)
-        self.download.assert_called_once_with("Surxe/WRFrontiersDB-Site", "1")
+        self.download.assert_called_once_with("Surxe/WRFrontiersDB", "1")
         state = json.loads(self.state_file.read_text(encoding="utf-8"))
         self.assertEqual(state["run_id"], "1")
         self.assertEqual(state["data_commit"], "abc1234def")
@@ -153,10 +153,10 @@ class SiteDeployUnitTests(unittest.TestCase):
         self.assertEqual(rec.stages, ["site-deploy"])
         self.assertEqual(
             rec.calls[0][1],
-            ["gh", "workflow", "run", "ci.yaml", "-R",
-             "Surxe/WRFrontiersDB-Site", "--ref", "main"],
+            ["gh", "workflow", "run", "site.yaml", "-R",
+             "Surxe/WRFrontiersDB", "--ref", "main"],
         )
-        self.assertEqual(follow.calls, [("Surxe/WRFrontiersDB-Site", "ci.yaml")])
+        self.assertEqual(follow.calls, [("Surxe/WRFrontiersDB", "site.yaml")])
 
     def test_failed_ci_run_fails_the_stage(self):
         rc, _follow = self._deploy(Recorder(), conclusion="failure")
@@ -169,7 +169,7 @@ class SiteDeployUnitTests(unittest.TestCase):
 
     def test_targets_main_ref(self):
         self.assertEqual(site_deploy_stage.SITE_DEPLOY_REF, "main")
-        self.assertEqual(site_deploy_stage.SITE_REPO, "Surxe/WRFrontiersDB-Site")
+        self.assertEqual(site_deploy_stage.SITE_REPO, "Surxe/WRFrontiersDB")
 
 
 class RunWiringTests(unittest.TestCase):

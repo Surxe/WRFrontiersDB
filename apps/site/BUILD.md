@@ -10,7 +10,7 @@ This directory contains build scripts for different deployment environments.
 npm run build:custom-domain
 ```
 
-### GitHub Pages Deployment (surxe.github.io/WRFrontiersDB-Site/)
+### GitHub Pages Deployment (surxe.github.io/WRFrontiersDB/)
 
 ```bash
 npm run build:github-pages

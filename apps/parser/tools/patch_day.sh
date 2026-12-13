@@ -4,7 +4,7 @@
 # parsed output as a git diff (VS Code Source Control).
 #
 # It never pushes data. The full human process
-# is in WRFrontiersDB-Orchestrator/PATCH_DAY.md; the agent process is the
+# is in apps/orchestrator/PATCH_DAY.md; the agent process is the
 # patch-warnings skill (.claude/skills/patch-warnings/SKILL.md).
 #
 #   tools/patch_day.sh resolve [version]  print "<version> <run-dir>": the newest
@@ -216,9 +216,11 @@ cmd_checkpoint() {
   [[ $# -ge 1 ]] || die "usage: checkpoint <message>"
   [[ -d "$REVIEW_DIR/.git" ]] || die "no review repo - run init first"
   require_venv
-  local msg="$*" v branch code_files data_changed=0 log stale="" f ids code_sha="" review_sha
+  local msg="$*" v branch root code_files data_changed=0 log stale="" f ids code_sha="" review_sha
   v="$(version)"
   branch="$(git -C "$REPO_DIR" rev-parse --abbrev-ref HEAD)"
+  # git prints these paths from the repository root (apps/parser/src/...), not from REPO_DIR.
+  root="$(git -C "$REPO_DIR" rev-parse --show-toplevel)"
   code_files="$(git -C "$REPO_DIR" status --porcelain --untracked-files=all -- src tests | cut -c4-)"
   git -C "$REVIEW_DIR" add -A
   git -C "$REVIEW_DIR" diff --cached --quiet || data_changed=1
@@ -234,7 +236,7 @@ cmd_checkpoint() {
     log="$(readlink -f "$LOG_DIR/latest.log" 2>/dev/null || true)"
     [[ -n "$log" ]] || die "no scratch parse yet - run: tools/patch_day.sh parse"
     while IFS= read -r f; do
-      [[ -e "$REPO_DIR/$f" && "$REPO_DIR/$f" -nt "$log" ]] && stale+=" $f"
+      [[ -e "$root/$f" && "$root/$f" -nt "$log" ]] && stale+=" $f"
     done <<< "$code_files"
     [[ -z "$stale" ]] || die "changed since the last scratch parse:$stale - run: tools/patch_day.sh parse"
   fi

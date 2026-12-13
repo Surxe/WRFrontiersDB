@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# setup.sh: take a fresh clone (or worktree) of this repository to working.
+#
+#   tools/setup.sh [app ...]
+#
+# Apps: exporter parser orchestrator bot site (default: all). Every step is
+# idempotent, so it is also how to refresh a checkout after a pull. Run it as the
+# user who owns the checkout; it never needs root.
+#
+#   - Python apps: each gets its own new .venv in apps/<app>, with the app's
+#     requirements (the bot: an editable install of apps/bot, with its dev extras).
+#     A venv is never shared with, or copied from, another checkout: an old clone's
+#     venv holds an editable install of the old clone's code.
+#   - The News-Scraper is standard library only and runs under the Orchestrator's
+#     Python, so it has no venv of its own.
+#   - site: the Design submodule, npm ci (when the lockfile changed), the two Data
+#     symlinks and the slug map.
+#
+# REPOS_DIR (env, default /srv/dev/repos) locates the WRFrontiersDB-Data clone,
+# which stays its own repository. Used by both machines, /merged and cloud sessions.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPOS_DIR="${REPOS_DIR:-/srv/dev/repos}"
+DATA_DIR="$REPOS_DIR/WRFrontiersDB-Data"
+ALL="exporter parser orchestrator bot site"
+
+stop() { echo "STOP: $*" >&2; exit 1; }
+apps="${*:-$ALL}"
+for app in $apps; do
+  case " $ALL " in *" $app "*) ;; *) stop "unknown app '$app' (apps: $ALL)" ;; esac
+done
+
+python_app() {
+  local app="$1" dir="$ROOT/apps/$1"
+  [ -x "$dir/.venv/bin/python" ] || python3 -m venv "$dir/.venv"
+  "$dir/.venv/bin/pip" install -q --upgrade pip
+  if [ "$app" = bot ]; then
+    "$dir/.venv/bin/pip" install -q -e "$dir[dev]"
+  else
+    "$dir/.venv/bin/pip" install -q -r "$dir/requirements.txt"
+  fi
+  echo "RESULT: $app venv ready ($("$dir/.venv/bin/python" --version))"
+}
+
+site() {
+  local dir="$ROOT/apps/site"
+  git -C "$ROOT" submodule update --init --recursive
+  if ! command -v npm >/dev/null && [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]; then
+    # shellcheck disable=SC1091
+    . "${NVM_DIR:-$HOME/.nvm}/nvm.sh" >/dev/null
+  fi
+  command -v npm >/dev/null || stop "npm not found (install Node, or nvm in ~/.nvm)"
+  if [ ! -d "$dir/node_modules" ] || [ "$dir/package-lock.json" -nt "$dir/node_modules" ]; then
+    (cd "$dir" && npm ci --no-audit --no-fund)
+    touch "$dir/node_modules"
+  fi
+  echo "RESULT: site node_modules ready (node $(node --version))"
+
+  [ -d "$DATA_DIR/.git" ] || stop "no Data clone at $DATA_DIR: clone Surxe/WRFrontiersDB-Data there, or set REPOS_DIR"
+  ln -sfnT "$DATA_DIR" "$dir/WRFrontiersDB-Data"
+  ln -sfnT "$DATA_DIR" "$dir/public/WRFrontiersDB-Data"
+  (cd "$dir" && npm run -s sync:slugs)
+  echo "RESULT: site linked to $DATA_DIR"
+}
+
+for app in $apps; do
+  if [ "$app" = site ]; then site; else python_app "$app"; fi
+done
+echo "RESULT: done ($apps)"

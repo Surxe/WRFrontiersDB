@@ -1,4 +1,4 @@
-"""Resolve sibling repos and derive every stage path from a single WRF_ROOT.
+"""Resolve the apps and Data, and derive every stage path from a single WRF_ROOT.
 
 This is the single source of truth that keeps the Exporter's output and the
 Parser's input from drifting apart: both sides come from the same derivation
@@ -9,34 +9,40 @@ from __future__ import annotations
 
 from pathlib import Path
 
+# apps/ of the checkout this file is in (apps/orchestrator/src/repos.py), so a
+# worktree runs its own Exporter, Parser, Site and News-Scraper.
+APPS_DIR = Path(__file__).resolve().parents[2]
+
 
 class Repos:
-    """Locations derived from WRF_ROOT and REPOS_DIR."""
+    """Locations derived from WRF_ROOT, REPOS_DIR (Data only) and this checkout's apps/."""
 
-    def __init__(self, wrf_root: Path, repos_dir: Path) -> None:
+    def __init__(self, wrf_root: Path, repos_dir: Path, apps_dir: Path = APPS_DIR) -> None:
         self.wrf_root = Path(wrf_root)
         self.repos_dir = Path(repos_dir)
+        self.apps_dir = Path(apps_dir)
 
-    # --- sibling repositories --------------------------------------------
+    # --- apps in this repository -----------------------------------------
     @property
     def exporter_dir(self) -> Path:
-        return self.repos_dir / "WRFrontiers-Exporter"
+        return self.apps_dir / "exporter"
 
     @property
     def parser_dir(self) -> Path:
-        return self.repos_dir / "WRFrontiersDB-Parser"
+        return self.apps_dir / "parser"
 
     @property
     def site_dir(self) -> Path:
-        return self.repos_dir / "WRFrontiersDB-Site"
-
-    @property
-    def data_dir(self) -> Path:
-        return self.repos_dir / "WRFrontiersDB-Data"
+        return self.apps_dir / "site"
 
     @property
     def news_scraper_dir(self) -> Path:
-        return self.repos_dir / "WRFrontiers-News-Scraper"
+        return self.apps_dir / "news-scraper"
+
+    # --- the Data repository, still its own clone ------------------------
+    @property
+    def data_dir(self) -> Path:
+        return self.repos_dir / "WRFrontiersDB-Data"
 
     def venv_python(self, repo_dir: Path) -> Path:
         """The repo's own virtualenv interpreter."""

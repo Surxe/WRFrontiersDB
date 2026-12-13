@@ -4,10 +4,10 @@ What happens when War Robots Frontiers patches, what the pipeline does on its
 own, and the human-in-the-loop process for the part that needs you: teaching
 the parser the patch's new data. Everything runs on the machine that hosts the
 pipeline. Paths use the pipeline's two knobs, `$WRF_ROOT` and `$REPOS_DIR` (see
-[README](README.md#options)). The pipeline runs the Parser checked out at
-`$REPOS_DIR/WRFrontiersDB-Parser`; the **Parser dev checkout** below is wherever
-the machine's own instructions say to develop the Parser (possibly that same
-directory).
+[README](README.md#options)). The pipeline runs the WRFrontiersDB checkout it is installed from (on the
+server `$REPOS_DIR/WRFrontiersDB`), every app at once; the **dev checkout** below
+is the worktree of this repository the machine's own instructions say to develop
+in (possibly that same checkout), and Parser commands run in its `apps/parser`.
 
 ```
 probe (every 20 min) -> wrf-orchestrator@<version> -> EXPORT -> PARSE+PUSH -> INDEX -> SITE -> SITE-DEPLOY
@@ -94,7 +94,7 @@ The `patch-warnings` skill (Parser repo, `.claude/skills/patch-warnings/`) will:
 4. Read the export slice behind each group and write a proposal for each one
    into the decisions file (below).
 
-**Decisions file.** The report keeps `decisions/<version>.json` in the dev
+**Decisions file.** The report keeps `apps/parser/decisions/<version>.json` in the dev
 checkout in sync with the log. The file is **gitignored and local only**, so
 back it up yourself if you want it kept. Every group has a stable id
 (`u-`/`w-`/`e-` + 8 hex, shown in the report) and one entry with `status`,
@@ -169,7 +169,7 @@ pipeline's Parser checkout and syncs its venv, and re-runs
 or re-exported, because without `--force-*` those steps skip output that
 already exists. The run re-parses, re-pushes `current/`, re-runs INDEX
 (idempotent) and rebuilds/deploys the site. It then groups the new run's parse
-log against the dev checkout's `decisions/<version>.json`. That run is the
+log against the dev checkout's `apps/parser/decisions/<version>.json`. That run is the
 newest completed parse, so groups it no longer produces are confirmed `done`, and
 the report shows what's left (normally just the deferred ones). You also get
 the usual email. To confirm the new data is live, run `bin/wrf-deployed`: it
@@ -179,19 +179,19 @@ compares the Data commit each frontend serves (its `/deploy.json`) with Data
 By hand:
 
 ```bash
-P=$REPOS_DIR/WRFrontiersDB-Parser
-git -C $P pull --ff-only    # P must already be on a clean main
-$P/.venv/bin/pip install -q -r $P/requirements.txt
+R=$REPOS_DIR/WRFrontiersDB
+git -C $R pull --ff-only    # R must already be on a clean main
+$R/tools/setup.sh parser    # the Parser's venv, for a new requirement
 sudo systemctl start --no-block wrf-orchestrator@2026-09-29.service
 sudo journalctl -u wrf-orchestrator@2026-09-29 -f
 ```
 
 ## Doing it without Claude
 
-Everything the skill does is plain tooling in the Parser dev checkout:
+Everything the skill does is plain tooling in the dev checkout's `apps/parser`:
 
 ```bash
-cd <Parser dev checkout>
+cd <dev checkout>/apps/parser
 git fetch origin && git switch -c patch/2026-09-29 origin/main
 tools/patch_day.sh init 2026-09-29
 .venv/bin/python tools/warning_report.py              # group the latest pipeline run's parse log -> reports/latest.md
@@ -204,9 +204,9 @@ tools/patch_day.sh viewer                             # asset viewer on :8765
 
 ## Rules of thumb
 
-- **The parser is the only repo patch day changes.**
-- The pipeline runs whatever is checked out at `$REPOS_DIR/WRFrontiersDB-Parser`;
-  it must be on a clean, current `main` when a run starts.
+- **`apps/parser` is the only app patch day changes.**
+- The pipeline runs whatever is checked out at `$REPOS_DIR/WRFrontiersDB`, every
+  app at once; it must be on a clean, current `main` when a run starts.
 - Scratch parses never push. Publishing is the pipeline's job.
 - `tools/patch_day.sh init` resets the review repo. Re-run it only for a new version.
 - `decisions/` never goes to the remote (gitignored). It's the only record of

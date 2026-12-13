@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
 # republish-prep — the deterministic half of the republish skill: gate, check
-# there is something new to publish, then bring the pipeline's Parser checkout
-# up to date before a republish run.
+# there is something new to publish, then bring the pipeline's checkout up to
+# date before a republish run.
 #
 #   bin/republish-prep [--force] [--dev-checkout <dir>] [<version>]
 #
-# <version> defaults to the version Data currently publishes. The dev checkout
-# defaults to the pipeline's own Parser checkout. REPOS_DIR (env) defaults to
-# /srv/dev/repos, as in options_schema.py. --force skips the nothing-new check.
+# The pipeline's checkout is the WRFrontiersDB checkout this script is in; every
+# app runs from it. <version> defaults to the version Data currently publishes.
+# --dev-checkout is a separate worktree of this repository that the change was
+# developed in; it defaults to the pipeline's checkout. REPOS_DIR (env) locates
+# the Data clone and defaults to /srv/dev/repos, as in options_schema.py.
+# --force skips the nothing-new check.
 #
-# Output: VERSION: the version to run; NEW: each Parser commit not yet published;
-# RESULT: progress; BEHIND: each other pipeline repo that is off main, dirty or
-# behind (pulling those is the user's call); STOP: a failed gate (exit 1).
+# Output: VERSION: the version to run; NEW: each commit touching apps/parser
+# that is not yet published; ALSO: each commit the pull brings in that touches
+# only other apps (they deploy with the run too); RESULT: progress; BEHIND: the
+# checkout, if it is behind origin/main after the pull; STOP: a failed gate (exit 1).
 set -uo pipefail
 
 stop() { echo "STOP: $*"; exit 1; }
@@ -27,73 +31,71 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+R="$(cd "$(dirname "$0")/../../.." && pwd)"      # this checkout's root
 REPOS_DIR="${REPOS_DIR:-/srv/dev/repos}"
-P="$REPOS_DIR/WRFrontiersDB-Parser"
 DATA="$REPOS_DIR/WRFrontiersDB-Data"
-D="${D:-$P}"
+D="$(cd "${D:-$R}" 2>/dev/null && git rev-parse --show-toplevel)" || stop "--dev-checkout is not a git checkout"
 
 active=$(systemctl list-units 'wrf-orchestrator@*' 'wrf-republish-*' --state=activating,active --no-legend)
 [ -z "$active" ] || stop "a pipeline run is active: $active"
 
-for c in "$P" "$D"; do
+for c in "$R" "$D"; do
   [ -z "$(git -C "$c" status --porcelain)" ] || stop "$c has uncommitted changes"
 done
 
 git -C "$DATA" fetch -q origin || stop "fetch failed in $DATA"
-git -C "$D" fetch -q --prune origin || stop "fetch failed in $D"
-git -C "$P" fetch -q origin || stop "fetch failed in $P"
+git -C "$R" fetch -q --prune origin || stop "fetch failed in $R"
 
 if [ -z "$V" ]; then
   V=$(git -C "$DATA" show origin/main:current/version.txt 2>/dev/null) || stop "no current/version.txt in Data; pass a version"
 fi
 echo "VERSION: $V"
 
-p_branch=$(git -C "$P" rev-parse --abbrev-ref HEAD)
-case "$p_branch" in
+branch=$(git -C "$R" rev-parse --abbrev-ref HEAD)
+case "$branch" in
   main) ;;
-  "patch/$V") [ "$D" = "$P" ] || stop "$P is on $p_branch, expected main" ;;
-  *) stop "$P is on $p_branch, expected main" ;;
+  "patch/$V") [ "$D" = "$R" ] || stop "$R is on $branch, expected main" ;;
+  *) stop "$R is on $branch, expected main" ;;
 esac
 
-# The Parser commit Data last published: the Parser-Commit trailer, or for older
+# The commit Data last published from: the Parser-Commit trailer, or for older
 # Data commits the "Parser commit: '<subject> - <date>'" line matched against the log.
 data_msg=$(git -C "$DATA" log origin/main -1 --format=%B --grep="^Update current to version")
 published=$(printf '%s\n' "$data_msg" | sed -n 's/^Parser-Commit: //p')
 if [ -z "$published" ]; then
   subject_line=$(printf '%s\n' "$data_msg" | sed -n "s/^Parser commit: '\(.*\)'$/\1/p")
-  published=$(git -C "$P" log origin/main --format='%H %s - %ad' --date=short \
+  published=$(git -C "$R" log origin/main --format='%H %s - %ad' --date=short -- apps/parser \
     | awk -v want="$subject_line" 'substr($0, index($0, " ") + 1) == want { print $1; exit }')
 fi
-head=$(git -C "$P" rev-parse origin/main)
-if [ -z "$published" ]; then
-  echo "NEW: unknown (Data's last parse names no Parser commit found on main)"
-elif [ "$published" = "$head" ]; then
-  [ "$FORCE" = 1 ] || stop "nothing new to publish: Data already has Parser ${head:0:7}; rerun with --force to publish anyway"
-  echo "RESULT: nothing new in the Parser (forced)"
+head=$(git -C "$R" rev-parse origin/main)
+if [ -z "$published" ] || ! git -C "$R" cat-file -e "$published^{commit}" 2>/dev/null; then
+  # Every publish from before the repositories merged names a commit of the old
+  # Parser repository, which is not in this history.
+  [ "$FORCE" = 1 ] || stop "Data's last parse names no commit in this repository (${published:-none}); rerun with --force to publish anyway"
+  echo "NEW: unknown (Data's last parse names no commit in this repository; forced)"
 else
-  git -C "$P" log --format='NEW: %h %s' "$published..$head"
+  new=$(git -C "$R" log --format='NEW: %h %s' "$published..$head" -- apps/parser)
+  if [ -z "$new" ]; then
+    [ "$FORCE" = 1 ] || stop "nothing new to publish: no apps/parser change since ${published:0:7}; rerun with --force to publish anyway"
+    echo "RESULT: nothing new in apps/parser (forced)"
+  else
+    printf '%s\n' "$new"
+  fi
 fi
 
-if [ "$D" = "$P" ]; then
-  git -C "$P" switch -q main || stop "could not switch $P to main"
-else
+if [ "$D" != "$R" ]; then
+  git -C "$D" fetch -q --prune origin || stop "fetch failed in $D"
   git -C "$D" switch -q --detach origin/main || stop "could not detach $D at origin/main"
 fi
+git -C "$R" switch -q main || stop "could not switch $R to main"
 # -D: squash merges aren't ancestors of main
-git -C "$D" branch -D "patch/$V" >/dev/null 2>&1 && echo "RESULT: deleted patch/$V in $D"
-git -C "$P" pull -q --ff-only || stop "fast-forward of $P failed"
-"$P/.venv/bin/pip" install -q -r "$P/requirements.txt" || stop "pip install failed in $P"
-echo "RESULT: $P at $(git -C "$P" log --oneline -1)"
+git -C "$R" branch -D "patch/$V" >/dev/null 2>&1 && echo "RESULT: deleted patch/$V in $R"
+git -C "$R" log --format='ALSO: %h %s' HEAD..origin/main -- . ':(exclude)apps/parser'
+git -C "$R" pull -q --ff-only || stop "fast-forward of $R failed"
+# Every pipeline app's venv, every time: a new requirement otherwise silently
+# degrades the output. The SITE stage runs npm ci itself.
+"$R/tools/setup.sh" exporter parser orchestrator >/dev/null || stop "tools/setup.sh failed in $R"
+echo "RESULT: $R at $(git -C "$R" log --oneline -1)"
 
-for r in WRFrontiersDB-Orchestrator WRFrontiers-Exporter WRFrontiersDB-Site; do
-  d="$REPOS_DIR/$r"
-  git -C "$d" fetch -q origin
-  branch=$(git -C "$d" rev-parse --abbrev-ref HEAD)
-  behind=$(git -C "$d" rev-list --count HEAD..origin/main)
-  dirty=$(git -C "$d" status --porcelain | wc -l)
-  if [ "$branch" != main ] || [ "$behind" -gt 0 ] || [ "$dirty" -gt 0 ]; then
-    echo "BEHIND: $r on $branch, behind origin/main by $behind, $dirty dirty file(s)"
-  else
-    echo "RESULT: $r on main, up to date"
-  fi
-done
+behind=$(git -C "$R" rev-list --count HEAD..origin/main)
+[ "$behind" -eq 0 ] || echo "BEHIND: $R is behind origin/main by $behind"
