@@ -1,0 +1,36 @@
+---
+import Breadcrumb from '../components/Breadcrumb.astro';
+import ParseObjectListPage from '../components/ParseObjectListPage.astro';
+import { getParseObjects } from '../utils/parse_object';
+import type { PilotClass } from '../types/pilot';
+import { prepareObjectList } from '../utils/list';
+import ObjRef from '../components/obj_ref/ObjRef.astro';
+import PilotClassesNavBox from '../components/nav/PilotClassesNavBox.astro';
+import { getPilotClassesBreadcrumbs } from '../utils/breadcrumb';
+
+const pilotClasses = getParseObjects<PilotClass>('Objects/PilotClass.json');
+
+// Prepare and filter modules
+const entries = prepareObjectList(pilotClasses, { prodReadyOnly: false });
+---
+
+<ParseObjectListPage
+  title="Pilot Classes"
+  description="Browse all pilot classes with their characteristics and abilities from War Robots Frontiers"
+  headerImage="/images/T_RobotClassesDefenderBig.png"
+>
+  <Breadcrumb breadcrumbs={getPilotClassesBreadcrumbs()} />
+  <h1>Pilot Classes</h1>
+
+  <ul>
+    {
+      entries.map(([_id, pilotClass]) => (
+        <li>
+          <ObjRef obj={pilotClass} />
+        </li>
+      ))
+    }
+  </ul>
+
+  <PilotClassesNavBox />
+</ParseObjectListPage>

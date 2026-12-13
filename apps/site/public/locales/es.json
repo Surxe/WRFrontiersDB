@@ -1,0 +1,33 @@
+{
+  "Web_UI": {
+    "Sora_Custom_Label": "¡Esta es una cadena de prueba en español en la página de pilotos genéricos!",
+    "PilotTalentType_Meta_Description_3": "El tipo de talento de piloto {TalentTypeName} incluye {talent1}, {talent2}, y {talent3}.",
+    "PilotTalentType_Meta_Description_More": "El tipo de talento de piloto {TalentTypeName} incluye {talent1}, {talent2}, {talent3}, y más.",
+    "ModuleGroup_Meta_Description": "{groupName}: {groupDescription} Ver todos los módulos {groupName} en War Robots Frontiers.",
+    "PilotPersonality_Meta_Description": "{name}: Ver información detallada sobre esta personalidad de piloto en War Robots Frontiers. Incluye rasgos y efectos.",
+    "PilotClass_Meta_Description": "{name}: Ver información detallada sobre esta clase de piloto en War Robots Frontiers. Incluye características y habilidades.",
+    "Module_Meta_Description": "{name}: Ver información detallada sobre este módulo en War Robots Frontiers. Incluye estadísticas, efectos e información de uso.",
+    "Currency_How_To_Use": "Cómo Usar",
+    "Currency_Where_To_Get": "Dónde Obtener",
+    "Robot_Meta_Description": "{robot_name}: Ver información detallada sobre esta plataforma de robot {robot_type} en War Robots Frontiers. Incluye módulos centrales y preconfiguraciones de fábrica.",
+    "CharacterPreset_Meta_Description": "{preset_name}: Ver información detallada sobre esta preconfiguración de personaje {character_type} en War Robots Frontiers. Incluye módulos e información del piloto.",
+    "Mech": "Mech spanish",
+    "Titan": "Titan spanish",
+    "Socket_Left": "Izquierdo",
+    "Socket_Right": "Derecho",
+    "Breadcrumb_Home": "Inicio",
+    "Breadcrumb_Module_Groups": "Grupos de Módulos",
+    "Breadcrumb_Modules": "Módulos",
+    "Breadcrumb_Pilots": "Pilotos",
+    "Breadcrumb_Pilot_Classes": "Clases de Piloto",
+    "Breadcrumb_Pilot_Personalities": "Personalidades de Piloto",
+    "Breadcrumb_Pilot_Talent_Types": "Tipos de Talento de Piloto",
+    "Breadcrumb_Pilot_Talents": "Talentos de Piloto",
+    "Breadcrumb_AI_Bots": "Bots IA",
+    "Breadcrumb_Factory_Bots": "Bots de Fábrica",
+    "Faction_Meta_Description": "{name}: Ver información detallada sobre esta facción en War Robots Frontiers."
+  },
+  "ModuleGroups": {
+    "GRP_TitanShoulders_Name": "Hombros de Titán"
+  }
+}

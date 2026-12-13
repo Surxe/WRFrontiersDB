@@ -1,0 +1,96 @@
+---
+import Breadcrumb from '../components/Breadcrumb.astro';
+import ParseObjectListPage from '../components/ParseObjectListPage.astro';
+import { getParseObjects } from '../utils/parse_object';
+import { prepareObjectList, groupBy, sortGroups } from '../utils/list';
+import { refToId } from '../utils/object_reference';
+import type { PilotTalentType, Pilot } from '../types/pilot';
+import LocalizedText from '../components/LocalizedText.astro';
+import ObjRef from '../components/obj_ref/ObjRef.astro';
+import PilotTalentTypesNavBox from '../components/nav/PilotTalentTypesNavBox.astro';
+import { getPilotTalentTypesBreadcrumbs } from '../utils/breadcrumb';
+
+// Load pilot talent types and pilots
+const pilotTalentTypes = getParseObjects<PilotTalentType>(
+  'Objects/PilotTalentType.json'
+);
+const pilots = getParseObjects<Pilot>('Objects/Pilot.json');
+
+// For each pilot talent type,
+//  find what level it appears at
+for (const [talentTypeId, talentType] of Object.entries(pilotTalentTypes)) {
+  let levelFound: number = -1;
+
+  // Search through all pilots
+  for (const [_, pilot] of Object.entries(pilots)) {
+    // Check each level in pilot
+    for (const [levelIndex, levelEntry] of pilot.levels.entries()) {
+      // Use refToId utility to extract just the ID part from talent_type_ref
+      if (refToId(levelEntry.talent_type_ref) === talentTypeId) {
+        levelFound = levelIndex + 1; // Levels are 1-based
+        break;
+      }
+    }
+    if (levelFound !== -1) {
+      break;
+    }
+  }
+
+  // Set the level
+  (talentType as any).level = levelFound;
+}
+
+// Prepare and filter talent types
+const entries = prepareObjectList(pilotTalentTypes, { prodReadyOnly: false });
+
+// Group by level
+const grouped = groupBy(
+  entries,
+  ([_, talentType]) => (talentType as any).level || 'Unknown'
+);
+
+// Sort groups numerically
+const sortedGroups = sortGroups(grouped, (a, b) => Number(a) - Number(b));
+---
+
+<ParseObjectListPage
+  title="Pilot Talent Types"
+  description="Browse all pilot talent types with their characteristics and available talents from War Robots Frontiers"
+  headerImage="/images/T_Trait_UltimateAll.png"
+>
+  <Breadcrumb breadcrumbs={getPilotTalentTypesBreadcrumbs()} />
+  <h1>Pilot Talent Types</h1>
+
+  {
+    sortedGroups.map(([levelNum, pilotTalentTypeEntries]) => (
+      <section>
+        <h2>Level {levelNum}</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pilotTalentTypeEntries.map(([_id, talentType]) => (
+              <tr>
+                <td>
+                  <ObjRef obj={talentType} />
+                </td>
+                <td>
+                  <LocalizedText
+                    tag="span"
+                    localizationKey={talentType.description}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    ))
+  }
+
+  <PilotTalentTypesNavBox />
+</ParseObjectListPage>

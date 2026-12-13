@@ -1,0 +1,26 @@
+---
+import BaseNavBox from './BaseNavBox.astro';
+import { getParseObjects } from '../../utils/parse_object';
+import type { PilotTalent } from '../../types/pilot';
+
+interface Props {
+  level: 1 | 2 | 3 | 4 | 5;
+}
+
+const { level } = Astro.props;
+
+// Load pilot talents - now enriched by parser
+const pilotTalents = getParseObjects<PilotTalent>('Objects/PilotTalent.json');
+
+// Filter talents by level
+const filteredTalents = Object.entries(pilotTalents)
+  .filter(([_, talent]) => talent.level === level)
+  .sort(([_a, a], [_b, b]) => {
+    // Sort by talent name
+    const nameA = a.name?.Key || a.id;
+    const nameB = b.name?.Key || b.id;
+    return nameA.localeCompare(nameB);
+  });
+---
+
+<BaseNavBox title={`Level ${level} Talents`} objects={filteredTalents} />

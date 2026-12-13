@@ -1,0 +1,65 @@
+.table_switcher {
+    margin: 20px 0;
+    text-align: center;
+}
+
+.switcher-buttons {
+    display: inline-flex;
+    gap: 10px;
+    background: var(--wrf-surface);
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--wrf-border);
+}
+
+.switcher-btn {
+    display: inline-block;
+    padding: 8px 16px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    color: var(--wrf-text-muted);
+    text-decoration: none;
+}
+
+.switcher-btn:hover {
+    background: var(--wrf-surface-2);
+    color: var(--wrf-text);
+}
+
+.switcher-btn.active {
+    background: var(--wrf-accent);
+    color: var(--wrf-text);
+    box-shadow: 0 2px 4px rgba(79, 195, 247, 0.2);
+}
+
+.switcher-btn.active:hover {
+    background: var(--wrf-accent-hover);
+}
+
+/* Highlighted talent cell styling */
+.highlighted-talent {
+    background-color: rgba(255, 193, 7, 0.2);
+    border: 2px solid var(--wrf-warning);
+    position: relative;
+}
+
+.highlighted-talent::before {
+    content: "★";
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: var(--wrf-warning);
+    color: var(--wrf-text);
+    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}

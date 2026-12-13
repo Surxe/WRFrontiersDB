@@ -1,0 +1,171 @@
+/* Global Dark Theme Styles */
+/*
+ * Colors, fonts and scale come from the shared design tokens in the
+ * WRFrontiersDB-Design submodule (vendor/wrf-design), imported before this file
+ * in Page.astro. Use var(--wrf-*) here, not raw hex. A few incidental one-off
+ * shades remain un-tokenized pending Phase 2.
+ */
+
+/* Reset and base styles */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--wrf-bg);
+  color: var(--wrf-text);
+  margin: 0;
+  padding: 0;
+  font-family: var(--wrf-font-sans);
+  min-height: 100vh;
+}
+
+/* Typography - only apply to elements without explicit color styling */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--wrf-text);
+  margin: 1rem 0;
+  font-weight: 600;
+}
+
+p {
+  color: var(--wrf-text);
+}
+
+/* Links, scrollbars and text selection are provided by the shared design system
+   (vendor/wrf-design/elements.css) - links use the dotted-underline treatment. */
+
+/* Form elements */
+select,
+input,
+textarea,
+button {
+  background-color: var(--wrf-surface);
+  color: var(--wrf-text);
+  border: 1px solid var(--wrf-border);
+  padding: 8px 12px;
+  border-radius: var(--wrf-radius-sm);
+  font-family: inherit;
+}
+
+select option {
+  background-color: var(--wrf-surface);
+  color: var(--wrf-text);
+}
+
+select:focus,
+input:focus,
+textarea:focus,
+button:focus {
+  outline: 2px solid var(--wrf-accent);
+  outline-offset: 2px;
+}
+
+/* Tables */
+table {
+  background-color: var(--wrf-bg);
+  color: var(--wrf-text);
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th,
+td {
+  background-color: var(--wrf-surface);
+  color: var(--wrf-text);
+  border: 1px solid var(--wrf-border);
+  padding: 8px 12px;
+  text-align: left;
+}
+
+th {
+  background-color: var(--wrf-surface-2);
+  font-weight: 600;
+}
+
+/* Code blocks */
+code,
+pre {
+  background-color: var(--wrf-surface);
+  color: var(--wrf-text);
+  border: 1px solid var(--wrf-border);
+  border-radius: var(--wrf-radius-sm);
+  font-family: var(--wrf-font-mono);
+}
+
+code {
+  padding: 2px 4px;
+  font-size: 0.9em;
+}
+
+pre {
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+/* Blockquotes */
+blockquote {
+  background-color: var(--wrf-surface);
+  border-left: 4px solid var(--wrf-accent);
+  margin: 1rem 0;
+  padding: 1rem;
+  color: var(--wrf-text);
+}
+
+/* Horizontal rules */
+hr {
+  border: none;
+  border-top: 1px solid var(--wrf-border);
+  margin: 2rem 0;
+}
+
+/* Lists */
+ul,
+ol {
+  padding-left: 2rem;
+  margin: 1rem 0;
+}
+
+li {
+  margin: 0.5rem 0;
+}
+
+/* Images */
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--wrf-radius-sm);
+}
+
+/* Cards and containers */
+.card,
+.box,
+.container,
+.content,
+.wrapper {
+  background-color: var(--wrf-surface);
+  border: 1px solid var(--wrf-border);
+  border-radius: var(--wrf-radius-md);
+  padding: 1rem;
+  color: var(--wrf-text);
+}
+
+/* Sections */
+section,
+article,
+main {
+  background-color: var(--wrf-bg);
+  color: var(--wrf-text);
+}
+
+/* Utility classes */
+.text-muted {
+  color: var(--wrf-text-muted);
+}
+
+/* Tooltips (.wrf-tooltip) are provided by the shared design system (elements.css). */

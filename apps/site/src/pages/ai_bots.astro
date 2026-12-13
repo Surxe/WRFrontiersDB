@@ -1,0 +1,58 @@
+---
+import Breadcrumb from '../components/Breadcrumb.astro';
+import ParseObjectListPage from '../components/ParseObjectListPage.astro';
+import BotsList from '../components/bot/BotsList.astro';
+import BotsNavBox from '../components/nav/BotsNavBox.astro';
+import { getAiBotsBreadcrumbs } from '../utils/breadcrumb';
+import { getParseObjects } from '../utils/parse_object';
+import { prepareObjectList } from '../utils/list';
+import { getDefaultString } from '../utils/localization';
+
+// Load character presets, modules, and pilots
+const presets = getParseObjects('Objects/CharacterPreset.json');
+const modules = getParseObjects('Objects/Module.json');
+const pilots = getParseObjects('Objects/Pilot.json');
+
+// Load slug map to check for production-ready modules
+const slugMapModule = await import('../../public/slug_map.json');
+const slugMap: Record<string, string> = slugMapModule.default;
+
+// Function to check if preset contains only production-ready modules
+function hasOnlyProductionModules(preset: any): boolean {
+  if (!preset.modules) return true;
+
+  return Object.values(preset.modules).every((moduleInfo: any) => {
+    if (!moduleInfo || !moduleInfo.module_ref) return true;
+
+    const moduleId = moduleInfo.module_ref.replace('OBJID_Module::', '');
+    return slugMap[moduleId] !== undefined;
+  });
+}
+
+// Prepare and filter presets (only non-factory/bot presets with production modules)
+const entries = prepareObjectList(presets, { prodReadyOnly: false });
+const botEntries = entries.filter(
+  ([_, preset]) => !preset.is_factory_preset && hasOnlyProductionModules(preset)
+);
+
+// Sort presets by name
+const sortedPresets = botEntries.sort(([_a, a], [_b, b]) => {
+  const nameA = getDefaultString(a.name as any) || a.id;
+  const nameB = getDefaultString(b.name as any) || b.id;
+  return nameA.localeCompare(nameB);
+});
+---
+
+<ParseObjectListPage
+  title="AI Bots"
+  description="Browse all AI bot presets from War Robots Frontiers"
+  headerImage="/images/T_UnLockPilots.png"
+>
+  <Breadcrumb breadcrumbs={getAiBotsBreadcrumbs()} />
+
+  <BotsNavBox />
+
+  <h1>AI Bots</h1>
+
+  <BotsList presets={sortedPresets} modules={modules} pilots={pilots} />
+</ParseObjectListPage>

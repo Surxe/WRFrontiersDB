@@ -1,0 +1,45 @@
+{
+  "name": "wrfrontiersdb-site",
+  "type": "module",
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "build:custom-domain": "CUSTOM_DOMAIN=true astro build",
+    "build:github-pages": "astro build",
+    "sync:slugs": "tsx scripts/sync-slugs.ts",
+    "screenshots": "tsx scripts/screenshots/run.ts",
+    "bench:drive": "tsx scripts/movement/bench.ts",
+    "bench:collision": "tsx scripts/movement/bench_collision.ts",
+    "preview": "astro preview",
+    "astro": "astro",
+    "lint": "eslint . --ext .js,.ts,.astro --max-warnings 0",
+    "check": "astro check --tsconfig tsconfig.check.json",
+    "lint:styles": "node vendor/wrf-design/lint-styles.cjs --config .wrf-lint.json",
+    "format:check": "prettier --check \"**/*.{js,ts,astro,json,md}\"",
+    "vitest": "vitest run",
+    "vitest:heavy": "HEAVY_TESTS=1 vitest run",
+    "format:fix": "prettier --write \"**/*.{js,ts,astro,json,md}\""
+  },
+  "dependencies": {
+    "astro": "^5.16.6",
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.4",
+    "@astrojs/language-server": "2.15.4",
+    "@types/three": "^0.186.0",
+    "@typescript-eslint/eslint-plugin": "^8.52.0",
+    "@typescript-eslint/parser": "^8.52.0",
+    "@vitest/ui": "^4.0.16",
+    "astro-eslint-parser": "^1.2.2",
+    "eslint": "^9.39.2",
+    "eslint-plugin-astro": "^1.5.0",
+    "playwright": "1.63.0",
+    "prettier": "^3.7.4",
+    "prettier-plugin-astro": "^0.14.1",
+    "tsx": "^4.7.0",
+    "typescript": "~5.9",
+    "vitest": "^4.0.16"
+  }
+}

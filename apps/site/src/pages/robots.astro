@@ -1,0 +1,146 @@
+---
+import Breadcrumb from '../components/Breadcrumb.astro';
+import ParseObjectListPage from '../components/ParseObjectListPage.astro';
+import BotsNavBox from '../components/nav/BotsNavBox.astro';
+import ObjRef from '../components/obj_ref/ObjRef.astro';
+import { getParseObjects } from '../utils/parse_object';
+import { getAllVirtualBots } from '../utils/bot_modules';
+import { getDefaultString } from '../utils/localization';
+import { getRobotsBreadcrumbs } from '../utils/breadcrumb';
+import type { CharacterPreset } from '../types/character_preset';
+import type { Module } from '../types/module';
+
+const _presets = getParseObjects<CharacterPreset>(
+  'Objects/CharacterPreset.json'
+);
+const modules = getParseObjects<Module>('Objects/Module.json');
+
+const virtualBotsMap = getAllVirtualBots();
+const bots = virtualBotsMap ? Object.values(virtualBotsMap) : [];
+
+// Group by Mech/Titan
+const groupedBots = bots.reduce(
+  (groups, bot) => {
+    if (!groups[bot.character_type]) {
+      groups[bot.character_type] = [];
+    }
+    groups[bot.character_type].push(bot);
+    return groups;
+  },
+  {} as Record<string, typeof bots>
+);
+
+// Sort groups alphabetically
+const sortedGroupKeys = Object.keys(groupedBots).sort();
+for (const key of sortedGroupKeys) {
+  groupedBots[key].sort((a, b) =>
+    (getDefaultString(a.name) || a.name.Key || '').localeCompare(
+      getDefaultString(b.name) || b.name.Key || ''
+    )
+  );
+}
+---
+
+<ParseObjectListPage
+  title="Robots"
+  description="Browse all base generic robot platforms from War Robots Frontiers"
+  headerImage="/images/T_UnLockPilots.png"
+>
+  <Breadcrumb breadcrumbs={getRobotsBreadcrumbs()} />
+
+  <BotsNavBox />
+
+  <h1>Robots</h1>
+  <p>
+    This list displays the base robotic platforms available in the game,
+    grouping individual module variants and factory presets under their generic
+    foundation name.
+  </p>
+
+  <div class="bots-list">
+    <table class="bots-table">
+      <thead>
+        <tr>
+          <th class="header-name">BotName</th>
+          <th class="header-modules">Core Modules</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          sortedGroupKeys.map((type) => (
+            <>
+              <tr class="character-type-header">
+                <td colspan="2">
+                  <h2>{type}</h2>
+                </td>
+              </tr>
+              {groupedBots[type].map((bot) => (
+                <tr>
+                  <td>
+                    <ObjRef obj={bot} />
+                  </td>
+                  <td>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                      {bot.core_module_refs?.map((mId) => {
+                        const moduleId = mId.split('::')[1]; // Extract ID from reference
+                        return (
+                          modules[moduleId] && (
+                            <ObjRef obj={modules[moduleId]} />
+                          )
+                        );
+                      })}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+</ParseObjectListPage>
+
+<style>
+  .bots-list {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 2rem;
+  }
+
+  .bots-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+
+  .bots-table th {
+    font-weight: 600;
+    text-align: left;
+    padding: 1rem;
+  }
+
+  .header-name {
+    width: 30%;
+  }
+
+  .header-modules {
+    width: 70%;
+  }
+
+  .bots-table td {
+    padding: 1rem;
+    vertical-align: middle;
+  }
+
+  .character-type-header td {
+    padding: 1rem;
+  }
+
+  .character-type-header h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+</style>

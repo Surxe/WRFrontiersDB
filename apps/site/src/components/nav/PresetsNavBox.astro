@@ -1,0 +1,45 @@
+---
+// Simple navbox for preset navigation
+---
+
+<nav class="nav-box">
+  <h3 class="nav-box-title">Presets</h3>
+  <div class="nav-box-content">
+    <a href="/factory_bots" class="nav-link">Factory Bots</a>
+    <a href="/ai_bots" class="nav-link">AI Bots</a>
+  </div>
+</nav>
+
+<style>
+  .nav-box {
+    border: 1px solid var(--wrf-border);
+    padding: 8px;
+    margin: 12px 0;
+  }
+
+  .nav-box-title {
+    margin: 0 0 8px 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .nav-box-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .nav-link {
+    display: block;
+    padding: 4px 8px;
+    text-decoration: none;
+    color: var(--wrf-accent);
+    border-radius: 4px;
+    transition: background-color 0.2s;
+  }
+
+  .nav-link:hover {
+    background-color: var(--wrf-surface-2);
+    color: var(--wrf-accent-hover);
+  }
+</style>
