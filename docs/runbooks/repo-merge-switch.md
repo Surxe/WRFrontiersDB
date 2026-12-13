@@ -33,7 +33,15 @@ done by an agent.
   `Dumper-7.dll` (dropped: only the Windows mapper uses it, ADR-0002 decision 6).
 - Re-running the import changes nothing, so it can be merged early and topped up later.
 - Every Python suite passes from its new folder, and so do the Site's lint, tests and build.
-- This was with `main` as it was before `mvp`. Repeat the import and the tests after step 1.
+- This was with `main` as it was before `mvp`. **Repeated on 2026-12-13, after step 1:**
+  478 commits in 5 seconds; files byte-identical as above. Exporter 210, Parser 410,
+  Orchestrator 105 (unittest), bot 108 and News-Scraper 5 (unittest) tests pass. So do the
+  Site's lint, `lint:styles`, `format:check`, `astro check`, 1,468 vitest tests and build:
+  685 pages, `dist` 775 MB measured as CI measures it (without `.git`).
+- Run the bot's tests from a venv that installs *its own* `apps/bot`. The old clone's venv
+  holds an editable install of the old clone's `src/`, so tests run in `apps/bot` import the
+  old code, and fail whenever that clone is behind. `tools/setup.sh` has to install every
+  app into a new venv, not reuse the old ones.
 - **Not rehearsed:** anything on the server, the GitHub workflows, the Pages domain move,
   and the workstation launcher.
 
@@ -82,6 +90,9 @@ that Parser reads collision data only `mvp`'s CUE4Parse exports.
 **Done when:** no repository has an `mvp` branch with unmerged work, production has
 published from `main`, and drive mode is off in public.
 
+**Done 2026-12-13.** No `mvp` branch is left. CUE4Parse is at `v2.1.0`, Data `main` has
+`current/Objects/Character.json`, and the Site deployed from `main`.
+
 ## 2. Import (any day after step 1; no effect on production)
 
 Nothing runs from `apps/` yet, so this can land well before the switch.
@@ -99,11 +110,21 @@ Nothing runs from `apps/` yet, so this can land well before the switch.
    `git log --oneline -- apps/parser/src/run.py` on `main` shows the Parser's history.
 
 Only `main` is imported. Unpushed and unmerged branches are not. On the workstation on
-2026-12-12: Parser `fix/titan-shoulder-keyless-name`, `fix/model-bones-from-mesh`,
-`feat/robot-materials`; Exporter `feat/robot-materials`; Orchestrator
-`index-aliases-abbreviations`; Site `feat/robot-materials`, `feat/log-import`,
-`fix/titan-shoulder-site-owned-name`, `object-page-json` and one stash; bot
-`abbreviations`. [M] Decide which still matter. The server's clones were not checked.
+2026-12-12:
+
+| Branch | Repositories | Outcome |
+|---|---|---|
+| `feat/robot-materials` | Exporter, Parser, Site, CUE4Parse | **Reference only, left behind on purpose** (maintainer, 2026-12-12): a concept, to be redone from scratch after the merge. Pushed to GitHub. |
+| `feat/log-import` | Site | **Reference only**, same decision: a prototype of reading builds from the game log. Pushed to GitHub. |
+| `dps-calcs` | Parser | **Reference only**, same decision: weapon DPS calculations from 2025. On GitHub. |
+| `module-fields` | Site | **Reference only**, same decision: notes on which fields to show per module group. On GitHub. |
+| `object-page-json` | Site | Deleted, with its stash: the same fix is on `main` (Site #116). |
+| `fix/titan-shoulder-keyless-name`, `fix/model-bones-from-mesh`, `index-aliases-abbreviations`, `fix/titan-shoulder-site-owned-name`, `abbreviations` | Parser, Orchestrator, Site, bot | Nothing to carry over: already merged by pull request. |
+| `measure-memory` | Orchestrator | **Not imported** (found 2026-12-13, on GitHub only): `bin/measure-memory`, the cgroup sampler behind the [pipeline memory research](../research/2026-10-pipeline-memory.md). Its PR (#46) was closed unmerged; branch deleted (maintainer, 2026-12-13). The commit stays reachable through the closed PR. |
+| `discount-pipeline`, `docs-orchestrator-run`, `gitignore-archive`, `watch-skip-published` | News-Scraper | Nothing to carry over: merged by pull request (#2 to #5), 0 commits ahead. |
+
+The server's clones were checked the same day: all clean, no stashes, and no commits that
+exist only there. What exists only there is ignored files (the table in step 5).
 
 ## 3. Wiring pull request (any day; no effect until the switch)
 
@@ -174,7 +195,8 @@ Copy with `cp -a` from each old clone. Copy again on the day, because it changes
 | Orchestrator | `data/site_deploy_state.json` | the bot keeps old embed text until the next deploy |
 | News-Scraper | `data/`, `archive/` | a discount week may be processed again |
 | Parser | `build/gltfpack/`, `build/map_cook_cache/` | slower first run |
-| Parser | `decisions/` | patch triage decisions are lost |
+| Parser (on the server: `WRFrontiersDB-Parser-dev`) | `decisions/` | patch triage decisions are lost |
+| Discord bot, CUE4Parse (server) | `personal/` | design and benchmark notes are lost. Ignored through `.git/info/exclude`, so a new clone would not ignore them |
 | Exporter | `src/steam/DepotDownloader/`, `src/batch_export/WRFrontiersDB-CUE4Parse/`, `src/mapper/ue4ss/` | downloaded again |
 | each app | `.env`, if present | defaults apply: the Orchestrator's `TARGET_BRANCH` is `dev`, not `main` |
 
