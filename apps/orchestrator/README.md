@@ -13,14 +13,14 @@ preflight ──▶ EXPORT ──▶ PARSE ──▶ (PUSH) ──▶ INDEX ─�
              (Exporter)  (Parser)             (Data)    (Astro)  (Site CI)
 ```
 
-| Stage | Repo | What it does |
+| Stage | App | What it does |
 | --- | --- | --- |
-| EXPORT | WRFrontiers-Exporter | Steam download → mapper (`.usmap`) → WRFrontiersDB-CUE4Parse: assets, meshes and maps in one run, under `BATCH_EXPORT_MEMORY_MAX` (maps into `exports/<version>/map-export`) |
-| PARSE | WRFrontiersDB-Parser | Parse the exported JSON → parsed data + textures; cook the 3D maps into `Maps/` |
-| PUSH | WRFrontiersDB-Parser | Push parsed data to WRFrontiersDB-Data (`current/` swap + archive) |
-| INDEX | WRFrontiersDB-Data | Rebuild the data repo's `index/` from `current/` with its `tools/wrfdb_data`: the slug map, build codes, nicknames, aliases, abbreviations, newly-released robots, patch manifests (commit + push) |
-| SITE | WRFrontiersDB-Site | `npm run sync:slugs` + `npm run build` against the updated data repo |
-| SITE-DEPLOY | WRFrontiersDB-Site | Dispatch the Site's CI workflow (builds + publishes GitHub Pages) and wait for it |
+| EXPORT | `apps/exporter` | Steam download → mapper (`.usmap`) → WRFrontiersDB-CUE4Parse: assets, meshes and maps in one run, under `BATCH_EXPORT_MEMORY_MAX` (maps into `exports/<version>/map-export`) |
+| PARSE | `apps/parser` | Parse the exported JSON → parsed data + textures; cook the 3D maps into `Maps/` |
+| PUSH | `apps/parser` | Push parsed data to WRFrontiersDB-Data (`current/` swap + archive) |
+| INDEX | WRFrontiersDB-Data (its own repository) | Rebuild the data repo's `index/` from `current/` with its `tools/wrfdb_data`: the slug map, build codes, nicknames, aliases, abbreviations, newly-released robots, patch manifests (commit + push) |
+| SITE | `apps/site` | `npm run sync:slugs` + `npm run build` against the updated data repo |
+| SITE-DEPLOY | `apps/site` | Dispatch the Site's workflow (`site.yaml`) (builds + publishes GitHub Pages) and wait for it |
 
 ### INDEX: the data repo's derived files
 
@@ -189,16 +189,18 @@ automatically.
 ## Setup
 
 ```bash
-cd /srv/dev/repos/WRFrontiersDB-Orchestrator
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+cd /srv/dev/repos/WRFrontiersDB
+tools/setup.sh            # a .venv per Python app, the Site's deps and Data links
+cd apps/orchestrator
 
 # Non-secret config (paths, toggles). Safe to keep in the repo dir; gitignored.
 cp .env.example .env      # edit if your paths differ from the defaults
 ```
 
-Each sibling repo must already have its own `.venv` (the orchestrator calls each
-repo's `.venv/bin/python src/run.py`).
+The Orchestrator runs the Exporter, Parser, Site and News-Scraper from the same
+checkout's `apps/`, each with its own `.venv` (`apps/<app>/.venv/bin/python
+src/run.py`), so a worktree runs its own code. `REPOS_DIR` now only locates the
+WRFrontiersDB-Data clone.
 
 ## Secrets
 
@@ -216,7 +218,7 @@ Create it once, **as ethan**:
 
 ```bash
 install -d -m 700 ~/.config/wrf-orchestrator
-cp /srv/dev/repos/WRFrontiersDB-Orchestrator/secrets.env.example \
+cp /srv/dev/repos/WRFrontiersDB/apps/orchestrator/secrets.env.example \
    ~/.config/wrf-orchestrator/secrets.env
 chmod 600 ~/.config/wrf-orchestrator/secrets.env
 # then edit in the three values by hand
@@ -229,7 +231,7 @@ and injects the values into the `dev` run's environment:
 ```bash
 set -a; . ~/.config/wrf-orchestrator/secrets.env; set +a
 sudo -u dev --preserve-env=STEAM_USERNAME,STEAM_PASSWORD,GH_DATA_REPO_PAT \
-  /srv/dev/repos/WRFrontiersDB-Orchestrator/.venv/bin/python src/run.py \
+  /srv/dev/repos/WRFrontiersDB/apps/orchestrator/.venv/bin/python src/run.py \
   --game-version 2026-08-22
 ```
 
@@ -362,7 +364,7 @@ so names it suggests aren't saved; persistent annotations need a Ghidra
   - Default: `"/srv/dev/wrf"`
   - Command line: `--wrf-root`
 
-* **REPOS_DIR** - Parent directory holding the sibling repos (WRFrontiers-Exporter, WRFrontiersDB-Parser, WRFrontiersDB-Site, WRFrontiersDB-Data).
+* **REPOS_DIR** - Parent directory holding the WRFrontiersDB-Data clone. The Exporter, Parser, Site and News-Scraper run from this checkout's apps/.
   - Example: `"/srv/dev/repos"`
   - Default: `"/srv/dev/repos"`
   - Command line: `--repos-dir`
@@ -452,7 +454,7 @@ so names it suggests aren't saved; persistent annotations need a Ghidra
   - Default: `"false"`
   - Command line: `--should-build-site`
 
-* **SHOULD_DEPLOY_SITE** - Deploy the site: dispatch WRFrontiersDB-Site's CI workflow (ci.yaml, whose deploy job publishes GitHub Pages) on its main branch via `gh workflow run`, so CI rebuilds and publishes against the freshly-pushed data. Fires immediately when on (no dry-run gate); needs `gh` authed with Actions-dispatch rights on Surxe/WRFrontiersDB-Site. Runs after SITE, so a local build break stops the pipeline before this dispatches. Then waits for the CI run and fails if it fails or times out, so a Site left behind the data is reported.
+* **SHOULD_DEPLOY_SITE** - Deploy the site: dispatch the Site's workflow (site.yaml, whose deploy job publishes GitHub Pages) on main via `gh workflow run`, so CI rebuilds and publishes against the freshly-pushed data. Fires immediately when on (no dry-run gate); needs `gh` authed with Actions-dispatch rights on Surxe/WRFrontiersDB. Runs after SITE, so a local build break stops the pipeline before this dispatches. Then waits for the CI run and fails if it fails or times out, so a Site left behind the data is reported.
   - Default: `"false"`
   - Command line: `--should-deploy-site`
 

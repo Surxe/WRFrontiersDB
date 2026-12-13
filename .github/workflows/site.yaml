@@ -1,0 +1,126 @@
+# The Site (apps/site): check -> test -> build -> deploy to GitHub Pages.
+# Carried over from the Site repository's ci.yaml and its composite actions.
+# The Orchestrator dispatches it after a publish (SITE_WORKFLOW in
+# apps/orchestrator/src/stages/site_deploy.py), and reads the run's
+# `deploy-record` artifact: keep that name.
+name: Site
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['apps/site/**', '.gitmodules', '.github/workflows/site.yaml']
+  push:
+    branches: [main]
+    paths: ['apps/site/**', '.gitmodules', '.github/workflows/site.yaml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per ref; a newer push supersedes an in-flight run (incl. its deploy).
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/site
+
+jobs:
+  # check -> test -> build share one checkout + npm ci instead of three.
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      # submodules pulls WRFrontiersDB-Design into apps/site/vendor/wrf-design.
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # Data's shared checkout (public repo, no token); the build records the same
+      # checkout's commit in /deploy.json.
+      - name: Checkout Data Repo
+        uses: Surxe/WRFrontiersDB-Data/.github/actions/checkout-data@main
+        with:
+          path: apps/site/WRFrontiersDB-Data
+
+      - name: Symlink WRFrontiersDB-Data to public
+        run: ln -s ../WRFrontiersDB-Data public/WRFrontiersDB-Data
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: apps/site/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The slug map comes from the data repo (index/slug_map.json); the slug
+      # collision test and astro build both read the copy in public/.
+      - name: Copy slug map
+        run: npm run sync:slugs
+
+      - name: Run lint
+        run: npm run lint
+
+      - name: Run style lint (raw chrome hex)
+        run: npm run lint:styles
+
+      - name: Run format check
+        run: npm run format:check
+
+      - name: Run type check (astro check, tests excluded)
+        run: npm run check
+
+      - name: Run tests
+        run: npm run vitest
+
+      # Build only when deploying; PRs stop after check + test to stay fast.
+      - name: Build
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: npm run build
+        env:
+          CUSTOM_DOMAIN: 'true'
+
+      # Served as /deploy.json, and uploaded as the deploy-record run artifact
+      # that the Orchestrator copies into its deploy state.
+      - name: Record deploy
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: Surxe/WRFrontiersDB-Data/.github/actions/record-deploy@main
+        with:
+          data-path: apps/site/WRFrontiersDB-Data
+          app-dir: apps/site
+          out: apps/site/dist/deploy.json
+
+      # GitHub Pages caps a published site at 1 GB, and the artifact holds the
+      # site plus the data repo (maps included). upload-pages-artifact leaves
+      # .git out, so this does too.
+      - name: Check the Pages size
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          size_mb=$(du -sm --exclude=.git dist | cut -f1)
+          echo "dist: ${size_mb} MB (GitHub Pages cap: 1 GB)"
+          if [ "$size_mb" -gt 1000 ]; then
+            echo "::error::dist is ${size_mb} MB, over the 1000 MB guard for the 1 GB Pages cap"
+            exit 1
+          fi
+          if [ "$size_mb" -gt 900 ]; then
+            echo "::warning::dist is ${size_mb} MB, close to the 1 GB Pages cap"
+          fi
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/site/dist
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: ci
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/deploy-pages@v4

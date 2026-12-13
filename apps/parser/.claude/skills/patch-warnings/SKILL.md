@@ -9,7 +9,7 @@ argument-hint: "[version yyyy-mm-dd[-N]; default: latest completed pipeline run]
 Human-in-the-loop handling of a patch's parse warnings. Claude does the
 legwork (grouping, reading the export, proposing, implementing, verifying);
 The user makes the calls at two gates and reviews the output diff in VS Code. The
-human side of the same process is `WRFrontiersDB-Orchestrator/PATCH_DAY.md`;
+human side of the same process is `apps/orchestrator/PATCH_DAY.md`;
 repo context is this repo's `CLAUDE.md` (read it first if you haven't).
 
 Argument: the patch version (`yyyy-mm-dd[-N]`), optional - omitted means the

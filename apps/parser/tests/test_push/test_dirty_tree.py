@@ -24,7 +24,7 @@ class TestEnsureParserTreeClean(unittest.TestCase):
     @patch('push.push.run_git_command', return_value=git_status_result(""))
     def test_clean_tree_passes(self, mock_git):
         ensure_parser_tree_clean()
-        self.assertEqual(mock_git.call_args.args[0], ['git', 'status', '--porcelain'])
+        self.assertEqual(mock_git.call_args.args[0], ['git', 'status', '--porcelain', '--', '.'])
 
     @patch('push.push.OPTIONS', SimpleNamespace(allow_dirty_push=False))
     @patch('push.push.run_git_command', return_value=git_status_result(" M src/push/push.py\n"))

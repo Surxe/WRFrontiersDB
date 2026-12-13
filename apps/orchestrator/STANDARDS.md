@@ -1,7 +1,7 @@
 # Standards
 
-Mirrors the conventions of the sibling repos (WRFrontiers-Exporter,
-WRFrontiersDB-Parser) so the toolchain reads as one system.
+Mirrors the conventions of the Exporter and Parser (`apps/exporter`,
+`apps/parser`) so the toolchain reads as one system.
 
 ## Options
 

@@ -208,7 +208,7 @@ sys.exit(int(__import__("os").environ.get("FAKE_RC", "1")))
 """
 
     def _setup(self, tmp: Path):
-        parser_dir = tmp / "WRFrontiersDB-Parser"
+        parser_dir = tmp / "parser"
         (parser_dir / "tools").mkdir(parents=True)
         tool = parser_dir / "tools" / "warning_report.py"
         tool.write_text(self.FAKE_TOOL, encoding="utf-8")

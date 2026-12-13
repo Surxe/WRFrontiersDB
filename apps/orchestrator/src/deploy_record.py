@@ -52,7 +52,7 @@ class Frontend:
         return self.url + "deploy.json"
 
 
-SITE = Frontend("Site", "Surxe/WRFrontiersDB-Site", "https://wrf-db.info/",
+SITE = Frontend("Site", "Surxe/WRFrontiersDB", "https://wrf-db.info/",
                 STATE_DIR / "site_deploy_state.json")
 VISUALIZER = Frontend("Visualizer", "Surxe/WRFrontiers-Discount-Visualizer",
                       "https://surxe.github.io/WRFrontiers-Discount-Visualizer/")

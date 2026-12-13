@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import json
 import sys
 import tempfile
@@ -24,6 +25,7 @@ import discount  # noqa: E402
 import gh_runs  # noqa: E402
 from discount_report import DiscountReport  # noqa: E402
 from optionsconfig import ArgumentWriter  # noqa: E402
+from repos import Repos  # noqa: E402
 from stages import discount as discount_stage  # noqa: E402
 
 @contextlib.contextmanager
@@ -181,7 +183,7 @@ class DiscountReportTests(unittest.TestCase):
 class EmailDecisionTests(unittest.TestCase):
     def _run(self, events: list[dict], watch_rc: int = 0, vis=None):
         tmp = Path(tempfile.mkdtemp())
-        scripts = tmp / "repos" / "WRFrontiers-News-Scraper" / "scripts"
+        scripts = tmp / "apps" / "news-scraper" / "scripts"
         scripts.mkdir(parents=True)
         for name in ("archive.py", "watch_discount.py"):
             (scripts / name).write_text("")
@@ -197,7 +199,8 @@ class EmailDecisionTests(unittest.TestCase):
              mock.patch.object(discount_stage, "watch", fake_stage("watch", watch_rc, watch_text)), \
              mock.patch.object(discount_stage, "follow_visualizer",
                                return_value=vis or _vis("success")) as follow, \
-             mock.patch.object(discount.alerts, "send_report") as send:
+             mock.patch.object(discount.alerts, "send_report") as send, \
+             mock.patch.object(discount, "Repos", functools.partial(Repos, apps_dir=tmp / "apps")):
             rc = discount.main(_args(tmp / "logs", tmp / "repos"))
         self.followed = follow.called
         return rc, send, list((tmp / "logs").iterdir())

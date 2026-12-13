@@ -2,10 +2,10 @@
 
 Parses the Exporter's JSON dump of War Robots Frontiers into the objects that
 WRFrontiersDB-Data publishes and WRFrontiersDB-Site renders. In the pipeline it
-runs as the PARSE/PUSH stage of **WRFrontiersDB-Orchestrator** after every
+runs as the PARSE/PUSH stage of the **Orchestrator** (`apps/orchestrator`) after every
 game patch. Nearly every patch adds data the parser has not seen, so this is the
 one repo that changes on every patch; the human process for that is
-`WRFrontiersDB-Orchestrator/PATCH_DAY.md`, and the agent process is the
+`apps/orchestrator/PATCH_DAY.md`, and the agent process is the
 `patch-warnings` skill (`.claude/skills/patch-warnings/SKILL.md`).
 
 ## Layout
