@@ -590,6 +590,12 @@ const legend: { color: number; label: LocalizationKey }[] = [
     align-items: center;
   }
 
+  :global(#map-canvas .map-pin-powerup-message) {
+    color: var(--wrf-text-muted);
+    font-weight: normal;
+    font-style: italic;
+  }
+
   .map-help {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

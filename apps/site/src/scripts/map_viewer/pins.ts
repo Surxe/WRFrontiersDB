@@ -20,12 +20,16 @@ import { cssHex } from '../viewer3d/colors';
 import { clearGroup, MaterialCache } from '../viewer3d/materials';
 import { toUeSpace } from '../viewer3d/stage';
 import { PIN_COLORS, teamColor } from './colors';
+import type { LocalizationKey } from '../../types/localization';
 import type { MapPins, Pin, PinType, Vec3 } from '../../types/map';
 
 /** What the page knows about a power-up (`Objects/Powerup.json`). */
 export interface PowerupInfo {
   icon_path?: string;
   icon_color?: { Hex?: string };
+  /** The announcer's line when a team captures it ("Shield restored"): a
+   * voice-line caption, not a name. Only the team power-ups have one. */
+  capture_message?: LocalizationKey;
 }
 
 export interface PowerupLabel {
@@ -33,6 +37,7 @@ export interface PowerupLabel {
   name: string;
   /** Data-repo texture path (no extension), as Icon.astro takes it. */
   iconPath?: string;
+  captureMessage?: LocalizationKey;
 }
 
 /** A marker to draw. */
@@ -49,7 +54,7 @@ export interface PinMarker {
 }
 
 /** `BP_PowerUp_TeamRegenArmor` -> `Team Regen Armor`: power-ups have no name
- * of their own in the data. */
+ * of their own in the game (only a capture message, see PowerupInfo). */
 export function powerupName(id: string): string {
   return id
     .replace(/^BP_PowerUp_/, '')
@@ -86,6 +91,9 @@ export function describePins(
         id,
         name: powerupName(id),
         ...(powerups[id]?.icon_path && { iconPath: powerups[id].icon_path }),
+        ...(powerups[id]?.capture_message && {
+          captureMessage: powerups[id].capture_message,
+        }),
       }));
       const first = ids.length > 0 ? powerups[ids[0]] : undefined;
       marker.color = hexColor(first?.icon_color?.Hex) ?? marker.color;
@@ -177,6 +185,8 @@ function headGeometry(marker: PinMarker): THREE.BufferGeometry {
 export interface PinLabelText {
   beacon: (order: number) => string;
   probe: (order: number) => string;
+  /** Game text in the reader's language (a power-up's capture message). */
+  localize: (key: LocalizationKey) => string;
 }
 
 function labelCard(marker: PinMarker, text: PinLabelText): HTMLElement | null {
@@ -186,7 +196,7 @@ function labelCard(marker: PinMarker, text: PinLabelText): HTMLElement | null {
   } else if (marker.order !== undefined && marker.type === 'warp_probe') {
     content = [text.probe(marker.order)];
   } else if (marker.powerups && marker.powerups.length > 0) {
-    content = marker.powerups.map(({ name, iconPath }) => {
+    content = marker.powerups.map(({ name, iconPath, captureMessage }) => {
       const row = document.createElement('span');
       row.className = 'map-pin-powerup';
       if (iconPath) {
@@ -198,6 +208,13 @@ function labelCard(marker: PinMarker, text: PinLabelText): HTMLElement | null {
         row.append(icon);
       }
       row.append(name);
+      const message = captureMessage ? text.localize(captureMessage) : '';
+      if (message) {
+        const caption = document.createElement('span');
+        caption.className = 'map-pin-powerup-message';
+        caption.textContent = `\u201c${message}\u201d`;
+        row.append(caption);
+      }
       return row;
     });
   }
