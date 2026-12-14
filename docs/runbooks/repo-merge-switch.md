@@ -310,7 +310,14 @@ a few hours, mostly checking.
       d411cb2. `site.yaml` ran on the push, run 49196803698, with no dispatch;
       `deploy.json` named d411cb2 with `"trigger": "push"`. After the Parser publish,
       `/maps` on CrashSite, Elimination+ shows e.g. Team Shield "Shield restored".)
-- [ ] **Bot feature:** a merged change is live after `/merged`.
+- [x] **Bot feature:** a merged change is live after `/merged`.
+      (2026-12-13: #33, the module group on `[[name]]` cards, merged as e996727 at 23:17
+      CST. `/merged` pulled the main clone to e996727 but, by design, only pulls: on the
+      server it prints "no-sync (WRFrontiersDB deploys only to this box)" and restarts
+      nothing, and the bot has no self-restart for code (only Data refreshes itself). So
+      the restart is still manual: `sudo /srv/dev/repos/home-server/wrf-discord-bot/install.sh`,
+      bot up at 23:33:42 CST, "Logged in as wrf-db#1514" at 23:33:46. Ethan's
+      `[[reflector]]` in Discord then showed "Cycle Gear" above the title.)
 
 The three feature items are proved **on the server**: the change is made in the
 feature-work worktree (`/srv/dev/repos/WRFrontiersDB-dev`), merged, and published from
