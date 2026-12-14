@@ -301,6 +301,10 @@ a few hours, mostly checking.
 - [ ] **Parser feature:** a small merged change reaches Data through `/republish`.
 - [ ] **Site feature:** a merge touching `apps/site` deploys by itself.
 - [ ] **Bot feature:** a merged change is live after `/merged`.
+
+The three feature items are proved **on the server**: the change is made in the
+feature-work worktree (`/srv/dev/repos/WRFrontiersDB-dev`), merged, and published from
+there, because the server is the machine that runs the pipeline, `/republish` and the bot.
 - [ ] **Discount:** a quiet poll succeeds, then the next real week is dispatched. (Quiet
       poll passed 2026-12-13 18:00; the real week is still to come.)
 - [x] `bin/wrf-deployed` shows the Site on Data's latest commit. (2026-12-13, cd4a5d0.)
