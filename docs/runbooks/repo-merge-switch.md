@@ -181,9 +181,11 @@ on and publishes.
    `git worktree add /srv/dev/repos/WRFrontiersDB-dev origin/main --detach`, and run its
    own `tools/setup.sh`.
 2. Copy the untracked state (table below).
-3. **Parser parity.** With no patch work in progress (this resets `$WRF_ROOT/dev`):
+3. **Parser parity.** Run it in the feature-work worktree, `/srv/dev/repos/WRFrontiersDB-dev`,
+   never in the main clone: `patch_day.sh init` writes `.env` into the checkout it runs in.
+   With no patch work in progress (this resets `$WRF_ROOT/dev`):
    ```bash
-   cd apps/parser && tools/patch_day.sh init <live version> && tools/patch_day.sh parse
+   cd /srv/dev/repos/WRFrontiersDB-dev/apps/parser && tools/patch_day.sh init <live version> && tools/patch_day.sh parse
    ```
    It never pushes. **Expect 0 files different** from the production parse. If the old
    Parser has newer commits than that parse, explain each difference.
@@ -195,10 +197,21 @@ on and publishes.
    `https://surxe.github.io/WRFrontiersDB/deploy.json` to name the current Data commit. The
    pages look broken there, because the build expects to be at the root of a domain.
 6. **Probe and discount watch:** `src/probe.py --state <copy of the state file>` without
-   `--on-patch-cmd`, and `src/discount.py` without `WRF_DISPATCH`. Neither can publish.
+   `--on-patch-cmd`. For the discount side, run the News-Scraper's scripts directly
+   (`apps/news-scraper/scripts/archive.py` for the scrape, `watch_discount.py` for the watch),
+   **not** `src/discount.py`: even without `WRF_DISPATCH` it emails a report on any run that
+   is not quiet. None of these can publish.
 7. [M] **Verify `wrf-db.info`** in the GitHub account settings (Pages, a DNS TXT record).
    It is not verified today, so while the domain is between repositories someone else
    could claim it.
+
+**Results (2026-12-13, on the server).**
+
+- 5.3 Parity: 490 of 490 files compared, **0 different** from the production parse.
+- 5.4 Site-only build: COMPLETE, every other stage skipped; `dist` 778 MB.
+- 5.5 Test deploy to `https://surxe.github.io/WRFrontiersDB/` succeeded; its `deploy.json`
+  named the current Data commit.
+- 5.6 The probe (on a copy of the state file) and the watch and scrape scripts passed.
 
 ### Untracked state to copy
 
@@ -227,7 +240,10 @@ a few hours, mostly checking.
    clean and on its default branch; anything else is live code that would be lost.
 3. **Top up.** Re-run the import on a branch. If it merged anything, merge that pull
    request with a merge commit.
-4. **Update the server.** Pull, run `tools/setup.sh`, copy the state again.
+4. **Update the server.** Pull, run `tools/setup.sh`, copy the state again. **Compare
+   before copying**: only copy a file the old clone has changed since step 5.2. Never
+   overwrite the dev worktree's `apps/parser/decisions/` with an older copy (triage during
+   the rehearsal adds decisions there that the old clone does not have).
 5. **Move the domain.** [M] Old Site repository: remove the custom domain. This one: add
    `wrf-db.info`. Dispatch `site.yaml`. DNS does not change. **The site can be down or show
    a certificate warning from here until the deploy finishes and GitHub has issued the
@@ -241,19 +257,51 @@ a few hours, mostly checking.
 7. **Publish once for real.** `bin/republish-prep --force`, then
    `sudo systemctl start --no-block wrf-orchestrator@<live version>.service`. It must end
    COMPLETE, and Data's new commit must carry a `Parser-Commit:` that exists here.
+   **If the parse is identical to what Data has, Data gets no commit** ("No changes to
+   commit" in the parse log). The run is still a pass; the `Parser-Commit:` check is then
+   proved at the first real Data commit (the next patch, or a Parser change through
+   `/republish`). Until then Data's last commit names a commit of the old Parser repository,
+   so `bin/republish-prep` needs `--force`.
 8. **Watch the timers** (step 6 re-armed them): one run of each.
+
+**Results (2026-12-13).**
+
+- 6.1 Timers stopped; no `wrf-orchestrator@` run was active.
+- 6.2 Old clones clean and on their default branches; freeze in force.
+- 6.3 Top-up: all six already merged (Site #187 was in the import), so no pull request.
+- 6.4 Clone on `main` (6ce1122), `tools/setup.sh` ran. Only the probe state had changed and
+  was copied. `decisions/` was not copied: the dev worktree's copy was newer (step 5.3 added
+  `e-46080500`).
+- 6.5 `wrf-db.info` moved, certificate issued, Enforce HTTPS on. Site run 49170844341:
+  `deploy.json` has `"app": "WRFrontiersDB"` and Data cd4a5d0.
+- 6.6 home-server #86, dev-env #36 and my-system #151 merged and installed. Every `hs-wrf-*`
+  unit and `wrf-orchestrator@.service` runs from `/srv/dev/repos/WRFrontiersDB/apps/orchestrator`.
+  The bot restarted; `[[Alpha]]` and `/about` work.
+- 6.7 `republish-prep --force 2026-12-01`, then `wrf-orchestrator@2026-12-01`: 16:31 to
+  16:41 CST, COMPLETE, exit 0. Every stage ran from the new clone. The parse was identical
+  to Data, so there was **nothing to commit**: Data stays at cd4a5d0, whose
+  `Parser-Commit: 6b06dee` is from the old Parser repository. The commit would have named
+  6ce1122, which exists here. Site run 49173429234 deployed; `deploy.json` served it from
+  16:44, on Data cd4a5d0. Parse warnings: 1 (the known `e-46080500`), 0 new.
+- 6.8 Probe: polls at 16:41, 17:00, 17:21 and 17:40 all "no change", gid
+  5201536607974914215 (as before the switch). Discount watch, 18:00:00 to 18:00:05 CST,
+  exit 0, from `/srv/dev/repos/WRFrontiersDB/apps/news-scraper`: SCRAPE fetched 3 posts with
+  0 errors (the network failure of 2026-11-26 is gone), WATCH found no discount post. Quiet
+  run: no email, nothing dispatched.
 
 ## 7. Done when
 
-- [ ] **Patch:** step 6.7 completed from the new clone, and the probe's next poll reports
-      no change. Full proof is the next real patch.
+- [x] **Patch:** step 6.7 completed from the new clone, and the probe's next poll reports
+      no change. Full proof is the next real patch. (2026-12-13; Data got no commit, so the
+      `Parser-Commit:` check waits for the first real Data commit, see 6.7.)
 - [ ] **Patch from the workstation:** `wrf-orchestrator --game-version <live version>
       --should-build-site true` runs from the new clone.
 - [ ] **Parser feature:** a small merged change reaches Data through `/republish`.
 - [ ] **Site feature:** a merge touching `apps/site` deploys by itself.
 - [ ] **Bot feature:** a merged change is live after `/merged`.
-- [ ] **Discount:** a quiet poll succeeds, then the next real week is dispatched.
-- [ ] `bin/wrf-deployed` shows the Site on Data's latest commit.
+- [ ] **Discount:** a quiet poll succeeds, then the next real week is dispatched. (Quiet
+      poll passed 2026-12-13 18:00; the real week is still to come.)
+- [x] `bin/wrf-deployed` shows the Site on Data's latest commit. (2026-12-13, cd4a5d0.)
 
 **Feature work on the server uses a separate worktree** with its own `tools/setup.sh`. The
 pipeline runs whatever its own clone has checked out, and that is now every app at once.
