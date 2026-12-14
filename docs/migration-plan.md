@@ -85,7 +85,8 @@ everything as it is, 1b restructures it.
       up, and run production from here. Data, the Discount Visualizer and Design stay out.
 
 **Done when:** a patch and a feature can both be published to production from a clone of
-this repository.
+this repository. The patch was proved on 2026-12-13 (runbook step 6.7); the feature is
+proved on the server, from its feature-work worktree (runbook section 7).
 
 ### 1b: structure
 
