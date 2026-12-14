@@ -21,6 +21,15 @@ class TestReplyKwargs:
         assert (embed.fields[-1].name, embed.fields[-1].value) == ('Alpha Torso', 'Pulls a target in.')
         assert all(f.name != 'Alpha Torso' for f in reply_kwargs([index.resolve('Kate Sinclair')])['embeds'][0].fields)
 
+    def test_module_shows_its_group_above_the_title(self, index):
+        embed = reply_kwargs([index.resolve('Scourge')])['embeds'][0]
+        assert embed.author.name == 'Light Weapon'
+        assert embed.author.url.endswith('/module_groups/light-weapon/')
+        # A torso's group has no page in the fixture: name only. A robot has no group.
+        assert reply_kwargs([index.resolve('Alpha Torso')])['embeds'][0].author.name == 'Titan Torso'
+        assert reply_kwargs([index.resolve('Alpha Torso')])['embeds'][0].author.url is None
+        assert reply_kwargs([index.resolve('Alpha')])['embeds'][0].author.name is None
+
     def test_stats_are_inline_fields(self, index):
         result = index.resolve('Scourge')
         stats = (('Weight used', '11'), ('Armor', '63,800'))

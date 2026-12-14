@@ -175,6 +175,17 @@ class TestDescriptions:
         assert index.resolve('talent:vanguard').entry.description == ''
 
 
+class TestModuleGroups:
+    def test_module_links_its_groups_entry(self, index):
+        group = index.resolve('Scourge').entry.module_group
+        assert (group.object_type.name, group.object_id, group.name) == ('ModuleGroup', 'light-weapon', 'Light Weapon')
+        assert group is index.resolve('group:light weapon').entry
+
+    def test_no_group_without_a_ref_or_for_other_types(self, index):
+        assert index.resolve('Unlinked').entry.module_group is None
+        assert index.resolve('Kate Sinclair').entry.module_group is None
+
+
 class TestAutocomplete:
     def test_autocomplete_finds_partial(self, index):
         names = [e.display_name for e in index.autocomplete('kat')]
