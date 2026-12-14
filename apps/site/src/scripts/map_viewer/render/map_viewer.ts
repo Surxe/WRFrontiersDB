@@ -334,7 +334,7 @@ export class MapViewer extends Stage {
       this.generation[layer]++;
       clearLayer(this.layers[layer]);
     }
-    this.pins.set([], { beacon: String, probe: String });
+    this.pins.set([], { beacon: String, probe: String, localize: () => '' });
     this.clearLasers();
     this.playable = null;
     this.orthoScale = null;

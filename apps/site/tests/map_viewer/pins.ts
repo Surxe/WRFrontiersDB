@@ -89,6 +89,32 @@ describe('describePins', () => {
     ]);
   });
 
+  it("carries a power-up's capture message, without touching its name", () => {
+    const captureMessage = {
+      Key: 'vo_rai_fmd_shield_restored_prwup',
+      TableNamespace: 'ST_VO_RobotAI',
+      en: 'Shield restored',
+    };
+    const [spawner] = describePins(
+      [
+        {
+          type: 'powerup_spawner',
+          position: at(1),
+          yaw: 0,
+          powerup_ids: ['BP_PowerUp_TeamShield', 'BP_PowerUp_DoubleDamage'],
+        },
+      ],
+      {
+        BP_PowerUp_TeamShield: { capture_message: captureMessage },
+        BP_PowerUp_DoubleDamage: {},
+      }
+    );
+    expect(spawner.powerups).toEqual([
+      { id: 'BP_PowerUp_TeamShield', name: 'Team Shield', captureMessage },
+      { id: 'BP_PowerUp_DoubleDamage', name: 'Double Damage' },
+    ]);
+  });
+
   it('falls back to the spawner color without power-up data', () => {
     const [spawner] = describePins(
       [{ type: 'powerup_spawner', position: at(1), yaw: 0, powerup_ids: [] }],

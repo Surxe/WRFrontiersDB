@@ -334,6 +334,7 @@ export class MapPage {
     viewer.setPins(describePins(pins, this.powerups), {
       beacon: (order) => this.text.t('beaconLabel', { order }),
       probe: (order) => this.text.t('probeLabel', { order }),
+      localize: (key) => this.text.text(key),
     });
     await viewer.load(
       'mode',
