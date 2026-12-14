@@ -30,7 +30,14 @@ def parse_localization(data: dict):
             localization_table = LocalizationTable.create_from_asset_path(table_asset_path)
             localization_table_namespace = localization_table.table_namespace
         else:
-            localization_table_namespace = path_to_file_name(data["TableId"]).split('ST_')[-1] #ST_C_Currencies -> namespace is C_Currencies
+            table_name = path_to_file_name(data["TableId"])
+            localization_table_namespace = table_name.split('ST_')[-1] #ST_C_Currencies -> namespace is C_Currencies
+            # Some tables keep the prefix as their namespace (ST_VO_RobotAI); use it only when the stripped one is unknown
+            localization_obj_english = Localization.get_from_id("en")
+            if localization_obj_english is not None:
+                namespaces = localization_obj_english.source_data
+                if localization_table_namespace not in namespaces and table_name in namespaces:
+                    localization_table_namespace = table_name
 
     invariant_string = None
     if "CultureInvariantString" in data:
