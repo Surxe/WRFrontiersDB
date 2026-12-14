@@ -294,8 +294,10 @@ a few hours, mostly checking.
 - [x] **Patch:** step 6.7 completed from the new clone, and the probe's next poll reports
       no change. Full proof is the next real patch. (2026-12-13; Data got no commit, so the
       `Parser-Commit:` check waits for the first real Data commit, see 6.7.)
-- [ ] **Patch from the workstation:** `wrf-orchestrator --game-version <live version>
-      --should-build-site true` runs from the new clone.
+- [x] **Patch from the workstation:** `wrf-orchestrator --game-version <live version>
+      --should-build-site true` runs from the new clone. Pass every other `--should-*`
+      as `false` too, and `--assume-manifest-confirmed true` to skip the manifest-date
+      prompt. (2026-12-13, 2026-12-01: only SITE ran, 685 pages, COMPLETE.)
 - [ ] **Parser feature:** a small merged change reaches Data through `/republish`.
 - [ ] **Site feature:** a merge touching `apps/site` deploys by itself.
 - [ ] **Bot feature:** a merged change is live after `/merged`.
