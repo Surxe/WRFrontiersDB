@@ -298,8 +298,18 @@ a few hours, mostly checking.
       --should-build-site true` runs from the new clone. Pass every other `--should-*`
       as `false` too, and `--assume-manifest-confirmed true` to skip the manifest-date
       prompt. (2026-12-13, 2026-12-01: only SITE ran, 685 pages, COMPLETE.)
-- [ ] **Parser feature:** a small merged change reaches Data through `/republish`.
-- [ ] **Site feature:** a merge touching `apps/site` deploys by itself.
+- [x] **Parser feature:** a small merged change reaches Data through `/republish`.
+      (2026-12-13: #30, power-up `capture_message`, merged as 1c70793.
+      `republish-prep --force 2026-12-01`, then `wrf-orchestrator@2026-12-01`, 20:36 to
+      20:48 CST, COMPLETE, 0 new parse warnings. Data e2431ae changes only
+      `Objects/Powerup.json`, and its `Parser-Commit: 1c70793` exists here: this is also
+      the `Parser-Commit:` proof step 6.7 could not give. From now on `republish-prep`
+      needs no `--force`. The run's own Site deploy, run 49200228667, serves e2431ae.)
+- [x] **Site feature:** a merge touching `apps/site` deploys by itself.
+      (2026-12-13: #31, power-up capture messages on `/maps` pin labels, merged as
+      d411cb2. `site.yaml` ran on the push, run 49196803698, with no dispatch;
+      `deploy.json` named d411cb2 with `"trigger": "push"`. After the Parser publish,
+      `/maps` on CrashSite, Elimination+ shows e.g. Team Shield "Shield restored".)
 - [ ] **Bot feature:** a merged change is live after `/merged`.
 
 The three feature items are proved **on the server**: the change is made in the
