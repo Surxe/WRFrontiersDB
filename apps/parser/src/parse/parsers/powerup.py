@@ -6,6 +6,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import logger, get_json_data, asset_to_data, OPTIONS, merge_dicts, parse_hex, path_to_id, join_path
 from parsers.ability import p_actor_class
 from parsers.image import parse_image_asset_path
+from parsers.localization_table import parse_localization
 
 from parsers.object import ParseObject
 from parsers.image import Image
@@ -35,7 +36,7 @@ class Powerup(ParseObject):
             "OverlapComponent": None,
             "MeshComponent": None,
             "ReactionTypeTouchedActor": None,
-            "CapturedByFriendlyTeamMessage": None,
+            "CapturedByFriendlyTeamMessage": (p_capture_message, "capture_message"), # announcer subtitle, not a name
             "RootComponent": None,
             "UberGraphFrame": None,
             "Level": None, #"HighGround" for all, unknown usage
@@ -44,7 +45,7 @@ class Powerup(ParseObject):
             "ReactionTypeTouchedActor": None,
             "RotationSpeed": None,
             "SpawnAnnouncer": None,
-            "CapturedByEnemyTeamMessage": None,
+            "CapturedByEnemyTeamMessage": None, #only the generic announce, which has no text
             "Score": "value",
             "VFXClass": None,
             "CorpseDuration": None,
@@ -61,6 +62,19 @@ class Powerup(ParseObject):
 
     def _p_actor_class(self, data: dict):
         return p_actor_class(data)
+
+def p_capture_message(data: dict):
+    """
+    The announcer subtitle shown when a friendly team captures the power-up, e.g. "Shield restored".
+    It is a voice-line caption (ST_VO_RobotAI), not the power-up's name: the game has none.
+    The generic announce (personal power-ups) has no TextMessage, so it yields None and is skipped.
+    """
+    message_class = asset_to_data(data)
+    message = asset_to_data(message_class["ClassDefaultObject"])
+    text = message.get("Properties", {}).get("TextMessage")
+    if text is None:
+        return None
+    return parse_localization(text)
 
 def parse_powerup_wrapper(full_path, id):
     if 'Indicator' in full_path:
