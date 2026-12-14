@@ -57,6 +57,9 @@ class LookupEntry:
     torso: 'LookupEntry | None' = field(default=None, repr=False, compare=False)
     """For a robot: its torso module's entry. Its description (the robot's ability, at max
     level) is shown with the robot too."""
+    module_group: 'LookupEntry | None' = field(default=None, repr=False, compare=False)
+    """For a module: its module group's entry (`module_group_ref`, e.g. Cycle Gear), shown
+    with the module."""
     priority: int = field(default=0, repr=False)
 
     @property
@@ -218,6 +221,7 @@ def _is_clear_fuzzy_match(scored: list[tuple[str, float]]) -> bool:
 def _build_entries(snapshot: DataSnapshot) -> list[LookupEntry]:
     entries: list[LookupEntry] = []
     torsos_by_robot_id: dict[str, LookupEntry] = {}
+    module_group_ids: list[tuple[LookupEntry, str]] = []
     for priority, object_type in enumerate(OBJECT_TYPES):
         for object_id, obj in snapshot.objects.get(object_type.name, {}).items():
             if not is_published(object_type, obj):
@@ -242,8 +246,13 @@ def _build_entries(snapshot: DataSnapshot) -> list[LookupEntry]:
                 priority=priority,
             )
             entries.append(entry)
+            if obj.get('module_group_ref'):
+                module_group_ids.append((entry, ref_to_id(obj['module_group_ref'])))
             if _is_robot_torso(obj):
                 torsos_by_robot_id[ref_to_id(obj['virtual_bot_ref'])] = entry
+    groups_by_id = {e.object_id: e for e in entries if e.object_type.name == 'ModuleGroup'}
+    for entry, group_id in module_group_ids:
+        entry.module_group = groups_by_id.get(group_id)
     for entry in entries:
         if entry.object_type.name == 'VirtualBot':
             entry.torso = torsos_by_robot_id.get(entry.object_id)

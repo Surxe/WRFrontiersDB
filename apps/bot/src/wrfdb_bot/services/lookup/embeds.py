@@ -35,6 +35,9 @@ def result_embed(result: LookupResult, data_version: str = '') -> discord.Embed:
         description=entry.description or None,
         colour=EMBED_COLOUR,
     )
+    if entry.module_group:
+        # Above the title, linking to the group's page: "Cycle Gear".
+        embed.set_author(name=entry.module_group.display_name, url=entry.module_group.url)
     if entry.icon_url:
         embed.set_thumbnail(url=entry.icon_url)
     # Inline: Discord lays them out up to three per row, one per row when narrow.
