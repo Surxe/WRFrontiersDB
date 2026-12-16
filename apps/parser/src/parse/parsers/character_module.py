@@ -8,7 +8,7 @@ from parsers.ability import Ability, p_movement_component, p_collision_component
 from parsers.movement_type import MovementType
 from parsers.armor_zone import ArmorZone
 from parsers.chassis_animation import p_chassis_animation
-from utils import ParseTarget, asset_to_data, parse_colon_colon, parse_curve, parse_curve_asset, merge_dicts, process_key_to_parser_function, asset_to_asset_path
+from utils import ParseTarget, asset_to_data, parse_colon_colon, parse_curve, parse_curve_asset, p_runtime_float_curve, merge_dicts, process_key_to_parser_function, asset_to_asset_path
 from loguru import logger
 
 class CharacterModule(ParseObject):
@@ -555,15 +555,3 @@ def p_float(data):
 
 def p_xyz(data):
     return {axis: float(data[axis]) for axis in ("X", "Y", "Z")}
-
-
-def p_runtime_float_curve(data):
-    """An FRuntimeFloatCurve: the ExternalCurve asset's FloatCurve when set, else the
-    inline EditorCurveData. Raises when neither is there: a rig without its curve would
-    publish a wrong camera."""
-    external = data.get("ExternalCurve")
-    if external:
-        return parse_curve_asset(external)
-    if "EditorCurveData" in data:
-        return {"EditorCurveData": data["EditorCurveData"]}
-    raise ValueError(f"Runtime float curve with neither ExternalCurve nor EditorCurveData: {data}")

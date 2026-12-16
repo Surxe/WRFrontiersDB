@@ -5,7 +5,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from parse.parsers.module_tag import ModuleTag
 from parsers.object import ParseObject
-from utils import logger, ParseTarget, ParseAction, process_key_to_parser_function, asset_to_asset_path, asset_to_data, asset_path_to_data, parse_colon_colon, parse_curve, path_to_file_name, merge_dicts
+from utils import logger, ParseTarget, ParseAction, process_key_to_parser_function, asset_to_asset_path, asset_to_data, asset_path_to_data, parse_colon_colon, parse_curve, p_runtime_float_curve, path_to_file_name, merge_dicts
 from parsers.image import parse_image_asset_path
 from parsers.localization_table import parse_localization
 
@@ -311,8 +311,8 @@ class Ability(ParseObject):
             "AirControlBoostMultiplier": "value",
             "AirControlBoostVelocityThreshold": "value",
             "JumpMovementMode": parse_colon_colon,
-            "GroundAction": None, #anansi chassis, too complex to bother
-            "InAirAction": None, #same
+            "GroundAction": self._p_multi_jump_impulse_action, #glide thrusters, jump from the ground
+            "InAirAction": self._p_multi_jump_impulse_action, #glide thrusters, jump in the air
             "InAirJumpFuelCostPenaltyByNum": "value",
             "AfterJumpFuelRegenerationDelay": "value",
             "DelayBetweenActions": "value",
@@ -745,6 +745,60 @@ class Ability(ParseObject):
         )
 
         return merge_dicts(template_data, parsed_action)
+
+    # USMultiJumpImpulseAction's C++ defaults (constructor 0x145195650, build 5886399475557598571);
+    # a field no Blueprint stores takes these. NumCharges 0 means unlimited (0x1453158ca: an action can
+    # start when its uses < NumCharges or NumCharges == 0).
+    MULTI_JUMP_IMPULSE_ACTION_DEFAULTS = {
+        "Duration": 1.0,
+        "FuelUsageOnStart": 1.0,
+        "FuelUsagePerSecond": 1.0,
+        "NumCharges": 0,
+    }
+    MULTI_JUMP_IMPULSE_ACTION_CURVES = ("StartImpulseDependedOnVerticalVelocity", "ContinuousForceDependOnVerticalVelocity")
+
+    def _p_multi_jump_impulse_action(self, data: dict):
+        """Glide Thrusters' GroundAction / InAirAction (SMultiJumpImpulseAction), merged over its
+        archetype and then the C++ defaults, so the four scalars are always there.
+
+        The two curves are FRuntimeFloatCurves by vertical speed (ExternalCurve first) and are
+        replaced whole by an overlay, never merged key by key: a chassis's inline curve must not
+        keep its archetype's curve_ref. Raises when the reference does not resolve to an
+        SMultiJumpImpulseAction: the Glide without its actions would publish a wrong jump.
+        """
+        return merge_dicts(self.MULTI_JUMP_IMPULSE_ACTION_DEFAULTS, self._p_multi_jump_impulse_action_chain(data))
+
+    def _p_multi_jump_impulse_action_chain(self, data: dict):
+        data = asset_to_data(data)
+        if data.get("Type") != "SMultiJumpImpulseAction":
+            raise ValueError(f"Ability {self.id}: expected an SMultiJumpImpulseAction, got {data.get('Type')!r} ({data.get('Name')})")
+        template_data = self._p_multi_jump_impulse_action_chain(data["Template"]) if 'Template' in data else {}
+        props = data.get("Properties", {})
+
+        key_to_parser_function = {
+            "StartImpulseDependedOnVerticalVelocity": p_runtime_float_curve,
+            "ContinuousForceDependOnVerticalVelocity": p_runtime_float_curve,
+            "Duration": "value",
+            "FuelUsageOnStart": "value",
+            "FuelUsagePerSecond": "value",
+            "NumCharges": "value",
+        }
+        parsed_action = self._process_key_to_parser_function(
+            key_to_parser_function, props, log_descriptor="MultiJumpImpulseAction", set_attrs=False, default_configuration={
+                'target': ParseTarget.MATCH_KEY
+            }
+        ) if props else {}
+
+        curves = {key: parsed_action.pop(key) if key in parsed_action else template_data.get(key)
+                  for key in self.MULTI_JUMP_IMPULSE_ACTION_CURVES}
+        merged = merge_dicts({k: v for k, v in template_data.items() if k not in curves}, parsed_action)
+        for key, curve in curves.items():
+            if curve is not None:
+                merged[key] = curve
+            elif 'Template' not in data:
+                # an unset FRuntimeFloatCurve evaluates to 0
+                logger.warning(f"Ability {self.id}: MultiJumpImpulseAction {data.get('Name')} has no {key}")
+        return merged
 
     def _p_max_speed_modifier(self, data: dict):
         """SSimpleFloatChannelModifier, merged over its archetype like the action that holds it."""
