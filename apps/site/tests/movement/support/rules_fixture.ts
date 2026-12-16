@@ -31,6 +31,9 @@ import {
   type ChassisFuel,
 } from '../../../src/scripts/movement/rules/robot_character';
 import { parseDash } from '../../../src/scripts/movement/data/dash_ability';
+import { parseMultiJump } from '../../../src/scripts/movement/data/multi_jump_ability';
+import { GameplayResource } from '../../../src/scripts/movement/rules/fuel';
+import { GlideThrusters } from '../../../src/scripts/movement/rules/abilities/multi_jump';
 import { parseRepulsor } from '../../../src/scripts/movement/data/repulsor_ability';
 import { parseTalent } from '../../../src/scripts/movement/data/pilot_talent';
 import { parseMapPhysics } from '../../../src/scripts/movement/data/map_physics';
@@ -121,13 +124,20 @@ export function lokiOn(
   return chassisOn(LOKI, hulls, location, level);
 }
 
-/** A chassis on a fixture world, walking at `location` (capsule centre). */
+/** A chassis on a fixture world, walking at `location` (capsule centre).
+ * The air control is the chassis's Jump Jet's, or its Glide Thrusters'
+ * (four-legged), whichever it has: both setups copy it into the CMC. */
 export function chassisOn(
   chassisId: string,
   hulls: HullCollider[],
   location: Vec3,
   level: number | null = null
 ): TunedCharacterMovement {
+  const glide = parseMultiJump(
+    readTable('Ability'),
+    readTable('CharacterModule'),
+    chassisId
+  );
   const world = new ExactCollisionWorld({ ...emptyColliderSet(), hulls });
   const c = new TunedCharacterMovement(
     world,
@@ -136,11 +146,13 @@ export function chassisOn(
     {
       properties: chassisProperties(chassisId, level),
       tierSource: { name: 'Tiers', value: '', source: 'finding', note: '' },
-      airControl: parseJetpackAirControl(
-        readTable('Ability'),
-        readTable('CharacterModule'),
-        chassisId
-      ),
+      airControl: glide
+        ? glide.airControl
+        : parseJetpackAirControl(
+            readTable('Ability'),
+            readTable('CharacterModule'),
+            chassisId
+          ),
     },
     lokiParams()
   );
@@ -328,4 +340,59 @@ export function chassisRobot(
   );
   robot.respawn(location);
   return robot;
+}
+
+/**
+ * A four-legged chassis with fuel and Glide Thrusters only (4L-3): the
+ * movement component plus `ASCharacter::CharacterMovementUpdated`'s order
+ * for this ability (fuel regeneration, then the ability tick;
+ * robot_character.ts). Pneumatic Vault (4L-2) is not ported, and
+ * RobotCharacter needs a Jump Jet and dash (four-legged robots are 4L-1),
+ * so the tests drive this stand-in. Gravity scale stays BP_Character's
+ * 1.2: nothing on four legs writes it (findings/static-4l-2026-12-15.md A).
+ */
+export interface GlideRobot {
+  movement: TunedCharacterMovement;
+  fuel: GameplayResource;
+  glide: GlideThrusters;
+  /** One movement update with the move input and the jump key held. */
+  update(dt: number, input: Vec3, jump: boolean): void;
+}
+
+export function glideRobot(
+  chassisId: string,
+  hulls: HullCollider[],
+  location: Vec3,
+  options: Pick<RobotOptions, 'fuelMax' | 'level'> = {}
+): GlideRobot {
+  const data = parseMultiJump(
+    readTable('Ability'),
+    readTable('CharacterModule'),
+    chassisId
+  );
+  if (!data) throw new Error(`${chassisId}: no Glide Thrusters`);
+  const movement = chassisOn(chassisId, hulls, location, options.level ?? null);
+  const defaults = parseFuelResource(readTable('Character'));
+  const fuel = new GameplayResource(
+    options.fuelMax ??
+      chassisFuel(chassisId, options.level ?? null).fuelCapacity,
+    defaults.RegenPerSecond
+  );
+  const glide = new GlideThrusters(movement, fuel, data);
+  movement.onMovementUpdated = (dt) => {
+    fuel.regenerate(dt);
+    glide.tick(dt);
+  };
+  glide.reset();
+  fuel.reset();
+  movement.teleport(location);
+  return {
+    movement,
+    fuel,
+    glide,
+    update(dt, input, jump) {
+      glide.setInput(jump);
+      movement.performMovement(dt, input);
+    },
+  };
 }

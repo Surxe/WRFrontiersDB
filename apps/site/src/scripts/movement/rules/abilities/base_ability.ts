@@ -33,10 +33,13 @@ import { f32 } from '../../math/vec';
 
 export type AbilityState = 'inactive' | 'idle' | 'cast' | 'active';
 
-/** The base state machine's transitions, by state and event. */
-const TRANSITIONS: Readonly<
+/** A state machine's transitions, by state and event. */
+export type TransitionTable = Readonly<
   Record<AbilityState, Readonly<Partial<Record<number, AbilityState>>>>
-> = {
+>;
+
+/** The base state machine's transitions, by state and event. */
+const TRANSITIONS: TransitionTable = {
   inactive: { 1: 'idle' },
   idle: { 4: 'cast', 2: 'inactive' },
   cast: { 7: 'active', 8: 'inactive' },
@@ -83,10 +86,21 @@ export abstract class BaseAbility {
     return this.state === 'active';
   }
 
-  /** The state's "can activate" (state vtable `+0x18`): true in Idle only. */
-  private canActivateInState(): boolean {
+  /** The state machine's transitions (a subclass with its own builder,
+   * vtable `+0x380`, overrides them). */
+  protected get transitions(): TransitionTable {
+    return TRANSITIONS;
+  }
+
+  /** The state's "can activate" (state vtable `+0x18`): true in Idle only
+   * (`0x140b9c1f0`); Inactive, Cast and Active answer false. */
+  protected canActivateInState(): boolean {
     return this.state === 'idle';
   }
+
+  /** What a subclass's Active state runs on entry before the generic
+   * Active entry (`0x1452f36a0`); nothing in the base. */
+  protected beforeActiveEnter(): void {}
 
   /** Time since the active state started, s (`0x1452e7e80`). */
   elapsed(): number {
@@ -118,11 +132,11 @@ export abstract class BaseAbility {
 
   // ---- Dispatch ----
 
-  private fire(event: number): void {
+  protected fire(event: number): void {
     this.queue.push(event);
     if (this.queue.length > 1) return;
     while (this.queue.length > 0) {
-      const to = TRANSITIONS[this.state][this.queue[0]];
+      const to = this.transitions[this.state][this.queue[0]];
       if (to) this.transition(to);
       this.queue.shift();
     }
@@ -145,7 +159,8 @@ export abstract class BaseAbility {
       case 'cast': // 0x1452f3710: CastDuration 0
         this.fire(7);
         return;
-      case 'active': // 0x1452cefe0
+      case 'active': // 0x1452f36a0 -> 0x1452cefe0
+        this.beforeActiveEnter();
         this.doActivate();
         // 0x145300a80: the active time; 0 or less ends at once.
         this.remaining = f32(this.initialDuration);

@@ -104,6 +104,14 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
   frictionEnabled = true;
   /** LastUpdateVelocity: the velocity at the end of the last update. */
   lastUpdateVelocity: Vec3 = ZERO;
+  /** LastUpdateVelocity as OnCharacterMovementUpdated sees it: stock
+   * PerformMovement broadcasts before it sets `LastUpdateVelocity =
+   * Velocity` (CharacterMovementComponent.cpp lines 2889 and 2945), so the
+   * ability ticks read the previous update's end velocity
+   * (findings/static-4l-2026-12-15.md B.3; Glide Thrusters,
+   * findings/4l-3-glide-2026-12-16.md). `lastUpdateVelocity` is already
+   * this update's by then. */
+  delegateLastUpdateVelocity: Vec3 = ZERO;
   /** The input ConsumeInputVector kept (+0x11f0). */
   consumedInput: Vec3 = ZERO;
   /** The last move's saved hit (+0x1d28). */
@@ -134,6 +142,10 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
    * before the mode changes: `lastUpdateVelocity` is still the velocity
    * before this update. The landing's camera shake. */
   onLanded: (() => void) | null = null;
+  /** ACharacter's MovementModeChangedDelegate, broadcast after the mode
+   * changed with the previous mode (stock `ACharacter::OnMovementModeChanged`).
+   * Glide Thrusters binds `HandleMovementModeChanged` to it (`0x145322250`). */
+  onMovementModeChanged: ((previous: MovementMode) => void) | null = null;
 
   constructor(
     collision: CollisionWorld,
@@ -218,6 +230,7 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
     if (this.params.orientRotationToMovement)
       physicsRotation(this, f32(deltaSeconds));
     this.onPhysicsRotation?.(f32(deltaSeconds));
+    this.delegateLastUpdateVelocity = this.lastUpdateVelocity;
     this.lastUpdateVelocity = this.velocity;
     this.onMovementUpdated?.(f32(deltaSeconds));
   }
@@ -237,6 +250,7 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
     this.lastMoveHit = null;
     this.lastWallHit = null;
     this.lastUpdateVelocity = ZERO;
+    this.delegateLastUpdateVelocity = ZERO;
   }
 
   /** WRF SetMovementMode (`0x1455a2d00`: no walking while
@@ -244,8 +258,10 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
    * clears the forced turn). */
   override setMovementMode(mode: MovementMode): void {
     if (mode === 'walking' && this.walkingModeBlockers.active) return;
-    if (mode !== this.movementMode) this.endForcedTurn();
+    const previous = this.movementMode;
+    if (mode !== previous) this.endForcedTurn();
     super.setMovementMode(mode);
+    if (this.movementMode !== previous) this.onMovementModeChanged?.(previous);
   }
 
   // ---- Getters (steps 2 to 4) ----
