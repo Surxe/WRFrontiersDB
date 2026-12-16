@@ -281,6 +281,18 @@ def parse_curve_asset(curve_ref: dict) -> dict:
         raise ValueError(f"Curve asset {curve_path} has no FloatCurve")
     return {"curve_ref": path_to_id(curve_path), "EditorCurveData": float_curve}
 
+def p_runtime_float_curve(data):
+    """An FRuntimeFloatCurve: the ExternalCurve asset's FloatCurve when set, else the
+    inline EditorCurveData. The engine reads the asset's curve when ExternalCurve is set
+    and ignores the inline keys, which may still be stored. Raises when neither is there:
+    a camera rig or a Glide action without its curve would publish wrong values."""
+    external = data.get("ExternalCurve")
+    if external:
+        return parse_curve_asset(external)
+    if "EditorCurveData" in data:
+        return {"EditorCurveData": data["EditorCurveData"]}
+    raise ValueError(f"Runtime float curve with neither ExternalCurve nor EditorCurveData: {data}")
+
 ###############################
 #           String            #
 ###############################
