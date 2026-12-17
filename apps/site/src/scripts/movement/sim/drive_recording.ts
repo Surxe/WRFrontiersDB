@@ -14,7 +14,7 @@
  *
  * Numbers are float64 as the session had them; JSON keeps them exact.
  */
-import type { Vec3 } from '../math/vec';
+import { ZERO, type Vec3 } from '../math/vec';
 import type { InputState } from '../input/input_state';
 import type { Capsule } from '../collision/world';
 import type { CameraRigKind } from '../data/torso_camera';
@@ -84,10 +84,16 @@ export interface RecordedState {
   mode: string;
   gravityScale: number;
   fuel: number;
+  /** The Jump Jet's and the dash's states ('none': the chassis lacks
+   * it, as four legs do). */
   jet: string;
   dash: string;
+  /** Glide Thrusters' state (four legs); absent: the chassis lacks it, or
+   * a recording made before 4L-1. */
+  glide?: string;
   dashCooldown: number;
-  /** The dash's direction (set when it starts) and aim (point - capsule). */
+  /** The dash's direction (set when it starts; zero without a dash) and
+   * the aim (point - capsule). */
   dashDirection: Vec3;
   dashAim: Vec3;
   /** The camera the aim was traced from, and the traced point. */
@@ -133,11 +139,12 @@ export function captureState(
     mode: m.movementMode,
     gravityScale: m.params.gravityScale,
     fuel: robot.fuel.value,
-    jet: robot.jetpack.state,
-    dash: robot.dash.state,
-    dashCooldown: robot.dash.cooldownRemaining,
-    dashDirection: copy(robot.dash.direction),
-    dashAim: copy(robot.dash.aim),
+    jet: robot.jetpack?.state ?? 'none',
+    dash: robot.dash?.state ?? 'none',
+    ...(robot.glide ? { glide: robot.glide.state } : {}),
+    dashCooldown: robot.dash?.cooldownRemaining ?? 0,
+    dashDirection: copy(robot.dash?.direction ?? ZERO),
+    dashAim: copy(robot.aim),
     camera: session.lastCamera ? copy(session.lastCamera.location) : null,
     aimPoint: session.lastAim ? copy(session.lastAim.point) : null,
     aimHit: session.lastAim?.hit ?? false,

@@ -22,7 +22,7 @@ import {
 } from '../../src/scripts/movement/data/jump_ability';
 import { GameplayResource } from '../../src/scripts/movement/rules/fuel';
 import { JETPACK_HOLDER } from '../../src/scripts/movement/rules/abilities/jetpack';
-import type { RobotCharacter } from '../../src/scripts/movement/rules/robot_character';
+import type { TwoLeggedRobot } from './support/rules_fixture';
 import {
   box,
   chassisRobot,
@@ -61,12 +61,12 @@ function standing(options: RobotOptions = {}, chassis = LOKI) {
   return r;
 }
 
-function idle(r: RobotCharacter, ticks: number): void {
+function idle(r: TwoLeggedRobot, ticks: number): void {
   for (let i = 0; i < ticks; i++)
     r.update(DT, STILL, { jump: false, dash: false, aim: AIM });
 }
 
-function hold(r: RobotCharacter, ticks: number, jump = true): void {
+function hold(r: TwoLeggedRobot, ticks: number, jump = true): void {
   for (let i = 0; i < ticks; i++)
     r.update(DT, STILL, { jump, dash: false, aim: AIM });
 }

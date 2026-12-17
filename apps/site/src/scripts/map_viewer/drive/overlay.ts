@@ -57,20 +57,33 @@ export class DriveOverlay {
   ): void {
     const m = session.movement;
     const robot = session.robot;
+    const { jetpack, dash, glide } = robot;
     const floor = m.currentFloor;
     const fps = summary.frameMs.mean > 0 ? 1000 / summary.frameMs.mean : 0;
     const lines = [
       `DRIVE MODE: UE 5.4 movement + WRF's rules + exported tuning`,
       `${session.chassisId} (${session.chassisLevel.moduleId} level ${session.chassisLevel.level}) -> ${session.movementType.id}`,
       locked
-        ? 'WASD move, Space jump (hold to fly), Left Shift dash, E repulsor, mouse look, T respawn, N next spawn, 1-6 one tier / 0 game blend, B hitboxes (damage), Z tap swap shoulder / hold 0.5 s shoulder-centre camera (V at once), H details (+ aim point), Esc release'
+        ? `WASD move, ${keyHelp(session)}, E repulsor, mouse look, T respawn, N next spawn, 1-6 one tier / 0 game blend, B hitboxes (damage), Z tap swap shoulder / hold 0.5 s shoulder-centre camera (V at once), H details (+ aim point), Esc release`
         : 'Click "Fly" (or press F) to capture the mouse and drive',
       '',
       `Speed     ${Math.round(size2D(m.velocity))} cm/s ground, ${Math.round(m.velocity.z)} cm/s vertical`,
       `Mode      ${m.movementMode}`,
-      `Fuel      ${robot.fuel.value.toFixed(2)} / ${robot.fuel.maxValue}${robot.fuel.regenBlockers.active ? ' (no regen)' : ''}; jump costs ${session.jetpack.jumpFuelCost}, a dash needs ${robot.dash.startFuel}`,
-      `Jump Jet  ${robot.jetpack.state}, gravity scale ${m.params.gravityScale}`,
-      `Dash      ${robot.dash.state}${robot.dash.isActive ? ` ${robot.dash.elapsed().toFixed(2)} / ${robot.dash.initialDuration} s` : ''}${robot.dash.cooldownRemaining > 0 ? `, cooldown ${robot.dash.cooldownRemaining.toFixed(2)} s` : ''}${robot.dash.canDash ? '' : ', not enough fuel'}`,
+      `Fuel      ${robot.fuel.value.toFixed(2)} / ${robot.fuel.maxValue}${robot.fuel.regenBlockers.active ? ' (no regen)' : ''}${jetpack ? `; jump costs ${jetpack.data.jumpFuelCost}` : ''}${glide ? `; jump costs ${glide.cost(false)} on the ground, ${glide.cost(true)} in the air` : ''}${dash ? `, a dash needs ${dash.startFuel}` : ''}`,
+      ...(jetpack
+        ? [`Jump Jet  ${jetpack.state}, gravity scale ${m.params.gravityScale}`]
+        : []),
+      ...(glide
+        ? [
+            `Glide     ${glide.state}, ${glide.airJumps} air jumps, ${glide.sinceLastAction.toFixed(2)} s since the last, gravity scale ${m.params.gravityScale}`,
+          ]
+        : []),
+      ...(dash
+        ? [
+            `Dash      ${dash.state}${dash.isActive ? ` ${dash.elapsed().toFixed(2)} / ${dash.initialDuration} s` : ''}${dash.cooldownRemaining > 0 ? `, cooldown ${dash.cooldownRemaining.toFixed(2)} s` : ''}${dash.canDash ? '' : ', not enough fuel'}`,
+          ]
+        : []),
+      ...robot.unported.map((u) => `${u.name.padEnd(9)} not ported`),
       ...(robot.repulsor
         ? [
             `Repulsor  level ${robot.repulsor.data.level}, ${(robot.repulsor.data.impulsePower / m.params.mass).toFixed(0)} cm/s back + ${(robot.repulsor.data.minVerticalImpulsePower / m.params.mass).toFixed(0)} up, fired ${robot.repulsor.fired}`,
@@ -126,4 +139,20 @@ export class DriveOverlay {
   dispose(): void {
     this.node.remove();
   }
+}
+
+/** What Space and Left Shift do on this chassis. */
+export function keyHelp(session: MovementSession): string {
+  const { jetpack, dash, glide, unported } = session.robot;
+  const space = jetpack
+    ? 'Space jump (hold to fly)'
+    : glide
+      ? 'Space Glide Thrusters'
+      : 'Space nothing';
+  const shift = dash
+    ? 'Left Shift dash'
+    : unported.length > 0
+      ? `Left Shift nothing (${unported.map((u) => u.name).join(', ')} not ported)`
+      : 'Left Shift nothing';
+  return `${space}, ${shift}`;
 }

@@ -508,7 +508,8 @@ export class DriveMode {
     this.gaps = knownGaps(
       this.session.values(),
       this.session.unapplied(),
-      drawsModel
+      drawsModel,
+      this.session.robot.glide !== null
     );
     console.warn('[movement] known gaps:\n' + formatKnownGaps(this.gaps));
     if (model && this.session.robot.meshPose) {
@@ -842,8 +843,10 @@ export class DriveMode {
       speed: size(m.velocity),
       fuel: robot.fuel.value,
       fuelMax: robot.fuel.maxValue,
-      jumpCost: session.jetpack.jumpFuelCost,
-      dashFuel: robot.dash.startFuel,
+      jumpCost: robot.jetpack
+        ? robot.jetpack.data.jumpFuelCost
+        : (robot.glide?.cost(!m.isMovingOnGround()) ?? null),
+      dashFuel: robot.dash?.startFuel ?? null,
       noRegen: robot.fuel.regenBlockers.active,
       spawn: this.spawnLabel(),
       recording: this.recorder

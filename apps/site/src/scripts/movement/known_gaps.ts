@@ -19,7 +19,10 @@ import {
   type UnappliedField,
   type ValueProvenance,
 } from './placeholders';
-import { ABILITY_KNOWN_GAPS } from './rules/abilities/known_gaps';
+import {
+  ABILITY_KNOWN_GAPS,
+  GLIDE_KNOWN_GAPS,
+} from './rules/abilities/known_gaps';
 import { CAMERA_KNOWN_GAPS } from './camera/known_gaps';
 import { MESH_POSE_KNOWN_GAPS } from './rules/mesh_pose/mesh_pose';
 import { RULES_KNOWN_GAPS } from './rules/tuned_movement';
@@ -39,11 +42,13 @@ export function unestablishedValues(
 }
 
 /** The behaviour lists, per layer. `robotModel` false leaves out the mesh
- * pose's (nothing is drawn). */
-export function layerGaps(robotModel = true): KnownGapGroup[] {
+ * pose's (nothing is drawn); `glide` adds Glide Thrusters' (a chassis
+ * with them, four legs and Kernel). */
+export function layerGaps(robotModel = true, glide = false): KnownGapGroup[] {
   return [
     { title: 'Rules', items: RULES_KNOWN_GAPS },
     { title: 'Jump Jet, dash and fuel', items: ABILITY_KNOWN_GAPS },
+    ...(glide ? [{ title: 'Glide Thrusters', items: GLIDE_KNOWN_GAPS }] : []),
     { title: 'Camera and aim', items: CAMERA_KNOWN_GAPS },
     ...(robotModel
       ? [{ title: 'Robot model', items: MESH_POSE_KNOWN_GAPS }]
@@ -57,7 +62,8 @@ export function layerGaps(robotModel = true): KnownGapGroup[] {
 export function knownGaps(
   values: readonly ValueProvenance[],
   unapplied: readonly UnappliedField[],
-  robotModel = true
+  robotModel = true,
+  glide = false
 ): KnownGapGroup[] {
   const groups: KnownGapGroup[] = [
     {
@@ -66,7 +72,7 @@ export function knownGaps(
         (v) => `${sourceLabel(v.source)}: ${v.name} = ${v.value} (${v.note})`
       ),
     },
-    ...layerGaps(robotModel),
+    ...layerGaps(robotModel, glide),
     {
       title: 'Loaded, not applied',
       items: unapplied.map((f) => `${f.name}: ${f.why}`),

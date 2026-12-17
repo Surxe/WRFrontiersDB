@@ -1,6 +1,8 @@
 /**
- * Data layer, every drivable chassis (MVP session 6b): the 39 two-legged
- * chassis come from CharacterModule.json (Kernel excluded by name), the
+ * Data layer, every drivable chassis (MVP session 6b, 4L-1): the 39
+ * two-legged chassis with a Jump Jet and a dash, Kernel (two-legged tuning,
+ * four-legged abilities) and the four-legged chassis come from
+ * CharacterModule.json, the
  * `chassis=` and `level=` values resolve or fail loudly, and each chassis
  * loads everything drive mode needs (movement type, per-level stats, Jump
  * Jet, dash, model with its Pelvis pivot and hitboxes, the chassis
@@ -9,7 +11,10 @@
 import { Matrix4 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
+  drivableChassis,
   EXCLUDED_CHASSIS,
+  FOUR_LEGGED_ABILITIES,
+  fourLeggedChassis,
   resolveChassis,
   twoLeggedChassis,
 } from '../../src/scripts/movement/data/chassis_list';
@@ -20,6 +25,7 @@ import {
 import { ExactCollisionWorld } from '../../src/scripts/movement/collision/exact/world';
 import { emptyColliderSet } from '../../src/scripts/movement/collision/exact/colliders';
 import { size2D, vec } from '../../src/scripts/movement/math/vec';
+import { knownGaps } from '../../src/scripts/movement/known_gaps';
 import { hitboxPrimitives } from '../../src/scripts/robot/model/hitbox';
 import { FLOOR, readTable, restingZ } from './support/rules_fixture';
 import { driveSession, drivingInput, readModel } from './support/drive_session';
@@ -27,14 +33,33 @@ import { driveSession, drivingInput, readModel } from './support/drive_session';
 const characterModules = readTable('CharacterModule');
 const modules = readTable('Module');
 const chassis = twoLeggedChassis(characterModules);
+const fourLegged = fourLeggedChassis(characterModules);
+const KERNEL = 'BP_Module_Kernel_Chassis.0';
 
 describe('the drivable chassis list', () => {
-  it('is the 39 two-legged chassis, Kernel excluded', () => {
+  it('is the 39 two-legged chassis, Kernel and the 5 four-legged ones', () => {
     expect(chassis).toHaveLength(39);
     expect(chassis).toContain('BP_Module_Loki_Chassis.0');
     expect(chassis).toContain('BP_Module_RelicTyr_Chassis.0');
-    expect(chassis).not.toContain('BP_Module_Kernel_Chassis.0');
-    expect(Object.keys(EXCLUDED_CHASSIS)).toEqual(['Kernel']);
+    expect(chassis).not.toContain(KERNEL);
+    expect(Object.keys(FOUR_LEGGED_ABILITIES)).toEqual(['Kernel']);
+    // stages/1.0.md counts FourLegs 7, FourLegsBig 1; the three Spider
+    // prototypes are excluded (chassis_list.ts).
+    expect(fourLegged).toEqual([
+      'BP_Module_Anansi_Chassis.0',
+      'BP_Module_Kumo_Chassis.0',
+      'BP_Module_Nipper_Chassis.0',
+      'BP_Module_Norna_Chassis.0',
+      'BP_Module_Spire_Chassis.0',
+    ]);
+    expect(Object.keys(EXCLUDED_CHASSIS)).toEqual([
+      'Spider',
+      'SpiderBig',
+      'Spider_V2',
+    ]);
+    expect(drivableChassis(characterModules)).toEqual(
+      [...chassis, KERNEL, ...fourLegged].sort()
+    );
     // Every one has the two-legged movement type.
     for (const id of chassis)
       expect(
@@ -55,12 +80,26 @@ describe('the drivable chassis list', () => {
     );
   });
 
-  it('fails loudly on an unknown or excluded chassis', () => {
-    expect(() => resolveChassis(characterModules, 'Kernel')).toThrow(
-      /not in the MVP.*four-legged/
+  it('resolves the four-legged chassis and Kernel', () => {
+    expect(resolveChassis(characterModules, 'kumo')).toBe(
+      'BP_Module_Kumo_Chassis.0'
     );
+    expect(resolveChassis(characterModules, 'Kernel')).toBe(KERNEL);
+  });
+
+  it('fails loudly on an unknown chassis', () => {
     expect(() => resolveChassis(characterModules, 'Nope')).toThrow(
-      /no such two-legged chassis \(39: Alpha, Angler/
+      /no such drivable chassis \(45: Alpha, Anansi/
+    );
+    expect(() => resolveChassis(characterModules, 'spiderbig')).toThrow(
+      /not drivable \(a prototype/
+    );
+    expect(() =>
+      resolveChassis(characterModules, 'BP_Module_Spider_Chassis_V2.0')
+    ).toThrow(/not drivable/);
+    // The monowheel is MW-1's.
+    expect(() => resolveChassis(characterModules, 'Helios')).toThrow(
+      /no such drivable chassis/
     );
   });
 
@@ -119,5 +158,102 @@ describe.each(chassis)('%s', (id) => {
       const pose = session.robot.meshPose!.pose;
       expect(Number.isFinite(pose.location.z)).toBe(true);
     }
+  });
+});
+
+/** What Space does: the Jump Jet's Jump, or a Glide ground action. */
+const jumped = (session: ReturnType<typeof driveSession>): boolean => {
+  const r = session.robot;
+  return r.jetpack
+    ? r.jetpack.state === 'jump'
+    : r.glide?.groundAction.active === true;
+};
+
+describe.each([...fourLegged, KERNEL])('%s', (id) => {
+  it('loads every level and its model', () => {
+    const top = parseChassisLevel(modules, id, null);
+    for (let level = 1; level <= top.maxLevel; level++)
+      expect(parseChassisLevel(modules, id, level).maxSpeed).toBeGreaterThan(0);
+    expect(readModel(id).meshes.length).toBeGreaterThan(0);
+  });
+
+  it('drives on flat ground and jumps on Space, with its own abilities', () => {
+    const world = new ExactCollisionWorld({
+      ...emptyColliderSet(),
+      hulls: [FLOOR],
+    });
+    // The four-legged mesh pose is not ported: drive mode draws the
+    // capsule (drive_mode.ts meshPoseSetup), so the session runs without.
+    const session = driveSession({
+      world,
+      chassisId: id,
+      spawn: vec(0, 0, restingZ(0) + 50),
+      spawnYaw: 90,
+      meshPose: false,
+    });
+    const r = session.robot;
+    const kinds = session.abilities.map((a) => a.kind);
+    if (r.glide) {
+      // Vault then Glide, the Vault not ported (4L-2).
+      expect(kinds).toEqual(['unported', 'glide']);
+      expect(r.unported.map((u) => u.name)).toEqual(['Pneumatic Vault']);
+      expect(r.jetpack).toBeNull();
+      expect(r.dash).toBeNull();
+    } else expect(r.jetpack).not.toBeNull();
+    for (let i = 0; i < 120; i++) session.update(1 / 60, drivingInput(90));
+    const m = session.movement;
+    expect(m.movementMode).toBe('walking');
+    expect(m.location.y).toBeGreaterThan(500);
+    expect(size2D(m.velocity)).toBeLessThanOrEqual(
+      session.chassisLevel.maxSpeed * 1.001
+    );
+    let any = false;
+    for (let i = 0; i < 10; i++) {
+      session.update(1 / 60, { ...drivingInput(90), jump: i < 4 });
+      any ||= jumped(session);
+    }
+    expect(any).toBe(true);
+  });
+});
+
+describe('a four-legged session in drive mode', () => {
+  it("lists Glide Thrusters' gaps, the Vault as not ported, and its rows", () => {
+    const world = new ExactCollisionWorld({
+      ...emptyColliderSet(),
+      hulls: [FLOOR],
+    });
+    const session = driveSession({
+      world,
+      chassisId: 'BP_Module_Kumo_Chassis.0',
+      spawn: vec(0, 0, restingZ(0)),
+      meshPose: false,
+    });
+    const groups = knownGaps(
+      session.values(),
+      session.unapplied(),
+      false,
+      session.robot.glide !== null
+    );
+    expect(groups.map((g) => g.title)).toContain('Glide Thrusters');
+    const values = groups.find((g) => g.title === "Values not yet the game's");
+    expect(
+      values?.items.some((i) => /Pneumatic Vault = not ported/.test(i))
+    ).toBe(true);
+    const names = session.values().map((v) => v.name);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'Glide Thrusters',
+        'Glide delays',
+        'Glide air control',
+        'Jump key',
+        'Gravity scale now',
+      ])
+    );
+    expect(names).not.toContain('Jump Jet');
+    expect(names).not.toContain('Dash Thrusters');
+    const gravity = session
+      .values()
+      .find((v) => v.name === 'Gravity scale now');
+    expect(gravity?.value).toMatch(/^1\.2\d* \(BP_Character's, for life\)/);
   });
 });

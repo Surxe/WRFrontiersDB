@@ -65,8 +65,6 @@ import {
 import type { CollisionWorld } from '../../src/scripts/movement/collision/world';
 import { RobotCharacter } from '../../src/scripts/movement/rules/robot_character';
 import { parseFuelResource } from '../../src/scripts/movement/data/character';
-import { parseJetpack } from '../../src/scripts/movement/data/jump_ability';
-import { parseDash } from '../../src/scripts/movement/data/dash_ability';
 import {
   FLOOR,
   chassisAnim,
@@ -75,6 +73,7 @@ import {
   chassisOn,
   readTable,
   restingZ,
+  chassisAbilities,
 } from './support/rules_fixture';
 
 const DT = 1 / 60;
@@ -698,8 +697,7 @@ export function posedRobot(chassisId = LOKI): RobotCharacter {
   const robot = new RobotCharacter(
     c,
     parseFuelResource(readTable('Character')),
-    parseJetpack(readTable('Ability'), readTable('CharacterModule'), chassisId),
-    parseDash(readTable('Ability'), readTable('CharacterModule'), chassisId),
+    chassisAbilities(chassisId),
     chassisFuel(chassisId),
     {
       settings: chassisAnim(chassisId),
@@ -789,7 +787,7 @@ describe('the mesh pose on the rules layer (Loki)', () => {
     const robot = posedRobot();
     for (let n = 0; n < 10; n++) robot.update(DT, ZERO, NO_ABILITY);
     robot.update(DT, ZERO, { ...NO_ABILITY, jump: true });
-    expect(robot.jetpack.state).toBe('jump');
+    expect(robot.jetpack?.state).toBe('jump');
     let lowest = 0;
     for (let n = 0; n < 40; n++) {
       robot.update(DT, ZERO, NO_ABILITY);

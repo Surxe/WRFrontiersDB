@@ -11,16 +11,28 @@
  * Fields the simulation applies are required and fail loudly; the rest are
  * null when not exported.
  *
+ * Two curves have keys in that default: the `USMovementProperties`
+ * constructor (`0x14550aef0`) adds them with `FRichCurve::AddKey`
+ * (`CONSTRUCTOR_CURVES`). A tier that keeps them cooks as
+ * `EditorCurveData: {}`, not as a missing field: the curve's transient
+ * `KeyHandlesToIndices` (compared by `CompareScriptStruct`, never saved)
+ * holds handles the archetype's AddKey made, so the struct is "not
+ * identical" and written, while every saved field equals the archetype's
+ * and is left out (findings/4l-1-tuning-ground-2026-12-16.md). An empty
+ * curve would cook as `Keys: []`. So `{}` and a missing field both mean the
+ * constructor's curve. Every four-legged tier keeps the pitch curve.
+ *
  * Curves are keyed by speed (cm/s) or angle (degrees) as the field names
  * say; what each field means to the game is a reverse-engineering question
  * (the brief's steps 2 to 4), not answered here.
  */
-import { parseRichCurve, type RichCurve } from './rich_curve';
+import { parseRichCurve, type CurveKey, type RichCurve } from './rich_curve';
 
 /** One entry of `movement_properties`. */
 export interface MovementTier {
   accelerationDependenceOnSpeed: RichCurve;
-  accelerationDependenceOnPitch: RichCurve | null;
+  /** The constructor's curve when the tier keeps it (CONSTRUCTOR_CURVES). */
+  accelerationDependenceOnPitch: RichCurve;
   brakingDecelerationDependenceOnSpeed: RichCurve;
   emergencyDecelerationDependenceOnInputOpposition: RichCurve | null;
   yawRateDependenceOnSpeed: RichCurve | null;
@@ -77,6 +89,50 @@ function xy(raw: Raw, field: string, where: string): { x: number; y: number } {
 const curve = (raw: Raw, field: string, where: string): RichCurve =>
   parseRichCurve(raw[field], `${where}.${field}`);
 
+/** A key as `FRichCurve::AddKey` makes it: `FRichCurveKey(Time, Value)`,
+ * linear, tangents 0 (UE 5.4.4 RichCurve.h). */
+const addedKey = (time: number, value: number): CurveKey => ({
+  time: Math.fround(time),
+  value: Math.fround(value),
+  interpMode: 'RCIM_Linear',
+  arriveTangent: 0,
+  leaveTangent: 0,
+});
+
+/** The curves the `USMovementProperties` constructor (`0x14550aef0`)
+ * fills: `AddKey(0, 2000)` on `AccelerationDependenceOnSpeed` (`+0x38`),
+ * `AddKey(-90, -2048)` and `AddKey(90, 2048)` on
+ * `AccelerationDependenceOnPitch` (`+0xc0`); no default value, constant
+ * extrapolation (FRealCurve's constructor). */
+export const CONSTRUCTOR_CURVES: Readonly<Record<string, RichCurve>> = {
+  AccelerationDependenceOnSpeed: {
+    keys: [addedKey(0, 2000)],
+    preInfinity: 'constant',
+    postInfinity: 'constant',
+    defaultValue: null,
+  },
+  AccelerationDependenceOnPitch: {
+    keys: [addedKey(-90, -2048), addedKey(90, 2048)],
+    preInfinity: 'constant',
+    postInfinity: 'constant',
+    defaultValue: null,
+  },
+};
+
+/** A curve the constructor fills: its own when the tier sets one, else
+ * (missing, or the cooked `EditorCurveData: {}`) the constructor's. */
+function constructorCurve(raw: Raw, field: string, where: string): RichCurve {
+  const value = raw[field] as { EditorCurveData?: Raw } | null | undefined;
+  const data = value?.EditorCurveData;
+  if (
+    value === undefined ||
+    value === null ||
+    (data && typeof data === 'object' && Object.keys(data).length === 0)
+  )
+    return CONSTRUCTOR_CURVES[field];
+  return curve(raw, field, where);
+}
+
 /** An optional field: null when not exported (the struct's default). */
 function optional<T>(
   raw: Raw,
@@ -116,9 +172,14 @@ function parseTier(raw: Raw, where: string): MovementTier {
   ): T | null => optional(raw, field, parse, where);
   return {
     // Applied by the simulation: required.
-    accelerationDependenceOnSpeed: curve(
+    accelerationDependenceOnSpeed: constructorCurve(
       raw,
       'AccelerationDependenceOnSpeed',
+      where
+    ),
+    accelerationDependenceOnPitch: constructorCurve(
+      raw,
+      'AccelerationDependenceOnPitch',
       where
     ),
     brakingDecelerationDependenceOnSpeed: curve(
@@ -130,7 +191,6 @@ function parseTier(raw: Raw, where: string): MovementTier {
     frictionVector: xy(raw, 'FrictionVector', where),
     maxFallingSpeed: num(raw, 'MaxFallingSpeed', where),
     // Not applied yet: null when not exported.
-    accelerationDependenceOnPitch: opt('AccelerationDependenceOnPitch', curve),
     emergencyDecelerationDependenceOnInputOpposition: opt(
       'EmergencyDecelerationDependenceOnInputOpposition',
       curve

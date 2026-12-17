@@ -9,20 +9,26 @@
  * 2. each module's tick (nothing movement-related in the MVP);
  * 3. every ability's tick (`+0x320`) in `ASCharacter::Abilities` order:
  *    the chassis module adds its `Abilities` array in index order
- *    (`0x145527370` -> `0x145578b10`), and every two-legged chassis
- *    Blueprint lists Dash Thrusters before the Jump Jet, so the dash ticks
- *    first and the Jump Jet sees its fuel spend and forces (MVP session 5).
- *    The Repulsor gear (when fitted) ticks after them: a gear module's place
- *    in the module order is unread.
+ *    (`0x145527370` -> `0x145578b10`), which the data keeps as the
+ *    chassis's `abilities_refs` (data/chassis_abilities.ts). Every
+ *    two-legged chassis lists Dash Thrusters before the Jump Jet, so the
+ *    dash ticks first and the Jump Jet sees its fuel spend and forces (MVP
+ *    session 5); four-legged ones list Pneumatic Vault before Glide
+ *    Thrusters. The Repulsor gear (when fitted) ticks after them: a gear
+ *    module's place in the module order is unread.
+ *
+ * The robot holds whichever of the ported abilities its chassis has; an
+ * ability not ported yet (Pneumatic Vault, 4L-2) is listed in `unported`
+ * and does nothing.
  */
-import { ZERO, type Vec3 } from '../math/vec';
-import type { JetpackData } from '../data/jump_ability';
-import type { DashData } from '../data/dash_ability';
+import { vec, ZERO, type Vec3 } from '../math/vec';
+import type { ChassisAbilityData } from '../data/chassis_abilities';
 import type { FuelResourceDefaults } from '../data/character';
 import type { ChassisLevel } from '../data/chassis_level';
 import type { ValueProvenance } from '../placeholders';
 import { Jetpack } from './abilities/jetpack';
 import { DashAbility } from './abilities/dash';
+import { GlideThrusters } from './abilities/multi_jump';
 import { RepulsorAbility } from './abilities/repulsor';
 import type { RepulsorData } from '../data/repulsor_ability';
 import { GameplayResource } from './fuel';
@@ -46,8 +52,12 @@ export type ChassisFuel = Pick<
   'moduleId' | 'level' | 'fuelCapacity'
 >;
 
+/** A ported chassis ability, as the robot ticks it. */
+export type ChassisAbility = Jetpack | DashAbility | GlideThrusters;
+
 export interface AbilityInput {
-  /** The jump input is held (the Jump Jet's activation-held flag). */
+  /** The jump input is held (Space: the Jump Jet's activation-held flag,
+   * or Glide Thrusters' press). */
   jump: boolean;
   /** The dash input is held (a press sets the dash's activation flag). */
   dash: boolean;
@@ -59,8 +69,16 @@ export interface AbilityInput {
 
 export class RobotCharacter {
   readonly fuel: GameplayResource;
-  readonly jetpack: Jetpack;
-  readonly dash: DashAbility;
+  /** The chassis's ported abilities in tick order (`abilities_refs`). */
+  readonly abilities: readonly ChassisAbility[];
+  /** The chassis's Jump Jet (null: none, as on four legs). */
+  readonly jetpack: Jetpack | null;
+  /** The chassis's Dash Thrusters (null: none). */
+  readonly dash: DashAbility | null;
+  /** The chassis's Glide Thrusters (null: none, as on two legs). */
+  readonly glide: GlideThrusters | null;
+  /** The chassis's abilities that are not ported (they do nothing). */
+  readonly unported: readonly { id: string; name: string }[];
   /** The Repulsor gear (null: not fitted). */
   readonly repulsor: RepulsorAbility | null;
   /** The visible mesh's pose (null: no model to pose). */
@@ -71,16 +89,18 @@ export class RobotCharacter {
    * tick: where the game updates the camera arm and traces the aim
    * (`0x145586940`: the arm, then `0x14569fb20`, then `0x14557a060`;
    * findings/techs-linux-2026-12-04.md section 5). The session sets
-   * `dash.aim` here. */
+   * `aim` here. */
   onBeforeAbilities: ((deltaSeconds: number) => void) | null = null;
+  private ownAim: Vec3 = vec(1, 0, 0);
   /** Time since this robot spawned, s (the spawn lock's timer). */
   sinceSpawn = 0;
 
   constructor(
     readonly movement: TunedCharacterMovement,
     private readonly fuelDefaults: FuelResourceDefaults,
-    jetpack: JetpackData,
-    dash: DashData,
+    /** The chassis's abilities in `abilities_refs` order
+     * (data/chassis_abilities.ts). */
+    abilities: readonly ChassisAbilityData[],
     /** The fuel maximum: the chassis's FuelCapacity at its level, in place
      * of BP_Character's MaxValue (D29, firing range F1). */
     private readonly chassisFuel: ChassisFuel,
@@ -98,8 +118,25 @@ export class RobotCharacter {
       chassisFuel.fuelCapacity,
       fuelDefaults.RegenPerSecond
     );
-    this.jetpack = new Jetpack(movement, this.fuel, jetpack);
-    this.dash = new DashAbility(movement, this.fuel, dash);
+    const built: ChassisAbility[] = [];
+    const unported: { id: string; name: string }[] = [];
+    let jetpack: Jetpack | null = null;
+    let dash: DashAbility | null = null;
+    let glide: GlideThrusters | null = null;
+    for (const a of abilities) {
+      if (a.kind === 'jetpack')
+        built.push((jetpack = new Jetpack(movement, this.fuel, a.data)));
+      else if (a.kind === 'dash')
+        built.push((dash = new DashAbility(movement, this.fuel, a.data)));
+      else if (a.kind === 'glide')
+        built.push((glide = new GlideThrusters(movement, this.fuel, a.data)));
+      else unported.push({ id: a.id, name: a.name });
+    }
+    this.abilities = built;
+    this.jetpack = jetpack;
+    this.dash = dash;
+    this.glide = glide;
+    this.unported = unported;
     this.repulsor = repulsor ? new RepulsorAbility(movement, repulsor) : null;
     this.talents = new PilotTalents(movement, talents);
     if (this.repulsor)
@@ -111,8 +148,21 @@ export class RobotCharacter {
     const pose = this.meshPose;
     if (pose) {
       movement.onPhysicsRotation = (dt) => pose.afterRotation(dt);
-      this.jetpack.onJumpStarted = () => pose.jumpStarted();
+      // The two-legged mesh's jump reaction; the four-legged one (the
+      // Glide's 0x1455a5050) is not ported.
+      if (this.jetpack) this.jetpack.onJumpStarted = () => pose.jumpStarted();
     }
+  }
+
+  /** Aim target minus capsule location (`AimTarget`, traced each update):
+   * where the dash aims and the Repulsor pushes away from. */
+  get aim(): Vec3 {
+    return this.dash ? this.dash.aim : this.ownAim;
+  }
+
+  set aim(value: Vec3) {
+    this.ownAim = value;
+    if (this.dash) this.dash.aim = value;
   }
 
   /** One movement update: the abilities read the input first (the
@@ -124,9 +174,10 @@ export class RobotCharacter {
   update(deltaSeconds: number, inputVector: Vec3, input: AbilityInput): void {
     const locked = this.spawnLocked;
     this.setSpawnBlockers(locked);
-    this.jetpack.activationHeld = input.jump;
-    this.dash.setInput(input.dash);
-    this.dash.aim = input.aim;
+    if (this.jetpack) this.jetpack.activationHeld = input.jump;
+    this.glide?.setInput(input.jump);
+    this.dash?.setInput(input.dash);
+    this.aim = input.aim;
     this.repulsor?.setInput(input.repulsor ?? false);
     const dt = Math.fround(deltaSeconds);
     this.meshPose?.beforeMovement(dt);
@@ -155,8 +206,7 @@ export class RobotCharacter {
 
   private setSpawnBlockers(locked: boolean): void {
     this.movement.moveInputIgnored = locked;
-    this.jetpack.blocked = locked;
-    this.dash.blocked = locked;
+    for (const a of this.abilities) a.blocked = locked;
     if (this.repulsor) this.repulsor.blocked = locked;
   }
 
@@ -164,24 +214,22 @@ export class RobotCharacter {
   characterMovementUpdated(deltaSeconds: number): void {
     this.onBeforeAbilities?.(deltaSeconds);
     this.fuel.regenerate(deltaSeconds);
-    this.dash.tick(deltaSeconds);
-    this.jetpack.tick(deltaSeconds);
+    for (const a of this.abilities) a.tick(deltaSeconds);
     if (this.repulsor) {
       // GetActorTarget: the same aim point the dash reads, traced this
       // update (onBeforeAbilities).
-      this.repulsor.aim = this.dash.aim;
+      this.repulsor.aim = this.aim;
       this.repulsor.tick(deltaSeconds);
     }
   }
 
-  /** A new robot at `location` facing `yaw` (UE degrees): full fuel, Jump
-   * Jet and dash inactive, the Blueprint's gravity scale. The mesh pose
+  /** A new robot at `location` facing `yaw` (UE degrees): full fuel, the
+   * abilities inactive, the Blueprint's gravity scale. The mesh pose
    * starts aligned with the capsule. */
   respawn(location: Vec3, yaw = 0): void {
-    this.dash.reset();
+    for (const a of this.abilities) a.reset();
     this.repulsor?.reset();
     this.talents.reset();
-    this.jetpack.reset();
     this.fuel.reset();
     this.movement.teleport(location);
     this.movement.setYaw(yaw);
@@ -191,17 +239,79 @@ export class RobotCharacter {
   }
 
   provenance(): ValueProvenance[] {
-    const d = this.jetpack.data;
     const f = this.fuelDefaults;
+    const s = this.movement.params;
+    const cf = this.chassisFuel;
+    return [
+      ...(this.meshPose?.provenance() ?? []),
+      ...this.abilities.flatMap((a) =>
+        a instanceof Jetpack
+          ? this.jetpackProvenance(a)
+          : a instanceof DashAbility
+            ? this.dashProvenance(a)
+            : this.glideProvenance(a)
+      ),
+      ...this.unported.map(
+        (u): ValueProvenance => ({
+          name: u.name,
+          value: 'not ported: its key does nothing',
+          source: 'placeholder',
+          note: `Ability.json ${u.id}, one of the chassis's abilities_refs; not in the simulator yet${u.name === 'Pneumatic Vault' ? ' (4L-2; Left Shift on four legs)' : ''}`,
+        })
+      ),
+      ...this.repulsorProvenance(),
+      ...this.talents.provenance(),
+      {
+        name: 'Mass',
+        value: `${s.mass} kg`,
+        source: 'finding',
+        note: 'stock CMC constructor; neither WRF nor BP_Character writes it (step 5); forces and impulses divide by it',
+      },
+      this.gravityProvenance(),
+      {
+        name: 'Fuel',
+        value: `${this.fuel.value.toFixed(2)} / ${this.fuel.maxValue}, +${f.RegenPerSecond}/s${this.fuel.regenBlockers.active ? ` (blocked: ${this.fuel.regenBlockers.list().join(', ')})` : ''}`,
+        source: 'data',
+        note: `Character.json ${f.id}.gameplay_resources[Fuel]; starts full, regenerates unless a blocker holds (step 5)`,
+      },
+      {
+        name: 'Fuel maximum',
+        value: `${cf.fuelCapacity} (chassis FuelCapacity at level ${cf.level})`,
+        source: 'finding',
+        note: `Module.json ${cf.moduleId} module_scalars FuelCapacity at level ${cf.level}, replacing BP_Character's MaxValue ${f.MaxValue}: measured, firing range F1 2026-11-29 (D29); the native writer is unread`,
+      },
+    ];
+  }
+
+  private gravityProvenance(): ValueProvenance {
+    const s = this.movement.params;
     const j = this.jetpack;
+    if (!j)
+      return {
+        name: 'Gravity scale now',
+        value: `${s.gravityScale} (BP_Character's, for life)`,
+        source: 'finding',
+        note: 'no Jump Jet: nothing else writes GravityScale (findings/static-4l-2026-12-15.md A); measured on four legs, g 1680 on three Kumo falls after Glide jumps (findings/quad-monowheel-linux-2026-12-15.md Q7)',
+      };
+    return {
+      name: 'Gravity scale now',
+      value: `${s.gravityScale} (last write: ${j.gravityWriter})`,
+      source: 'finding',
+      note:
+        j.gravityWriter === 'BP_Character'
+          ? "BP_Character's 1.2 until the first Jump's power ends: measured (firing range G1, G1b)"
+          : 'the native jetpack writes 0 on Fly entry and 1.0 on the Jump and Fly exits, and nothing resets it: falls after a Jump or Fly fit 1400 cm/s2 (firing range G2, J1)',
+    };
+  }
+
+  private jetpackProvenance(j: Jetpack): ValueProvenance[] {
+    const d = j.data;
     const s = this.movement.params;
     const defaulted =
       d.defaulted.length > 0
         ? `; absent, C++ defaults (0x14530da60): ${d.defaulted.join(', ')}`
         : '';
-    const cf = this.chassisFuel;
     return [
-      ...(this.meshPose?.provenance() ?? []),
       {
         name: 'Jump Jet',
         value: `${j.state}${j.state === 'jump' ? ` (${j.jumpTimeRemaining.toFixed(2)} s left)` : ''}; Jump ${d.jumpTime} s at ${d.jetpackJumpAccelerationForce / s.mass} cm/s2, cost ${d.jumpFuelCost}; Fly from fuel ${d.fuelCostToStartAirborne}, ${d.fuelUsagePerSecond}/s`,
@@ -214,35 +324,46 @@ export class RobotCharacter {
         source: 'finding',
         note: `in game jumping has no cooldown (Ethan, D16); the data's ${d.cooldown ? `${d.cooldown.seconds} s ${d.cooldown.policy}` : 'none'} is not applied`,
       },
-      ...this.dashProvenance(),
-      ...this.repulsorProvenance(),
-      ...this.talents.provenance(),
+    ];
+  }
+
+  private glideProvenance(g: GlideThrusters): ValueProvenance[] {
+    const d = g.data;
+    const ground = d.groundAction;
+    const air = d.inAirAction;
+    const penalty = d.inAirJumpFuelCostPenaltyByNum;
+    const defaulted =
+      d.defaulted.length > 0
+        ? `; absent, C++ defaults: ${d.defaulted.join(', ')}`
+        : '';
+    const running = [g.groundAction, g.inAirAction].find((a) => a.active);
+    const ac = d.airControl;
+    return [
       {
-        name: 'Mass',
-        value: `${s.mass} kg`,
-        source: 'finding',
-        note: 'stock CMC constructor; neither WRF nor BP_Character writes it (step 5); forces and impulses divide by it',
-      },
-      {
-        name: 'Gravity scale now',
-        value: `${s.gravityScale} (last write: ${j.gravityWriter})`,
-        source: 'finding',
-        note:
-          j.gravityWriter === 'BP_Character'
-            ? "BP_Character's 1.2 until the first Jump's power ends: measured (firing range G1, G1b)"
-            : 'the native jetpack writes 0 on Fly entry and 1.0 on the Jump and Fly exits, and nothing resets it: falls after a Jump or Fly fit 1400 cm/s2 (firing range G2, J1)',
-      },
-      {
-        name: 'Fuel',
-        value: `${this.fuel.value.toFixed(2)} / ${this.fuel.maxValue}, +${f.RegenPerSecond}/s${this.fuel.regenBlockers.active ? ` (blocked: ${this.fuel.regenBlockers.list().join(', ')})` : ''}`,
+        name: 'Glide Thrusters',
+        value: `${g.state}${running ? ` (${running === g.groundAction ? 'ground' : 'air'} action, ${running.elapsed.toFixed(2)} of ${running.data.duration} s)` : ''}; ${g.airJumps} air jumps since landing; ground jump costs ${ground.fuelUsageOnStart}, air jump ${air.fuelUsageOnStart} x [${penalty.join(', ') || '1'}] by count (next ${g.cost(true)})`,
         source: 'data',
-        note: `Character.json ${f.id}.gameplay_resources[Fuel]; starts full, regenerates unless a blocker holds (step 5)`,
+        note: `Ability.json ${d.id} misc.GroundAction / InAirAction (the continuous force by vertical speed for Duration, the start impulse curve; findings/parser-glide-actions-2026-12-15.md, findings/4l-3-glide-2026-12-16.md)${defaulted}`,
       },
       {
-        name: 'Fuel maximum',
-        value: `${cf.fuelCapacity} (chassis FuelCapacity at level ${cf.level})`,
+        name: 'Glide delays',
+        value: `${d.delayBetweenActions} s between actions${g.cooldownRemaining > 0 ? ` (${g.cooldownRemaining.toFixed(2)} s left)` : ''}; regen blocked ${d.afterJumpFuelRegenerationDelay} s after each; walking blocked ${d.walkingModeBlockingTime} s`,
+        source: 'data',
+        note: 'DelayBetweenActions, AfterJumpFuelRegenerationDelay, WalkingModeBlockingTime against the time since the last action (+0x494, the ability tick 0x145337990); measured: 0.5 s and 2.0 s on Kumo and Anansi (Q9)',
+      },
+      {
+        name: 'Glide air control',
+        value: ac.overrideAirControl
+          ? `${ac.airControl}, boost x${ac.airControlBoostMultiplier} below ${ac.airControlBoostVelocityThreshold} cm/s`
+          : "BP_Character's",
+        source: 'data',
+        note: "bOverrideAirControl and its three fields, copied into the CMC by the setup (0x145325fc0) as the Jump Jet's are",
+      },
+      {
+        name: 'Jump key',
+        value: 'Space',
         source: 'finding',
-        note: `Module.json ${cf.moduleId} module_scalars FuelCapacity at level ${cf.level}, replacing BP_Character's MaxValue ${f.MaxValue}: measured, firing range F1 2026-11-29 (D29); the native writer is unread`,
+        note: "the game's default binding; a press sets the activation flag and a release clears it, and the Inactive entry clears it, so a held key jumps once (findings/4l-3-glide-2026-12-16.md 2.1)",
       },
     ];
   }
@@ -269,8 +390,7 @@ export class RobotCharacter {
     ];
   }
 
-  private dashProvenance(): ValueProvenance[] {
-    const dash = this.dash;
+  private dashProvenance(dash: DashAbility): ValueProvenance[] {
     const d = dash.data;
     const m = this.movement;
     const defaulted =

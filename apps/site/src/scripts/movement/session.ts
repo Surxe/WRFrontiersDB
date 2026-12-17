@@ -14,8 +14,13 @@ import { add, lerp, sub, type Vec3 } from './math/vec';
 import { parseChassis } from './data/chassis';
 import { parseChassisLevel, type ChassisLevel } from './data/chassis_level';
 import { parseMovementType, type MovementType } from './data/movement_type';
-import { parseJetpack } from './data/jump_ability';
-import { parseDash, type DashData } from './data/dash_ability';
+import {
+  chassisAirControl,
+  parseChassisAbilities,
+  type ChassisAbilityData,
+} from './data/chassis_abilities';
+import type { DashData } from './data/dash_ability';
+import type { MultiJumpData } from './data/multi_jump_ability';
 import { parseRepulsor, type RepulsorData } from './data/repulsor_ability';
 import { parseTalent, type TalentData } from './data/pilot_talent';
 import type { FuelResourceDefaults } from './data/character';
@@ -70,7 +75,7 @@ export interface SessionOptions {
   characterModules: Readonly<Record<string, unknown>>;
   /** Parsed `Objects/Module.json`. */
   modules: Readonly<Record<string, unknown>>;
-  /** Parsed `Objects/Ability.json` (the Jump Jet and the dash). */
+  /** Parsed `Objects/Ability.json` (the chassis's abilities). */
   abilities: Readonly<Record<string, unknown>>;
   /** BP_Character's fuel resource (`Character.json`). */
   fuel: FuelResourceDefaults;
@@ -146,8 +151,14 @@ export interface FrameStats {
 export class MovementSession {
   readonly movement: TunedCharacterMovement;
   readonly robot: RobotCharacter;
-  readonly jetpack: JetpackData;
-  readonly dash: DashData;
+  /** The chassis's abilities in tick order (data/chassis_abilities.ts). */
+  readonly abilities: readonly ChassisAbilityData[];
+  /** The Jump Jet's data (null: the chassis has none). */
+  readonly jetpack: JetpackData | null;
+  /** The dash's data (null: the chassis has none). */
+  readonly dash: DashData | null;
+  /** Glide Thrusters' data (null: the chassis has none). */
+  readonly glide: MultiJumpData | null;
   readonly repulsor: RepulsorData | null;
   readonly talents: readonly TalentData[];
   readonly chassisId: string;
@@ -193,16 +204,22 @@ export class MovementSession {
       options.level
     );
     this.tierOverride = options.tierOverride;
-    this.jetpack = parseJetpack(
+    this.abilities = parseChassisAbilities(
       options.abilities,
       options.characterModules,
       options.chassisId
     );
-    this.dash = parseDash(
-      options.abilities,
-      options.characterModules,
-      options.chassisId
-    );
+    let jetpack: JetpackData | null = null;
+    let dash: DashData | null = null;
+    let glide: MultiJumpData | null = null;
+    for (const a of this.abilities) {
+      if (a.kind === 'jetpack') jetpack = a.data;
+      else if (a.kind === 'dash') dash = a.data;
+      else if (a.kind === 'glide') glide = a.data;
+    }
+    this.jetpack = jetpack;
+    this.dash = dash;
+    this.glide = glide;
     this.repulsor = options.repulsor
       ? parseRepulsor(
           options.abilities,
@@ -241,8 +258,7 @@ export class MovementSession {
     this.robot = new RobotCharacter(
       this.movement,
       options.fuel,
-      this.jetpack,
-      this.dash,
+      this.abilities,
       this.chassisLevel,
       options.meshPose ?? null,
       this.repulsor,
@@ -287,7 +303,11 @@ export class MovementSession {
             source: 'placeholder',
             note: `override; the game blends by Mobility (${level.mobility} at level ${level.level}); key 0 returns to it`,
           };
-    return { properties, tierSource, airControl: this.jetpack.airControl };
+    return {
+      properties,
+      tierSource,
+      airControl: chassisAirControl(this.abilities, this.chassisId),
+    };
   }
 
   /** The one tier in use (null: the game's Mobility blend). */
@@ -439,7 +459,7 @@ export class MovementSession {
       jump: input.jump,
       dash: input.dash,
       repulsor: input.repulsor ?? false,
-      aim: this.robot.dash.aim,
+      aim: this.robot.aim,
     };
     // UCharacterMovementComponent::TickComponent checks CheckStillInWorld
     // before moving: below KillZ the pawn falls out of the world. The game
@@ -503,7 +523,7 @@ export class MovementSession {
     );
     this.lastCamera = camera;
     this.lastAim = aim;
-    this.robot.dash.aim = sub(aim.point, here);
+    this.robot.aim = sub(aim.point, here);
   }
 
   /** The capsule's center to draw (between the last two fixed steps). */

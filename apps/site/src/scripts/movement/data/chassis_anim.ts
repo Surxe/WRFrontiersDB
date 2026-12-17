@@ -113,9 +113,11 @@ const jumpReaction = (r: Reader): JumpReactionSettings => ({
   burstRatio: r.number('jets_burst_ratio', JUMP_BURST_RATIO),
 });
 
-/** `BP_Module_Loki_Chassis.0` -> `Loki`. */
+/** `BP_Module_Loki_Chassis.0` -> `Loki`; a suffixed id keeps its suffix
+ * (`BP_Module_Spider_Chassis_V2.0` -> `Spider_V2`). */
 export function chassisName(chassisId: string): string | null {
-  return /^BP_Module_(.+)_Chassis\.\d+$/.exec(chassisId)?.[1] ?? null;
+  const m = /^BP_Module_(.+)_Chassis(_V\d+)?\.\d+$/.exec(chassisId);
+  return m ? m[1] + (m[2] ?? '') : null;
 }
 
 /**
