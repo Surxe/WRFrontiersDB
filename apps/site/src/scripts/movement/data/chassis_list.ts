@@ -1,8 +1,16 @@
 /**
- * The chassis the MVP drives, from `Objects/CharacterModule.json`: every
- * chassis module whose movement type is the two-legged one, minus the ones
- * the game moves differently from their data (stages/mvp.md "Scope"). The
- * list follows the data each patch; only the exclusions are written here.
+ * The chassis drive mode drives, from `Objects/CharacterModule.json`:
+ * every chassis module whose movement type is two-legged or four-legged
+ * (FourLegs, FourLegsBig; 4L-1). The monowheel (Helios) is MW-1's. The
+ * list follows the data each patch; only the movement types are written
+ * here.
+ *
+ * Kernel (Decker in game) names the two-legged movement type and carries
+ * the four-legged abilities (Pneumatic Vault, Glide Thrusters); the takes
+ * settle that it moves on that two-legged tuning
+ * (findings/quad-monowheel-linux-2026-12-15.md section 5), so the data is
+ * taken as it is: the robot's abilities come from `abilities_refs`
+ * (data/chassis_abilities.ts), whatever its movement type.
  */
 
 import { chassisName } from './chassis_anim';
@@ -10,14 +18,31 @@ import { chassisName } from './chassis_anim';
 const MOVEMENT_TYPE_PREFIX = 'OBJID_MovementType::';
 /** The two-legged movement types (`DA_MovementType_TwoLegs_Agile.6`). */
 const TWO_LEGGED_TYPE = /^DA_MovementType_TwoLegs/;
+/** The four-legged movement types (`DA_MovementType_FourLegs.6`,
+ * `DA_MovementType_FourLegsBig.6`). */
+const FOUR_LEGGED_TYPE = /^DA_MovementType_FourLegs/;
 
 /**
- * Two-legged in the data, not in game. Kernel is four-legged in game (Ethan,
- * 2026-11-21) despite its movement type, and belongs to 1.0.
+ * Two-legged in the data, with the four-legged abilities: in drive mode,
+ * but not in `twoLeggedChassis` (the chassis with a Jump Jet and a dash).
+ */
+export const FOUR_LEGGED_ABILITIES: Readonly<Record<string, string>> = {
+  Kernel:
+    'two-legged tuning (DA_MovementType_TwoLegs_Agile) with the four-legged abilities, Pneumatic Vault and Glide Thrusters (findings/quad-monowheel-linux-2026-12-15.md section 5)',
+};
+
+/**
+ * Four-legged in the data, not drivable: the Spider prototypes. None has a
+ * torso of its own (no camera rig), their modules carry no localized name
+ * (SpiderBig and Spider_V2 are `InvariantString` "Spider"), no take
+ * covers them, and Spider's Jump Jet overrides the air control without the
+ * boost fields, whose C++ defaults are unread (D35: not filled in).
  */
 export const EXCLUDED_CHASSIS: Readonly<Record<string, string>> = {
-  Kernel:
-    'four-legged in game despite its two-legged movement type (Ethan, 2026-11-21); 1.0',
+  Spider:
+    'a prototype: no torso of its own, and its Jump Jet overrides the air control without AirControlBoostMultiplier / Threshold (C++ defaults unread)',
+  SpiderBig: 'a prototype ("Spider" in the data): no torso of its own',
+  Spider_V2: 'a prototype ("Spider" in the data): no torso of its own',
 };
 
 function movementTypeOf(raw: unknown): string | null {
@@ -28,9 +53,9 @@ function movementTypeOf(raw: unknown): string | null {
     : null;
 }
 
-/** The ids of the drivable two-legged chassis, sorted. */
-export function twoLeggedChassis(
-  characterModules: Readonly<Record<string, unknown>>
+function chassisWhere(
+  characterModules: Readonly<Record<string, unknown>>,
+  keep: (type: string, name: string) => boolean
 ): string[] {
   return Object.entries(characterModules)
     .filter(([id, raw]) => {
@@ -38,13 +63,44 @@ export function twoLeggedChassis(
       const name = chassisName(id);
       return (
         type !== null &&
-        TWO_LEGGED_TYPE.test(type) &&
         name !== null &&
-        !(name in EXCLUDED_CHASSIS)
+        !(name in EXCLUDED_CHASSIS) &&
+        keep(type, name)
       );
     })
     .map(([id]) => id)
     .sort();
+}
+
+/** The ids of the two-legged chassis with the two-legged abilities (a
+ * Jump Jet and a dash), sorted: Kernel is left out. */
+export function twoLeggedChassis(
+  characterModules: Readonly<Record<string, unknown>>
+): string[] {
+  return chassisWhere(
+    characterModules,
+    (type, name) =>
+      TWO_LEGGED_TYPE.test(type) && !(name in FOUR_LEGGED_ABILITIES)
+  );
+}
+
+/** The ids of the drivable four-legged chassis (FourLegs and
+ * FourLegsBig, minus EXCLUDED_CHASSIS), sorted. */
+export function fourLeggedChassis(
+  characterModules: Readonly<Record<string, unknown>>
+): string[] {
+  return chassisWhere(characterModules, (type) => FOUR_LEGGED_TYPE.test(type));
+}
+
+/** The ids of every drivable chassis, sorted: two-legged (Kernel
+ * included) and four-legged. */
+export function drivableChassis(
+  characterModules: Readonly<Record<string, unknown>>
+): string[] {
+  return chassisWhere(
+    characterModules,
+    (type) => TWO_LEGGED_TYPE.test(type) || FOUR_LEGGED_TYPE.test(type)
+  );
 }
 
 /**
@@ -56,22 +112,21 @@ export function resolveChassis(
   characterModules: Readonly<Record<string, unknown>>,
   value: string
 ): string {
-  const drivable = twoLeggedChassis(characterModules);
+  const drivable = drivableChassis(characterModules);
   const wanted = value.trim().toLowerCase();
   const found = drivable.find(
     (id) =>
       id.toLowerCase() === wanted || chassisName(id)?.toLowerCase() === wanted
   );
   if (found) return found;
+  const asName = (chassisName(value.trim()) ?? wanted).toLowerCase();
   const excluded = Object.entries(EXCLUDED_CHASSIS).find(
-    ([name]) =>
-      name.toLowerCase() === wanted ||
-      `bp_module_${name.toLowerCase()}_chassis.0` === wanted
+    ([name]) => name.toLowerCase() === asName
   );
   if (excluded)
-    throw new Error(`chassis=${value}: not in the MVP (${excluded[1]})`);
+    throw new Error(`chassis=${value}: not drivable (${excluded[1]})`);
   const names = drivable.map((id) => chassisName(id) ?? id).join(', ');
   throw new Error(
-    `chassis=${value}: no such two-legged chassis (${drivable.length}: ${names})`
+    `chassis=${value}: no such drivable chassis (${drivable.length}: ${names})`
   );
 }

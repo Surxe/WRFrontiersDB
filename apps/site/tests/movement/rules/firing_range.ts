@@ -34,7 +34,7 @@ import {
 import { vec } from '../../../src/scripts/movement/math/vec';
 import type { MovementSession } from '../../../src/scripts/movement/session';
 import { driveSession } from '../support/drive_session';
-import { box } from '../support/rules_fixture';
+import { box, twoLegged } from '../support/rules_fixture';
 
 const DT = 1 / 60;
 const LOKI = 'BP_Module_Loki_Chassis.0';
@@ -193,7 +193,8 @@ describe('J1: jump airtime (Loki L13)', () => {
     const kmh: number[] = [];
     for (let f = 1; f <= 400 && land < 0; f++) {
       s.update(DT, { ...NO_INPUT, jump: f <= 8 });
-      if (takeoff < 0 && s.robot.jetpack.state === 'jump') takeoff = f;
+      if (takeoff < 0 && twoLegged(s.robot).jetpack.state === 'jump')
+        takeoff = f;
       if (takeoff < 0) continue;
       kmh.push(readout(s));
       if (apex < 0 && f > takeoff + 5 && s.movement.velocity.z <= 0) apex = f;
@@ -284,7 +285,7 @@ describe('F1, F2: fuel counts and refill', () => {
       let atFly = 0;
       for (let f = 1; f < 1200 && fuel.value > 0; f++) {
         s.update(DT, { ...NO_INPUT, jump: true });
-        if (fly < 0 && s.robot.jetpack.state === 'fly') fly = f;
+        if (fly < 0 && twoLegged(s.robot).jetpack.state === 'fly') fly = f;
         if (fly > 0 && f === fly + 10) atFly = fuel.value;
         if (fly > 0 && f === fly + 70)
           expect((atFly - fuel.value) / (60 * DT)).toBeCloseTo(6, 3);

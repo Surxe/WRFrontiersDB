@@ -36,7 +36,7 @@ import { NO_INPUT } from '../../src/scripts/movement/input/input_state';
 import { size, vec } from '../../src/scripts/movement/math/vec';
 import { driveSession } from './support/drive_session';
 import { firingRangeStart } from './support/map_world';
-import { box } from './support/rules_fixture';
+import { box, twoLegged } from './support/rules_fixture';
 
 interface Take {
   keys: Record<string, [number, number][]>;
@@ -156,7 +156,7 @@ function run(take: Take, setup: Setup, ground: Ground = 'map') {
   const down = (key: string, f: number) =>
     (take.keys[key] ?? []).some(([a, b]) => f - LAG >= a && f - LAG <= b);
   if (setup.cooldown !== undefined)
-    (s.robot.dash as { cooldown: number }).cooldown = setup.cooldown;
+    (twoLegged(s.robot).dash as { cooldown: number }).cooldown = setup.cooldown;
   const kmh: number[] = [];
   const jumps: number[] = [];
   let jetpack = '';
@@ -191,8 +191,9 @@ function run(take: Take, setup: Setup, ground: Ground = 'map') {
         ? take.dashes.some((a) => f >= a && f < a + 6)
         : down('Shift', f),
     });
-    if (s.robot.jetpack.state === 'jump' && jetpack !== 'jump') jumps.push(f);
-    jetpack = s.robot.jetpack.state;
+    if (twoLegged(s.robot).jetpack.state === 'jump' && jetpack !== 'jump')
+      jumps.push(f);
+    jetpack = twoLegged(s.robot).jetpack.state;
     const now = s.movement.isFalling();
     if (falling && !now) landings.push(f);
     falling = now;
@@ -427,7 +428,7 @@ describe('gravity scale of a new robot (Loki)', () => {
       for (let f = 0; f < 400; f++) {
         s.update(1 / 60, { ...NO_INPUT, jump: f < 3 });
         const vz = s.movement.velocity.z;
-        if (s.robot.jetpack.state === 'jump')
+        if (twoLegged(s.robot).jetpack.state === 'jump')
           expect(s.movement.params.gravityScale).toBe(m.scale);
         else if (off >= 0) expect(s.movement.params.gravityScale).toBe(1);
         peak = Math.max(peak, vz * 0.036);

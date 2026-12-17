@@ -47,6 +47,7 @@ import {
 import type { MovementSession } from '../../../src/scripts/movement/session';
 import { driveSession } from './drive_session';
 import { firingRangeStart } from './map_world';
+import { twoLegged } from './rules_fixture';
 
 export interface ExactTake {
   take: string;
@@ -327,8 +328,8 @@ export function replay(
   };
   let target = -1;
   let falling = s.movement.isFalling();
-  let jet = s.robot.jetpack.state;
-  let active = s.robot.dash.isActive;
+  let jet = twoLegged(s.robot).jetpack.state;
+  let active = twoLegged(s.robot).dash.isActive;
   const y0 = s.movement.location.y;
   const frames = Math.min(take.view.length, options.frames ?? Infinity);
   for (let f = 0; f < frames; f++) {
@@ -391,10 +392,11 @@ export function replay(
     options.onFrame?.(f, s);
     cams[f] = s.lastCamera!;
     out.camera.push(s.lastCamera!.location);
-    if (s.robot.dash.isActive && !active) out.dashes.push(f);
-    active = s.robot.dash.isActive;
-    if (s.robot.jetpack.state === 'jump' && jet !== 'jump') out.jumps.push(f);
-    jet = s.robot.jetpack.state;
+    if (twoLegged(s.robot).dash.isActive && !active) out.dashes.push(f);
+    active = twoLegged(s.robot).dash.isActive;
+    if (twoLegged(s.robot).jetpack.state === 'jump' && jet !== 'jump')
+      out.jumps.push(f);
+    jet = twoLegged(s.robot).jetpack.state;
     const now = s.movement.isFalling();
     if (falling && !now) out.landings.push(f);
     falling = now;

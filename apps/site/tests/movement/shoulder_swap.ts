@@ -26,7 +26,7 @@ import {
 import { NO_INPUT } from '../../src/scripts/movement/input/input_state';
 import type { MovementSession } from '../../src/scripts/movement/session';
 import { sub, type Vec3 } from '../../src/scripts/movement/math/vec';
-import { readTable } from './support/rules_fixture';
+import { readTable, twoLegged } from './support/rules_fixture';
 import { driveSession } from './support/drive_session';
 
 const FRAME = 1 / 60;
@@ -297,7 +297,7 @@ describe('drive mode: Z on the session, and the dash', () => {
         frame(s, t, false);
       }
       frame(s, t, false, { ...NO_INPUT, viewPitch: -40, dash: true });
-      const d = s.robot.dash.direction;
+      const d = twoLegged(s.robot).dash.direction;
       expect(Math.hypot(d.x, d.y)).toBeGreaterThan(0.99);
       return deg(d);
     };

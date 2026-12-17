@@ -37,6 +37,7 @@ import {
 import type { HitResult } from '../engine/hit';
 import type { StockParams } from '../engine/stock_params';
 import type { JetpackAirControl } from '../data/jump_ability';
+import { CONSTRUCTOR_CURVES } from '../data/movement_type';
 import type { UnappliedField, ValueProvenance } from '../placeholders';
 import { Blockers } from './blockers';
 import { FloatChannel } from './stat_channel';
@@ -450,7 +451,7 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
         name: 'Max speed (ground)',
         value: `${p.maxWalkingSpeed.toFixed(1)} cm/s, now ${Math.round(this.isMovingOnGround() ? this.getMaxSpeed() : p.maxWalkingSpeed)}`,
         source: 'finding',
-        note: "chassis module's per-level MaxSpeed (step 2), + downhill AccelerationDependenceOnPitch bonus, x MaxSpeedDependenceOnDesiredYaw (step 3)",
+        note: `chassis module's per-level MaxSpeed (step 2), + downhill AccelerationDependenceOnPitch bonus, x MaxSpeedDependenceOnDesiredYaw (step 3)${p.type.tiers.some((t) => t.accelerationDependenceOnPitch === CONSTRUCTOR_CURVES.AccelerationDependenceOnPitch) ? "; the pitch curve is the USMovementProperties constructor's, -2048 to 2048 over -90 to 90 degrees (the tiers keep it; findings/4l-1-tuning-ground-2026-12-16.md)" : ''}`,
       },
       {
         name: 'Max acceleration',
@@ -491,7 +492,9 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
       {
         name: 'Wall-hit slowdown',
         value:
-          `curve ${wallKey ?? 'none'}` +
+          (wallKey === null
+            ? "none (an empty map: x1.0, MoveAlongFloor's default)"
+            : `curve ${wallKey}`) +
           (wall
             ? `; last: ${wall.angle.toFixed(1)} deg x ${wall.multiplier.toFixed(3)}, ${Math.round(wall.speedBefore)} to ${Math.round(wall.speedAfter)} cm/s`
             : ''),

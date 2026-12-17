@@ -14,7 +14,7 @@ import {
 } from '../../src/scripts/movement/data/dash_ability';
 import { dashDirection } from '../../src/scripts/movement/rules/abilities/dash_direction';
 import { DASH_HOLDER } from '../../src/scripts/movement/rules/abilities/dash';
-import type { RobotCharacter } from '../../src/scripts/movement/rules/robot_character';
+import type { TwoLeggedRobot } from './support/rules_fixture';
 import {
   chassisRobot,
   FLOOR,
@@ -37,7 +37,7 @@ interface Step {
   aim?: Vec3;
 }
 
-function step(r: RobotCharacter, s: Step = {}): void {
+function step(r: TwoLeggedRobot, s: Step = {}): void {
   r.update(DT, s.input ?? STILL, {
     jump: s.jump ?? false,
     dash: s.dash ?? false,
@@ -46,7 +46,7 @@ function step(r: RobotCharacter, s: Step = {}): void {
 }
 
 /** A chassis standing on the flat floor, settled, fuel full. */
-function standing(chassis = LOKI): RobotCharacter {
+function standing(chassis = LOKI): TwoLeggedRobot {
   const r = chassisRobot(chassis, [FLOOR], vec(0, 0, restingZ(0)));
   for (let i = 0; i < 40; i++) step(r);
   return r;
@@ -70,7 +70,7 @@ interface ActionTrace {
 /** Press dash once (held `holdTicks` updates) with `input`; per action, the
  * elapsed time and along-D speed (before the update's own tick) when it
  * started and finished. */
-function traceDash(r: RobotCharacter, input: Vec3, ticks = 90) {
+function traceDash(r: TwoLeggedRobot, input: Vec3, ticks = 90) {
   const d = r.dash;
   const traces: ActionTrace[] = d.actions.map(() => ({
     startT: null,

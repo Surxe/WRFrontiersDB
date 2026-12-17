@@ -24,8 +24,6 @@ import { add, vec, ZERO } from '../../src/scripts/movement/math/vec';
 import { pelvisPivot } from '../../src/scripts/movement/data/model_pivot';
 import { RobotCharacter } from '../../src/scripts/movement/rules/robot_character';
 import { parseFuelResource } from '../../src/scripts/movement/data/character';
-import { parseJetpack } from '../../src/scripts/movement/data/jump_ability';
-import { parseDash } from '../../src/scripts/movement/data/dash_ability';
 import type { ModuleModel } from '../../src/types/model';
 import {
   FLOOR,
@@ -35,6 +33,7 @@ import {
   chassisOn,
   readTable,
   restingZ,
+  chassisAbilities,
 } from './support/rules_fixture';
 
 const DT = 1 / 60;
@@ -59,8 +58,7 @@ function robot(): RobotCharacter {
   const r = new RobotCharacter(
     chassisOn(LOKI, [FLOOR], location),
     parseFuelResource(readTable('Character')),
-    parseJetpack(readTable('Ability'), readTable('CharacterModule'), LOKI),
-    parseDash(readTable('Ability'), readTable('CharacterModule'), LOKI),
+    chassisAbilities(LOKI),
     chassisFuel(LOKI),
     { settings: chassisAnim(LOKI), pivot }
   );

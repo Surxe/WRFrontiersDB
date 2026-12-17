@@ -42,8 +42,7 @@ export const ABILITY_KNOWN_GAPS: readonly string[] = [
 
 /**
  * What the Glide Thrusters port (4L-3, rules/abilities/multi_jump.ts) does
- * not establish. Not in drive mode's list yet: four-legged chassis are not
- * drivable until 4L-1, which adds this group.
+ * not establish: drive mode's list for a chassis with them (4L-1).
  */
 export const GLIDE_KNOWN_GAPS: readonly string[] = [
   "Glide Thrusters (findings/4l-3-glide-2026-12-16.md): ported from the code and matched to the Q9 takes with nothing tuned: the jumps land on the takes' frames (Q9-jumps, Q9-spam's 3 of 48 presses, Anansi's 4 / 6 / 12), every step of the fuel percentage on time, the 61 km/h jump's readout (109 to 110 just after takeoff, 72 at the apex) within the readout. Not established: the setup's copy of DelayBetweenActions into USAbility +0x3b0 (unreflected; no reader found near the Glide's code); the mesh jump reaction it starts (0x1455a5050, key bLastJumpWasInAir: the four-legged mesh pose is not ported); a self-transition's exit and entry on Ready's event 2 (never fired: CustomCanActivateConditionsMet is the native true); networking (bLastJumpWasInAir's replication, server corrections).",

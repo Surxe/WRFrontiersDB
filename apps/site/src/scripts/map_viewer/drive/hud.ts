@@ -20,9 +20,11 @@ export interface HudState {
   speed: number;
   fuel: number;
   fuelMax: number;
-  /** The fuel a jump costs and the fuel a dash needs to start (marks). */
-  jumpCost: number;
-  dashFuel: number;
+  /** The fuel a jump costs (the Jump Jet's, or the Glide action's that
+   * would start now) and the fuel a dash needs to start (marks); null: the
+   * chassis has no such ability, no mark. */
+  jumpCost: number | null;
+  dashFuel: number | null;
   /** Fuel is not regenerating (Jump Jet or dash active). */
   noRegen: boolean;
   /** E.g. "spawn 3 of 14 (team 1)". */
@@ -84,8 +86,10 @@ export class DriveHud {
       `${state.fuelMax > 0 ? Math.min(100, (fuel / state.fuelMax) * 100) : 0}%`;
     this.fill.style.width = pct(state.fuel);
     this.fill.classList.toggle('is-blocked', state.noRegen);
-    this.jumpMark.style.left = pct(state.jumpCost);
-    this.dashMark.style.left = pct(state.dashFuel);
+    this.jumpMark.hidden = state.jumpCost === null;
+    if (state.jumpCost !== null) this.jumpMark.style.left = pct(state.jumpCost);
+    this.dashMark.hidden = state.dashFuel === null;
+    if (state.dashFuel !== null) this.dashMark.style.left = pct(state.dashFuel);
     this.fuelText.textContent = `${state.fuel.toFixed(1)} / ${state.fuelMax}`;
     this.spawnText.textContent = state.spawn;
     this.recText.hidden = state.recording === null;

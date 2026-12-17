@@ -5,10 +5,10 @@
  * (findings/quad-monowheel-linux-2026-12-15.md section 4 block A). Nothing
  * here is tuned to the takes (D35).
  *
- * The chassis runs on its movement type as it stands: four-legged robots in
- * drive mode are 4L-1's, so the tests drive `glideRobot` (rules_fixture.ts),
- * the movement component with fuel and this ability in
- * `CharacterMovementUpdated`'s order.
+ * The tests drive the real robot (`glideRobot`, rules_fixture.ts, 4L-1):
+ * `RobotCharacter` with the chassis's abilities in `abilities_refs` order,
+ * Pneumatic Vault listed but not ported, so Glide Thrusters is the only
+ * one that ticks, after fuel regeneration.
  *
  * Conventions as tests/movement/rules/firing_range.ts: the game acts
  * KEY_LAG (2) frames after the key overlay; the speed readout is `|V| x
@@ -23,7 +23,7 @@
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
-import { vec, ZERO } from '../../src/scripts/movement/math/vec';
+import { vec, ZERO, type Vec3 } from '../../src/scripts/movement/math/vec';
 import { evalCurve } from '../../src/scripts/movement/data/rich_curve';
 import { parseMultiJump } from '../../src/scripts/movement/data/multi_jump_ability';
 import { GLIDE_HOLDER } from '../../src/scripts/movement/rules/abilities/multi_jump';
@@ -41,6 +41,11 @@ const KUMO = 'BP_Module_Kumo_Chassis.0';
 const KERNEL = 'BP_Module_Kernel_Chassis.0';
 const SIX = ['Anansi', 'Kernel', 'Kumo', 'Nipper', 'Norna', 'Spire'];
 const W = vec(1, 0, 0);
+const AIM = vec(1, 0, 0);
+
+/** One update with the move input and Space held. */
+const step = (r: GlideRobot, input: Vec3, jump: boolean): void =>
+  r.update(DT, input, { jump, dash: false, aim: AIM });
 
 interface Q9Take {
   chassis: string;
@@ -83,7 +88,7 @@ function standing(
 }
 
 function run(r: GlideRobot, frames: number, jump: boolean, input = ZERO) {
-  for (let i = 0; i < frames; i++) r.update(DT, input, jump);
+  for (let i = 0; i < frames; i++) step(r, input, jump);
 }
 
 /** Press the jump key for `frames` updates, then release it for one. */
@@ -104,7 +109,7 @@ function replay(take: Q9Take, fuel0: number) {
   for (let f = 0; f < (take.frames ?? 0); f++) {
     const before = r.fuel.value;
     const air = !r.movement.isMovingOnGround();
-    r.update(DT, ZERO, held(f));
+    step(r, ZERO, held(f));
     pct.push((100 * r.fuel.value) / r.fuel.maxValue);
     if (r.fuel.value < before - 1)
       jumps.push({ frame: f, cost: before - r.fuel.value, inAir: air });
@@ -392,7 +397,7 @@ describe('Glide Thrusters against the Q9 takes (quad-monowheel-linux-2026-12-15.
       let landed = -1;
       for (let f = 0; f < press[0] + 220; f++) {
         const jump = f - KEY_LAG >= press[0] && f - KEY_LAG <= press[1];
-        r.update(DT, W, jump);
+        step(r, W, jump);
         const v = r.movement.velocity;
         kmh.push(Math.hypot(v.x, v.y, v.z) * 0.036);
         if (landed < 0 && f > press[0] + 10 && r.movement.isMovingOnGround())
