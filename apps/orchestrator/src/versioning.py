@@ -1,8 +1,8 @@
 """Derive the pipeline version id (yyyy-mm-dd[-N]) from a manifest timestamp + GID.
 
 The version id names the .usmap, the exports/parsed/textures dirs, and the Parser
-push, so it must be stable per patch. It is the UTC calendar day of the manifest's
-unix timestamp (the probe's `timeupdated`). A given manifest GID always maps to the
+push, so it must be stable per patch. It is the UTC calendar day of a unix
+timestamp: the time the probe first saw the GID. A given manifest GID always maps to the
 same version, so re-runs are idempotent; a *different* GID on the same UTC day gets
 the next free `-N` suffix (`-1`, `-2`, ...), because two patches can ship on one day.
 
