@@ -27,7 +27,7 @@ from probe import ProbeError  # noqa: E402
 GID = "822505689140754553"
 OLD_GID = "5201536607974914215"
 
-# Args arrive as: -app A -depot D -username U -remember-password -manifest-only -dir DIR
+# Args arrive as: -app A -depot D -username U -remember-password -loginid N -manifest-only -dir DIR
 FAKE_DD = f"""#!/bin/sh
 dir=""
 while [ $# -gt 0 ]; do [ "$1" = "-dir" ] && dir="$2"; shift; done
@@ -81,6 +81,14 @@ class QueryManifestTest(FakeDepotDownloaderMixin, unittest.TestCase):
         self.set_behaviour("prompt")
         with self.assertRaisesRegex(ProbeError, "exited 1"):
             self.query(retries=1)
+
+    def test_uses_its_own_logon_id(self):
+        # The fake records its argv so we can assert the probe never shares the
+        # export's default logon ID (a shared ID would kick the export's session).
+        argv_log = self.tmp / "argv"
+        self.dd.write_text(FAKE_DD.replace("dir=\"\"", f'echo "$@" > {argv_log}; dir=""', 1))
+        self.query()
+        self.assertIn(f"-loginid {probe.PROBE_LOGIN_ID}", argv_log.read_text())
 
     def test_missing_username_or_binary(self):
         with self.assertRaisesRegex(ProbeError, "STEAM_USERNAME"):

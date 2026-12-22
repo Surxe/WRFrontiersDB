@@ -107,6 +107,12 @@ def _configure_logging() -> None:
 # `-remember-password` login keeps that token fresh.
 DEPOT_DOWNLOADER = REPO.parent / "exporter" / "src" / "steam" / "DepotDownloader" / "DepotDownloader"
 
+# Steam logon ID for the probe's session. The export's DepotDownloader logs in as
+# the same account with the default ID; a second logon with the same ID replaces
+# (kicks) the first, so without its own ID a poll during patch-day export would
+# kill the game download. Any fixed 32-bit value other than the default works.
+PROBE_LOGIN_ID = 0x57524650  # "WRFP"
+
 # manifest_<depot>_<gid>.txt line: "Manifest ID / date     : <gid> / 12/17/2026 15:35:43"
 _MANIFEST_LINE = re.compile(r"Manifest ID / date\s*:\s*(\d+)\s*/\s*(\S+ \S+)")
 
@@ -144,6 +150,7 @@ def query_manifest(username: str, retries: int, delay: float, attempt_timeout: f
         with tempfile.TemporaryDirectory(prefix="wrf-probe-") as tmp:
             cmd = [str(depot_downloader), "-app", str(APP_ID), "-depot", DEPOT_ID,
                    "-username", username, "-remember-password",
+                   "-loginid", str(PROBE_LOGIN_ID),
                    "-manifest-only", "-dir", tmp]
             try:
                 proc = subprocess.run(cmd, cwd=depot_downloader.parent, stdin=subprocess.DEVNULL,
