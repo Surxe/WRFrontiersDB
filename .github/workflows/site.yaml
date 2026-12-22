@@ -13,6 +13,11 @@ on:
     branches: [main]
     paths: ['apps/site/**', '.gitmodules', '.github/workflows/site.yaml']
   workflow_dispatch:
+    inputs:
+      allow_test_failures:
+        description: 'Deploy even if the tests fail (they still run and report)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -73,8 +78,11 @@ jobs:
       - name: Run type check (astro check, tests excluded)
         run: npm run check
 
+      # A hand dispatch with allow_test_failures deploys despite red tests (e.g.
+      # tests pinned to the previous patch's data); PRs and pushes always gate.
       - name: Run tests
         run: npm run vitest
+        continue-on-error: ${{ inputs.allow_test_failures == true }}
 
       # Build only when deploying; PRs stop after check + test to stay fast.
       - name: Build
