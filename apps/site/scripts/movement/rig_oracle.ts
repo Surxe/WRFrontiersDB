@@ -1,18 +1,28 @@
 /**
- * Checks the leg rigs' port against the real engine, and keeps UE's poses
- * for tests/movement/leg_rig.ts. UE 5.4.4 runs the same rigs, rebuilt from
- * the export, through the RigRef commandlet of the local project
- * wrf-movement-ref (its README has the command):
+ * Regenerates UE's poses for tests/movement/leg_rig.ts
+ * (reference/rigs/ue_poses.json), and checks the leg rigs' port against
+ * them. Run it when a patch changes the rigs:
  *
- *   npx tsx scripts/movement/rig_oracle.ts jobs <export dir> <jobs.json>
- *   UnrealEditor-Cmd ... -run=RigRef -jobs=<jobs.json> -out=<dir>
- *   npx tsx scripts/movement/rig_oracle.ts import <dir>
+ *   npx tsx scripts/movement/rig_oracle.ts --ue <UE 5.4.4> \
+ *     --project /srv/dev/repos/wrf-movement-ref --exports <export dir>
  *
- * <export dir> holds the Exporter's CR_*_Chassis.json files
- * (WRFrontiersDB-CUE4Parse). Redo this when a patch changes the rigs.
+ * --ue       the engine's folder (the one that holds Engine/)
+ * --project  the local project with the RigRef commandlet, already built
+ *            (its README has the build command)
+ * --exports  holds the Exporter's CR_*_Chassis.json files
+ *            (WRFrontiersDB-CUE4Parse) of the same patch as the
+ *            WRFrontiersDB-Data checkout
+ *
+ * UE runs the rigs rebuilt from the export; the port runs the same frames.
+ * Any missing file, or a port further from UE than the test allows, stops
+ * it before ue_poses.json is written. UE's output stays in a temporary
+ * folder then, named in the error.
  */
+import { spawnSync } from 'child_process';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
+import { parseArgs } from 'util';
 import type { Transform } from '../../src/scripts/movement/math/transform';
 import type { Vec3 } from '../../src/scripts/movement/math/vec';
 import {
@@ -22,6 +32,7 @@ import {
   onePerRig,
   rigFrames,
   UE_POSES,
+  UE_TOLERANCE,
   type UePoses,
 } from '../../tests/movement/support/rig_frames';
 
@@ -44,6 +55,12 @@ function ueValue(value: unknown): unknown {
   return ueVector(value as Vec3);
 }
 
+function existing(file: string, what: string): string {
+  if (!fs.existsSync(file)) throw new Error(`${what} not found: ${file}`);
+  return path.resolve(file);
+}
+
+/** The rigs, the model's bones and the frames, for the commandlet. */
 function writeJobs(exportDir: string, file: string): void {
   const exported = new Map(
     fs
@@ -51,7 +68,13 @@ function writeJobs(exportDir: string, file: string): void {
       .filter((name) => /CR_[^/]*_Chassis\.json$/.test(name))
       .map((name) => [path.basename(name, '.json'), path.join(exportDir, name)])
   );
-  const jobs = onePerRig().map((chassis) => {
+  const rigs = onePerRig();
+  const missing = rigs.filter(({ rigId }) => !exported.has(rigId));
+  if (missing.length > 0)
+    throw new Error(
+      `no export in ${exportDir} for ${missing.map((c) => c.rigId).join(', ')}`
+    );
+  const jobs = rigs.map((chassis) => {
     const rig = legRig(chassis);
     return {
       id: chassis.rigId,
@@ -69,47 +92,139 @@ function writeJobs(exportDir: string, file: string): void {
     };
   });
   fs.writeFileSync(file, JSON.stringify(jobs));
-  console.warn(`${jobs.length} rigs -> ${file}`);
 }
 
-/** Compare every bone of every frame, then keep some of UE's frames. */
-function importPoses(dir: string): void {
-  const kept: UePoses = {};
-  let worst = 0;
-  for (const chassis of onePerRig()) {
-    const ue = JSON.parse(
-      fs.readFileSync(path.join(dir, `${chassis.rigId}.json`), 'utf8')
-    ) as { elements: string[]; frames: number[][][] };
-    const rig = legRig(chassis);
-    const names = modelOf(chassis.chassisId)
-      .bones.map(({ name }) => name)
-      .filter((name) => ue.elements.includes(`1:${name}`));
-    const at = names.map((name) => ue.elements.indexOf(`1:${name}`));
-    rigFrames(rig, chassis).forEach(({ dt, properties }, frame) => {
-      rig.evaluate(properties, dt);
-      names.forEach((name, i) => {
-        const [x, y, z] = ue.frames[frame][at[i]];
-        const p = rig.posedBone(name)!.Translation;
-        worst = Math.max(worst, Math.hypot(p.x - x, p.y - y, p.z - z));
-      });
+/** Run the RigRef commandlet: one <rig id>.json per job in `out`. */
+function runUe(editor: string, project: string, jobs: string, out: string) {
+  const log = path.join(out, 'ue.log');
+  const fd = fs.openSync(log, 'w');
+  const { status, signal, error } = spawnSync(
+    editor,
+    [
+      project,
+      '-run=RigRef',
+      `-jobs=${jobs}`,
+      `-out=${out}`,
+      ...['-nullrhi', '-unattended', '-nosplash', '-nopause', '-stdout'],
+    ],
+    { stdio: ['ignore', fd, fd] }
+  );
+  fs.closeSync(fd);
+  if (error) throw error;
+  if (status !== 0)
+    throw new Error(`UE failed (${signal ?? `exit ${status}`}), see ${log}`);
+}
+
+interface RigCheck {
+  poses: UePoses[string];
+  position: number;
+  rotation: number;
+}
+
+/** Compare every bone of every frame, and keep some of UE's frames. */
+function checkRig(
+  chassis: ReturnType<typeof onePerRig>[number],
+  out: string
+): RigCheck {
+  const file = existing(
+    path.join(out, `${chassis.rigId}.json`),
+    "UE's pose for a rig"
+  );
+  const ue = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+    elements: string[];
+    frames: number[][][];
+  };
+  const rig = legRig(chassis);
+  const names = modelOf(chassis.chassisId)
+    .bones.map(({ name }) => name)
+    .filter((name) => ue.elements.includes(`1:${name}`));
+  const at = names.map((name) => ue.elements.indexOf(`1:${name}`));
+  const frames = rigFrames(rig, chassis);
+  if (names.length === 0 || ue.frames.length !== frames.length)
+    throw new Error(
+      `${file}: ${names.length} of the model's bones, ${ue.frames.length} of ${frames.length} frames`
+    );
+  let position = 0;
+  let rotation = 0;
+  frames.forEach(({ dt, properties }, frame) => {
+    rig.evaluate(properties, dt);
+    names.forEach((name, i) => {
+      const [x, y, z, ...q] = ue.frames[frame][at[i]];
+      const { Translation: p, Rotation } = rig.posedBone(name)!;
+      position = Math.max(position, Math.hypot(p.x - x, p.y - y, p.z - z));
+      const apart = (sign: number) =>
+        Math.hypot(...Rotation.map((v, k) => v - sign * q[k]));
+      rotation = Math.max(rotation, Math.min(apart(1), apart(-1)));
     });
-    const round = (v: number, i: number) => Number(v.toFixed(i < 3 ? 4 : 6));
-    kept[chassis.rigId] = {
+  });
+  const round = (v: number, i: number) => Number(v.toFixed(i < 3 ? 4 : 6));
+  return {
+    poses: {
       bones: names,
       frames: KEPT_FRAMES.map((frame) =>
         at.flatMap((i) => ue.frames[frame][i].slice(0, 7).map(round))
       ),
-    };
-  }
+    },
+    position,
+    rotation,
+  };
+}
+
+/** Write ue_poses.json, unless the port is off on any rig. */
+function importPoses(out: string): void {
+  const checks = onePerRig().map(
+    (chassis) => [chassis.rigId, checkRig(chassis, out)] as const
+  );
+  const show = ({ position, rotation }: RigCheck) =>
+    `${position.toExponential(1)} cm, ${rotation.toExponential(1)} in rotation`;
+  // Negated, so that NaN is off too.
+  const off = checks.filter(
+    ([, { position, rotation }]) =>
+      !(position < UE_TOLERANCE.position && rotation < UE_TOLERANCE.rotation)
+  );
+  if (off.length > 0)
+    throw new Error(
+      `the port is not close to UE (${out}), ue_poses.json is unchanged:\n` +
+        off.map(([id, check]) => `  ${id}: ${show(check)}`).join('\n')
+    );
   fs.mkdirSync(path.dirname(UE_POSES), { recursive: true });
-  fs.writeFileSync(UE_POSES, JSON.stringify(kept) + '\n');
+  fs.writeFileSync(
+    UE_POSES,
+    JSON.stringify(
+      Object.fromEntries(checks.map(([id, { poses }]) => [id, poses]))
+    ) + '\n'
+  );
+  const worst = (key: 'position' | 'rotation') =>
+    Math.max(...checks.map(([, check]) => check[key]));
   console.warn(
-    `${Object.keys(kept).length} rigs, every frame: the port is within ${worst.toExponential(1)} cm of UE`
+    `${checks.length} rigs, every frame: the port is within ${worst('position').toExponential(1)} cm and ${worst('rotation').toExponential(1)} in rotation of UE`
   );
 }
 
-const [command, ...args] = process.argv.slice(2);
-if (command === 'jobs' && args.length === 2) writeJobs(args[0], args[1]);
-else if (command === 'import' && args.length === 1) importPoses(args[0]);
-else
-  throw new Error('usage: rig_oracle.ts jobs <export> <file> | import <dir>');
+const { ue, project, exports } = parseArgs({
+  options: {
+    ue: { type: 'string' },
+    project: { type: 'string' },
+    exports: { type: 'string' },
+  },
+}).values;
+if (!ue || !project || !exports)
+  throw new Error(
+    'usage: rig_oracle.ts --ue <engine> --project <wrf-movement-ref> --exports <dir>'
+  );
+const editor = existing(
+  path.join(ue, 'Engine/Binaries/Linux/UnrealEditor-Cmd'),
+  'UE editor'
+);
+const uproject = existing(
+  path.join(project, 'WrfMoveRef/WrfMoveRef.uproject'),
+  'UE project'
+);
+const exportDir = existing(exports, 'rig export folder');
+
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'rig-oracle-'));
+const jobs = path.join(work, 'jobs.json');
+writeJobs(exportDir, jobs);
+runUe(editor, uproject, jobs, work);
+importPoses(work);
+fs.rmSync(work, { recursive: true });
