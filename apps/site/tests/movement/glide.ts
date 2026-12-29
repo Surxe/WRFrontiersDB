@@ -7,8 +7,8 @@
  *
  * The tests drive the real robot (`glideRobot`, rules_fixture.ts, 4L-1):
  * `RobotCharacter` with the chassis's abilities in `abilities_refs` order,
- * Pneumatic Vault listed but not ported, so Glide Thrusters is the only
- * one that ticks, after fuel regeneration.
+ * after fuel regeneration; Left Shift is never pressed, so Pneumatic Vault
+ * stays ready (vault.ts).
  *
  * Conventions as tests/movement/rules/firing_range.ts: the game acts
  * KEY_LAG (2) frames after the key overlay; the speed readout is `|V| x

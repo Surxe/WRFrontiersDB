@@ -179,7 +179,8 @@ export class GlideThrusters extends BaseAbility {
     this.baseTick(dt);
     this.sinceLastAction = f32(this.sinceLastAction + dt);
     const t = this.sinceLastAction;
-    if (f32(this.data.walkingModeBlockingTime) <= t) this.unblockWalking();
+    if (f32(this.data.walkingModeBlockingTime) <= t)
+      this.movement.releaseWalkingBlocker(GLIDE_HOLDER);
     this.tickAction(this.groundAction, dt);
     this.tickAction(this.inAirAction, dt);
     const running = this.inAirAction.active
@@ -281,15 +282,6 @@ export class GlideThrusters extends BaseAbility {
       a.active = false;
       this.fire(6);
     }
-  }
-
-  /** The walking blocker's release (`0x1455a3cc0` with 0): walking at once
-   * if nothing else blocks it and the vertical speed is exactly 0. */
-  private unblockWalking(): void {
-    const m = this.movement;
-    m.walkingModeBlockers.remove(GLIDE_HOLDER);
-    if (!m.walkingModeBlockers.active && m.velocity.z === 0)
-      m.setMovementMode('walking');
   }
 
   /** `HandleMovementModeChanged` (`0x145322250`, bound by the setup to the

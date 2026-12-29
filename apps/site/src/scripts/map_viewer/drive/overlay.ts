@@ -59,7 +59,7 @@ export class DriveOverlay {
   ): void {
     const m = session.movement;
     const robot = session.robot;
-    const { jetpack, dash, glide } = robot;
+    const { jetpack, dash, glide, vault } = robot;
     const floor = m.currentFloor;
     const fps = summary.frameMs.mean > 0 ? 1000 / summary.frameMs.mean : 0;
     const lines = [
@@ -83,6 +83,11 @@ export class DriveOverlay {
       ...(dash
         ? [
             `Dash      ${dash.state}${dash.isActive ? ` ${dash.elapsed().toFixed(2)} / ${dash.initialDuration} s` : ''}${dash.cooldownRemaining > 0 ? `, cooldown ${dash.cooldownRemaining.toFixed(2)} s` : ''}${dash.canDash ? '' : ', not enough fuel'}`,
+          ]
+        : []),
+      ...(vault
+        ? [
+            `Vault     ${vault.isActive ? `active ${vault.activeTime.toFixed(2)} s, push ${Math.round(vault.lastPush)} cm/s2` : vault.state}${!vault.isActive && vault.cooldownRemaining > 0 ? `, cooldown ${vault.cooldownRemaining.toFixed(2)} s` : ''}`,
           ]
         : []),
       ...robot.unported.map((u) => `${u.name.padEnd(9)} not ported`),
@@ -137,7 +142,7 @@ export class DriveOverlay {
 
 /** What Space and Left Shift do on this chassis. */
 export function keyHelp(session: MovementSession): string {
-  const { jetpack, dash, glide, unported } = session.robot;
+  const { jetpack, dash, glide, vault, unported } = session.robot;
   const space = jetpack
     ? 'Space jump (hold to fly)'
     : glide
@@ -145,8 +150,10 @@ export function keyHelp(session: MovementSession): string {
       : 'Space nothing';
   const shift = dash
     ? 'Left Shift dash'
-    : unported.length > 0
-      ? `Left Shift nothing (${unported.map((u) => u.name).join(', ')} not ported)`
-      : 'Left Shift nothing';
+    : vault
+      ? 'Left Shift Pneumatic Vault (hold, with WASD)'
+      : unported.length > 0
+        ? `Left Shift nothing (${unported.map((u) => u.name).join(', ')} not ported)`
+        : 'Left Shift nothing';
   return `${space}, ${shift}`;
 }

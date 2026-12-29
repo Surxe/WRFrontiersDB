@@ -21,7 +21,8 @@ export interface HudState {
   fuel: number;
   fuelMax: number;
   /** The fuel a jump costs (the Jump Jet's, or the Glide action's that
-   * would start now) and the fuel a dash needs to start (marks); null: the
+   * would start now) and the fuel a dash needs to start, or the Vault's
+   * MinFuelRequired, which the game's HUD marks too (marks); null: the
    * chassis has no such ability, no mark. */
   jumpCost: number | null;
   dashFuel: number | null;
@@ -70,7 +71,7 @@ export class DriveHud {
     this.jumpMark = el('div', 'drive-hud-mark is-jump', bar);
     this.jumpMark.title = 'jump cost';
     this.dashMark = el('div', 'drive-hud-mark is-dash', bar);
-    this.dashMark.title = 'fuel a dash needs';
+    this.dashMark.title = 'fuel a dash needs, or the Vault mark';
     this.fuelText = el('span', 'drive-hud-fuel-text', fuel);
     this.spawnText = el('div', 'drive-hud-spawn', this.node);
     this.recText = el('div', 'drive-hud-rec', this.node);

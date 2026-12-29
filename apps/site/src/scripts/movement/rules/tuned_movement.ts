@@ -26,6 +26,7 @@ import {
   size,
   size2D,
   sizeSquared2D,
+  vec,
   ZERO,
   type Vec3,
 } from '../math/vec';
@@ -101,6 +102,10 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
   readonly airControlBlockers = new Blockers();
   readonly walkingModeBlockers = new Blockers();
   readonly movementInputBlockers = new Blockers();
+  /** The 2D speed cap ApplyAccumulatedForces applies (`+0x1f18`, set flag
+   * `+0x1f1c`), cm/s; null: unset. Only Pneumatic Vault's active state sets
+   * it (findings/static-gaps.md section 4). */
+  maxSpeed2D: number | null = null;
   /** `IsMoveInputIgnored` (`0x1455956e0`): true during the spawn lock
    * (robot_character.ts); WRF's GetMaxSpeed is then 0. */
   moveInputIgnored = false;
@@ -242,6 +247,29 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
     if (mode !== previous) this.endForcedTurn();
     super.setMovementMode(mode);
     if (this.movementMode !== previous) this.onMovementModeChanged?.(previous);
+  }
+
+  /** An ability's walking blocker released (`0x1455a3cc0` with 0): Walking
+   * at once if nothing else blocks it and the vertical speed is exactly 0. */
+  releaseWalkingBlocker(holder: string): void {
+    this.walkingModeBlockers.remove(holder);
+    if (!this.walkingModeBlockers.active && this.velocity.z === 0)
+      this.setMovementMode('walking');
+  }
+
+  /** WRF ApplyAccumulatedForces (`0x14557ae90`): stock, then the 2D cap
+   * while it is set; the vertical speed is left alone. */
+  override applyAccumulatedForces(deltaSeconds: number): void {
+    super.applyAccumulatedForces(deltaSeconds);
+    const cap = this.maxSpeed2D;
+    if (cap === null) return;
+    const v = this.velocity;
+    const speedSq = sizeSquared2D(v);
+    if (cap < 1e-4) this.velocity = vec(0, 0, v.z);
+    else if (cap * cap < speedSq) {
+      const k = (1 / Math.sqrt(speedSq)) * cap;
+      this.velocity = vec(k * v.x, k * v.y, v.z);
+    }
   }
 
   // ---- Getters (steps 2 to 4) ----

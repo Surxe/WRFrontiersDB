@@ -17,132 +17,28 @@
  * view yaw: reference/ground/block_a.json, made by
  * findings/tools/py/fr_ground_fixture.py from the takes' CSVs.
  */
-import fs from 'fs';
-import path from 'path';
 import { describe, expect, it } from 'vitest';
-import { ExactCollisionWorld } from '../../src/scripts/movement/collision/exact/world';
-import { emptyColliderSet } from '../../src/scripts/movement/collision/exact/colliders';
 import { NO_INPUT } from '../../src/scripts/movement/input/input_state';
-import { vec, type Vec3 } from '../../src/scripts/movement/math/vec';
-import type { MovementSession } from '../../src/scripts/movement/session';
-import { driveSession } from './support/drive_session';
-import { box, ramp } from './support/rules_fixture';
+import { vec } from '../../src/scripts/movement/math/vec';
 import type { HullCollider } from '../../src/scripts/movement/collision/exact/colliders';
 import { KEY_LAG, readoutError } from './support/exact_replay';
+import { box, ramp } from './support/rules_fixture';
+import {
+  DT,
+  errors,
+  HALF as H,
+  KMH,
+  READOUT_KMH,
+  replay,
+  session,
+  TAKES,
+  worst,
+} from './support/block_a';
 
-const DT = 1 / 60;
-const H = 2e5;
-const KMH = 0.036;
 const KUMO = 'BP_Module_Kumo_Chassis.0';
 const KERNEL = 'BP_Module_Kernel_Chassis.0';
 
-type Span = [number, number];
-interface Take {
-  chassis: string;
-  level: number;
-  frames: number;
-  w?: Span[];
-  s?: Span[];
-  readout: [number, number][];
-  yaw?: [number, number][];
-}
-const TAKES = (
-  JSON.parse(
-    fs.readFileSync(
-      path.join(__dirname, 'reference', 'ground', 'block_a.json'),
-      'utf-8'
-    )
-  ) as { takes: Record<string, Take> }
-).takes;
-
-const held = (spans: Span[] | undefined, f: number): boolean =>
-  (spans ?? []).some(([a, b]) => f >= a && f <= b);
-
-/** The view yaw the track gives at frame f (0 before its first entry). */
-function yawAt(t: Take, f: number): number {
-  let y = 0;
-  for (const [g, v] of t.yaw ?? []) if (g <= f) y = v;
-  return y;
-}
-
-function session(
-  chassis: string,
-  level: number | null,
-  hulls: HullCollider[],
-  spawn: Vec3
-): MovementSession {
-  const set = emptyColliderSet();
-  set.hulls.push(box([-H, -H, -1000], [H, H, 0]), ...hulls);
-  const s = driveSession({
-    world: new ExactCollisionWorld(set),
-    chassisId: chassis,
-    level,
-    spawn,
-    mapId: 'FiringRange',
-    repulsorLevel: false,
-    meshPose: false,
-  });
-  for (let i = 0; i < 60; i++) s.update(DT, NO_INPUT);
-  return s;
-}
-
-interface Replay {
-  /** The 3D speed (km/h) after each frame's update; index `lead + f`. */
-  kmh: number[];
-  lead: number;
-  /** Updates spent falling (clip frames only). */
-  falling: number;
-  session: MovementSession;
-}
-
-/**
- * Replay a take's W and S (and view yaw, turned by `yaw0` into the
- * fixture's frame) on `hulls` from `spawn`; `lead` frames of W first when
- * the clip starts with it held.
- */
-function replay(
-  name: string,
-  hulls: HullCollider[],
-  spawn: Vec3,
-  {
-    lead = 0,
-    yaw0 = 0,
-    until,
-  }: { lead?: number; yaw0?: number; until?: number } = {}
-): Replay {
-  const t = TAKES[name];
-  const s = session(`BP_Module_${t.chassis}_Chassis.0`, t.level, hulls, spawn);
-  const kmh: number[] = [];
-  let falling = 0;
-  for (let f = -lead; f < (until ?? t.frames); f++) {
-    const k = f - KEY_LAG;
-    const w = (k < 0 && held(t.w, 0)) || held(t.w, k);
-    const back = held(t.s, k);
-    s.update(DT, {
-      ...NO_INPUT,
-      forward: (w ? 1 : 0) - (back ? 1 : 0),
-      viewYaw: yaw0 + yawAt(t, Math.max(0, k)),
-    });
-    if (f >= 0 && s.movement.isFalling()) falling++;
-    const v = s.movement.velocity;
-    kmh.push(Math.hypot(v.x, v.y, v.z) * KMH);
-  }
-  return { kmh, lead, falling, session: s };
-}
-
-/** Each readout's distance outside what the readout could show (0 inside),
- * over clip frames [from, to]. */
-function errors(name: string, r: Replay, from = 0, to = Infinity): number[] {
-  return TAKES[name].readout
-    .filter(([f]) => f >= from && f <= to && r.lead + f < r.kmh.length)
-    .map(([f, v]) => readoutError(r.kmh, r.lead + f, v));
-}
-const worst = (e: number[]): number => Math.max(0, ...e.map(Math.abs));
-
 const FAR = vec(-90000, 0, 700.5);
-/** The HUD's whole-number readout and its sampling jitter, as
- * rules/firing_range.ts READOUT_KMH. */
-const READOUT_KMH = 2;
 
 /** A wall whose face is the plane x = 0, its normal -X: a view yaw of `a`
  * runs into it `a` degrees from the normal. */
@@ -353,7 +249,7 @@ describe('Decker (Kernel 1): the two-legged tuning (section 5)', () => {
     const name = 'Q1-flat-Decker-1-1';
     const s = session(KERNEL, 1, [], FAR);
     for (let f = 0; f < 300; f++) s.update(DT, { ...NO_INPUT, forward: 1 });
-    // W (with LShift's Vault in the middle, not ported) is held to 746.
+    // W (with LShift's Vault in the middle: vault.ts) is held to 746.
     const release = TAKES[name].w![0][1] + 1;
     const kmh: number[] = [];
     for (let f = 0; f < 120; f++) {

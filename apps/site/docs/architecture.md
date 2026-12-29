@@ -122,7 +122,8 @@ exported tuning, every value kept with its source.
 
 - **Try it:** `/maps?map=CrashSite&drive=1` (query param only; no button;
   any map and mode). Click Fly (or F) to capture the mouse; WASD, mouse
-  look, Space jump (hold to fly), Left Shift dash, T respawn, N next spawn,
+  look, Space jump (hold to fly; Glide Thrusters on four legs), Left Shift
+  dash (hold for Pneumatic Vault on four legs), T respawn, N next spawn,
   1-6 speed tier, B hitboxes, H every value's source (with `details=1`). Options
   (`map_viewer/drive/options.ts`): `chassis=<name or id>` (default Loki),
   `level=` (default the highest), `lighting=<part id>`, `spawn=<n>`,
