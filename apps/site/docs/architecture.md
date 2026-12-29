@@ -116,8 +116,8 @@ Two layers:
 
 Drive a robot around a map the way War Robots: Frontiers moves it.
 Planning lives outside the repo for now
-(`/srv/dev/scratch/wrf-movement-sim/`); this is the MVP stage: the 38
-two-legged chassis on every map, UE movement plus WRF's rules plus
+(`/srv/dev/scratch/wrf-movement-sim/`); every playable
+chassis on every map, UE movement plus WRF's rules plus
 exported tuning, every value kept with its source.
 
 - **Try it:** `/maps?map=CrashSite&drive=1` (query param only; no button;
@@ -179,8 +179,9 @@ exported tuning, every value kept with its source.
   every value with its source (`session.values()`) behind H when the URL
   has `details=1`. It asks for frames only while the mouse is captured or
   the robot is still moving. `MapViewer` loads it on demand. The
-  chassis list is the data's two-legged chassis minus Kernel
-  (`movement/data/chassis_list.ts`). Spawns are the mode's spawn pins,
+  chassis list is the data's two-legged, four-legged and monowheel
+  chassis minus the Spider prototypes (`movement/data/chassis_list.ts`);
+  the monowheel (Helios) is drawn as its capsule. Spawns are the mode's spawn pins,
   facing their yaw; maps without one (the firing range) start at the
   playable box's centre (`movement/start_point.ts`, labelled as a
   stand-in).
@@ -197,7 +198,7 @@ exported tuning, every value kept with its source.
   `scripts/movement/import_traces.ts`) replayed under the tolerance
   classes; every map's export loads and a capsule lands on it (skipped
   when the data has no collision export). `chassis_all.ts` loads and
-  drives each of the 39 chassis (model, pivot, hitboxes, every level);
+  drives each chassis (model, pivot, hitboxes, every level);
   `drive_maps.ts` is a 10 s smoke run per map with every spawn pin;
   `drive_all.heavy.ts` (`npm run vitest:heavy`) drives every chassis on
   every map.

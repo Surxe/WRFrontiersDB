@@ -48,6 +48,12 @@ import {
   calcVelocityGround,
   slopeAngle,
 } from './ground_velocity';
+import {
+  MAX_ANGLE_TO_MOVE_FORWARDS,
+  MAX_TURN_RATE,
+  WALKABLE_FLOOR_ANGLE,
+  WALKABLE_FLOOR_Z,
+} from './monowheel';
 import { MovementProperties } from './movement_properties';
 import { moveAlongFloor, type WallHit } from './move_along_floor';
 import { physicsRotation } from './rotation';
@@ -102,6 +108,11 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
   lastFallingHit: HitResult | null = null;
   /** The last wall-hit slowdown (debug readout and tests). */
   lastWallHit: WallHit | null = null;
+  /** The monowheel's last clean ground move over its time step (+0x1538),
+   * cm/s; zero after a step-up, a wall-hit slowdown, a stuck move or a
+   * teleport. `ShouldCatchAir` reads it (findings/static-mw2-2026-12-15.md
+   * A, not ported). */
+  groundMoveVelocity: Vec3 = ZERO;
   readonly airControlBlockers = new Blockers();
   readonly walkingModeBlockers = new Blockers();
   readonly movementInputBlockers = new Blockers();
@@ -150,6 +161,11 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
     return this.tuning.properties;
   }
 
+  /** The movement type's chassis type is Monowheel (`0x1455956a0`). */
+  get monowheel(): boolean {
+    return this.tuning.properties.type.chassisType === 'Monowheel';
+  }
+
   /** RotationRate.Yaw through RotationRateYawChannel (no buffs). */
   get rotationRateYaw(): number {
     return this.params.rotationRateYaw;
@@ -165,6 +181,7 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
     // ground WRF's CalcVelocity brakes with friction 0 (step 3, item 10).
     this.params.useSeparateBrakingFriction = true;
     this.params.brakingFriction = 0;
+    if (this.monowheel) this.params.walkableFloorZ = WALKABLE_FLOOR_Z;
     const air = this.tuning.airControl;
     if (air?.overrideAirControl) {
       // The Jump Jet's setup writes them into the CMC once (step 5).
@@ -238,17 +255,21 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
     this.lastMoveHit = null;
     this.lastFallingHit = null;
     this.lastWallHit = null;
+    this.groundMoveVelocity = ZERO;
     this.lastUpdateVelocity = ZERO;
     this.delegateLastUpdateVelocity = ZERO;
   }
 
   /** WRF SetMovementMode (`0x1455a2d00`: no walking while
    * WalkingModeBlockers holds) and OnMovementModeChanged (`0x14559acb0`:
-   * clears the forced turn). */
+   * clears the forced turn and the monowheel's ground-move velocity). */
   override setMovementMode(mode: MovementMode): void {
     if (mode === 'walking' && this.walkingModeBlockers.active) return;
     const previous = this.movementMode;
-    if (mode !== previous) this.endForcedTurn();
+    if (mode !== previous) {
+      this.endForcedTurn();
+      this.groundMoveVelocity = ZERO;
+    }
     super.setMovementMode(mode);
     if (this.movementMode !== previous) this.onMovementModeChanged?.(previous);
   }
@@ -286,7 +307,8 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
   }
 
   /** WRF GetMaxSpeed (`0x145591a80`): MaxSpeedChannel of the chassis
-   * MaxSpeed on the ground plus the downhill bonus, MaxSpeedChannel of
+   * MaxSpeed on the ground plus the downhill bonus (none on the
+   * monowheel, `0x145591b74`), MaxSpeedChannel of
    * MaxFallingSpeed in the air, times the desired-yaw factor (+0xf88); 0
    * while move input is ignored (findings step 1). */
   override getMaxSpeed(): number {
@@ -297,6 +319,7 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
       base = this.applyMaxSpeedChannel(p.maxWalkingSpeed);
       const n = this.currentFloor.hitResult.impactNormal.z;
       if (
+        !this.monowheel &&
         this.currentFloor.isWalkableFloor() &&
         n > 1e-4 &&
         n < 0.9999 &&
@@ -386,6 +409,13 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
 
   // ---- Walking ----
 
+  /** WRF PhysWalking (`0x14559caa0`): clears the monowheel's ground-move
+   * velocity, then stock. */
+  override physWalking(deltaTime: number, iterations: number): void {
+    this.groundMoveVelocity = ZERO;
+    super.physWalking(deltaTime, iterations);
+  }
+
   override moveAlongFloor(
     inVelocity: Vec3,
     deltaSeconds: number,
@@ -459,13 +489,15 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
     const air = this.tuning.airControl;
     const wallKey = p.wallHitCurveKey();
     const wall = this.lastWallHit;
+    const wheel = this.monowheel;
+    const wheelRate = ' x YawRateDependenceOnSpeed x 1.2';
     return [
       this.tuning.tierSource,
       {
         name: 'Max speed (ground)',
         value: `${p.maxWalkingSpeed.toFixed(1)} cm/s, now ${Math.round(this.isMovingOnGround() ? this.getMaxSpeed() : p.maxWalkingSpeed)}`,
         source: 'finding',
-        note: `chassis module's per-level MaxSpeed (step 2), + downhill AccelerationDependenceOnPitch bonus, x MaxSpeedDependenceOnDesiredYaw (step 3)${p.type.tiers.some((t) => t.accelerationDependenceOnPitch === CONSTRUCTOR_CURVES.AccelerationDependenceOnPitch) ? "; the pitch curve is the USMovementProperties constructor's, -2048 to 2048 over -90 to 90 degrees (the tiers keep it; findings/4l-1-tuning-ground-2026-12-16.md)" : ''}`,
+        note: `chassis module's per-level MaxSpeed (step 2), ${wheel ? 'no downhill bonus on the monowheel' : '+ downhill AccelerationDependenceOnPitch bonus'}, x MaxSpeedDependenceOnDesiredYaw (step 3)${p.type.tiers.some((t) => t.accelerationDependenceOnPitch === CONSTRUCTOR_CURVES.AccelerationDependenceOnPitch) ? "; the pitch curve is the USMovementProperties constructor's, -2048 to 2048 over -90 to 90 degrees (the tiers keep it; findings/4l-1-tuning-ground-2026-12-16.md)" : ''}`,
       },
       {
         name: 'Max acceleration',
@@ -481,7 +513,7 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
       },
       {
         name: 'Ground velocity',
-        value: `forwards within ${p.maxAngleToMoveForwards} deg; steering limit ${s.rotationRateYaw} deg/s above ${CAPSULE_ROTATION_SPEED_THRESHOLD} cm/s`,
+        value: `forwards within ${wheel ? MAX_ANGLE_TO_MOVE_FORWARDS : p.maxAngleToMoveForwards} deg; steering limit ${s.rotationRateYaw} deg/s${wheel ? wheelRate : ''} above ${CAPSULE_ROTATION_SPEED_THRESHOLD} cm/s`,
         source: 'finding',
         note: 'WRF CalcVelocity (step 3): DesiredYaw, steering, forced turns, emergency deceleration, slope acceleration, braking',
       },
@@ -489,7 +521,9 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
         name: 'Sideways friction',
         value: `FrictionVector (${p.frictionVector.x.toFixed(2)}, ${p.frictionVector.y.toFixed(2)}), compensation ${p.frictionVelocityCompensationMultiplier.toFixed(3)}`,
         source: 'finding',
-        note: 'per-world-axis weighting |g_i| g_i (step 3, item 8)',
+        note: wheel
+          ? "exponential decay per second on the wheel's own axes (findings/static-mw1-2026-12-15.md A.5)"
+          : 'per-world-axis weighting |g_i| g_i (step 3, item 8)',
       },
       {
         name: 'Forced turn',
@@ -499,7 +533,7 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
       },
       {
         name: 'Body rotation',
-        value: `yaw ${this.yaw.toFixed(1)}, ${s.rotationRateYaw} deg/s x YawRateDependenceOnSpeed (${p.yawRateScaleAtSpeed(speed).toFixed(3)} now)`,
+        value: `yaw ${this.yaw.toFixed(1)}, ${s.rotationRateYaw} deg/s${wheel ? `${wheelRate}, at most ${MAX_TURN_RATE} deg/s` : ' x YawRateDependenceOnSpeed'} (${p.yawRateScaleAtSpeed(speed).toFixed(3)} now)`,
         source: 'finding',
         note: 'PhysicsRotation toward the steered acceleration, away from it when walking backwards; the velocity in the air (step 3)',
       },
@@ -513,8 +547,20 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
             ? `; last: ${wall.angle.toFixed(1)} deg x ${wall.multiplier.toFixed(3)}, ${Math.round(wall.speedBefore)} to ${Math.round(wall.speedAfter)} cm/s`
             : ''),
         source: 'finding',
-        note: 'VelocityMultiplierOnWallAngleHit keyed nearest the chassis MaxSpeed (step 4); firing-range W1 and W2 confirm it',
+        note: wheel
+          ? 'the same curve, but the monowheel saves the hit again after its slide: only a wall the slide does not clear slows it (findings/static-mw1-2026-12-15.md B)'
+          : 'VelocityMultiplierOnWallAngleHit keyed nearest the chassis MaxSpeed (step 4); firing-range W1 and W2 confirm it',
       },
+      ...(wheel
+        ? [
+            {
+              name: 'Walkable floor angle',
+              value: `${WALKABLE_FLOOR_ANGLE} deg (WalkableFloorZ ${WALKABLE_FLOOR_Z.toFixed(4)})`,
+              source: 'finding' as const,
+              note: "the monowheel's, in place of BP_Character's WalkableFloorZ (0x14559e110)",
+            },
+          ]
+        : []),
       {
         name: 'Air speed limit',
         value: `${Math.round(p.maxFallingSpeed)} cm/s`,

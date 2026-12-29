@@ -89,7 +89,11 @@ describe('the settings', () => {
       'Spire',
       'Kernel',
     ]);
-    const drivable = drivableChassis(readTable('CharacterModule'));
+    // Every drivable chassis but the monowheel, drawn as the capsule.
+    const drivable = drivableChassis(readTable('CharacterModule')).filter(
+      (id) => !id.includes('Helios')
+    );
+    expect(drivable).toHaveLength(45);
     for (const id of drivable) expect(() => chassisAnim(id)).not.toThrow();
   });
 

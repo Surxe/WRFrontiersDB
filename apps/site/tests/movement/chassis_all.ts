@@ -1,7 +1,7 @@
 /**
  * Data layer, every drivable chassis (MVP session 6b, 4L-1): the 39
  * two-legged chassis with a Jump Jet and a dash, Kernel (two-legged tuning,
- * four-legged abilities) and the four-legged chassis come from
+ * four-legged abilities), the four-legged chassis and the monowheel come from
  * CharacterModule.json, the
  * `chassis=` and `level=` values resolve or fail loudly, and each chassis
  * loads everything drive mode needs (movement type, per-level stats, Jump
@@ -15,6 +15,7 @@ import {
   EXCLUDED_CHASSIS,
   FOUR_LEGGED_ABILITIES,
   fourLeggedChassis,
+  monowheelChassis,
   resolveChassis,
   twoLeggedChassis,
 } from '../../src/scripts/movement/data/chassis_list';
@@ -26,7 +27,12 @@ import { ExactCollisionWorld } from '../../src/scripts/movement/collision/exact/
 import { emptyColliderSet } from '../../src/scripts/movement/collision/exact/colliders';
 import { size2D, vec } from '../../src/scripts/movement/math/vec';
 import { hitboxPrimitives } from '../../src/scripts/robot/model/hitbox';
-import { FLOOR, readTable, restingZ } from './support/rules_fixture';
+import {
+  chassisAnim,
+  FLOOR,
+  readTable,
+  restingZ,
+} from './support/rules_fixture';
 import { driveSession, drivingInput, readModel } from './support/drive_session';
 
 const characterModules = readTable('CharacterModule');
@@ -34,9 +40,10 @@ const modules = readTable('Module');
 const chassis = twoLeggedChassis(characterModules);
 const fourLegged = fourLeggedChassis(characterModules);
 const KERNEL = 'BP_Module_Kernel_Chassis.0';
+const HELIOS = 'BP_Module_Helios_Chassis.0';
 
 describe('the drivable chassis list', () => {
-  it('is the 39 two-legged chassis, Kernel and the 5 four-legged ones', () => {
+  it('is the 39 two-legged chassis, Kernel, the 5 four-legged ones and Helios', () => {
     expect(chassis).toHaveLength(39);
     expect(chassis).toContain('BP_Module_Loki_Chassis.0');
     expect(chassis).toContain('BP_Module_RelicTyr_Chassis.0');
@@ -56,8 +63,9 @@ describe('the drivable chassis list', () => {
       'SpiderBig',
       'Spider_V2',
     ]);
+    expect(monowheelChassis(characterModules)).toEqual([HELIOS]);
     expect(drivableChassis(characterModules)).toEqual(
-      [...chassis, KERNEL, ...fourLegged].sort()
+      [...chassis, KERNEL, ...fourLegged, HELIOS].sort()
     );
     // Every one has the two-legged movement type.
     for (const id of chassis)
@@ -79,16 +87,17 @@ describe('the drivable chassis list', () => {
     );
   });
 
-  it('resolves the four-legged chassis and Kernel', () => {
+  it('resolves the four-legged chassis, Kernel and Helios', () => {
     expect(resolveChassis(characterModules, 'kumo')).toBe(
       'BP_Module_Kumo_Chassis.0'
     );
     expect(resolveChassis(characterModules, 'Kernel')).toBe(KERNEL);
+    expect(resolveChassis(characterModules, 'Helios')).toBe(HELIOS);
   });
 
   it('fails loudly on an unknown chassis', () => {
     expect(() => resolveChassis(characterModules, 'Nope')).toThrow(
-      /no such drivable chassis \(45: Alpha, Anansi/
+      /no such drivable chassis \(46: Alpha, Anansi/
     );
     expect(() => resolveChassis(characterModules, 'spiderbig')).toThrow(
       /not drivable \(a prototype/
@@ -96,10 +105,6 @@ describe('the drivable chassis list', () => {
     expect(() =>
       resolveChassis(characterModules, 'BP_Module_Spider_Chassis_V2.0')
     ).toThrow(/not drivable/);
-    // The monowheel is MW-1's.
-    expect(() => resolveChassis(characterModules, 'Helios')).toThrow(
-      /no such drivable chassis/
-    );
   });
 
   it('checks level= against the module table', () => {
@@ -208,6 +213,52 @@ describe.each([...fourLegged, KERNEL])('%s', (id) => {
       any ||= jumped(session);
     }
     expect(any).toBe(true);
+  });
+});
+
+describe('Helios, the monowheel', () => {
+  it('drives at every level as the capsule, Throttle Burst listed as not ported', () => {
+    const world = new ExactCollisionWorld({
+      ...emptyColliderSet(),
+      hulls: [FLOOR],
+    });
+    const { maxLevel } = parseChassisLevel(modules, HELIOS, null);
+    for (let level = 1; level <= maxLevel; level++) {
+      const session = driveSession({
+        world,
+        chassisId: HELIOS,
+        level,
+        spawn: vec(0, 0, restingZ(0) + 50),
+        spawnYaw: 90,
+        // No chassis_animation_ref: drive mode draws the capsule.
+        meshPose: false,
+      });
+      expect(session.abilities.map((a) => a.kind)).toEqual([
+        'unported',
+        'jetpack',
+      ]);
+      expect(session.robot.unported.map((u) => u.name)).toEqual([
+        'Throttle Burst',
+      ]);
+      expect(session.jetpack?.jumpTime).toBe(0.7);
+      for (let i = 0; i < 180; i++) session.update(1 / 60, drivingInput(90));
+      const m = session.movement;
+      expect(m.movementMode).toBe('walking');
+      // (Over by the friction's compensation, inside UE's 1 %.)
+      expect(size2D(m.velocity) / session.chassisLevel.maxSpeed).toBeCloseTo(
+        1,
+        1
+      );
+      session.update(1 / 60, { ...drivingInput(90), dash: true });
+      expect(size2D(m.velocity) / session.chassisLevel.maxSpeed).toBeCloseTo(
+        1,
+        1
+      );
+    }
+  });
+
+  it("the animation settings throw, which is drive mode's cue for the capsule", () => {
+    expect(() => chassisAnim(HELIOS)).toThrow(/no chassis_animation_ref/);
   });
 });
 

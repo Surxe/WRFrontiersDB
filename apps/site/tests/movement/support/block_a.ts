@@ -103,6 +103,10 @@ export function session(
 export interface Replay {
   /** The 3D speed (km/h) after each frame's update; index `lead + f`. */
   kmh: number[];
+  /** The distance each update moved over its time (km/h), indexed the same.
+   * The HUD shows this: the two differ only where the capsule rolls over an
+   * edge (findings/mw-1-tuning-ground-2026-12-28.md section 2). */
+  moved: number[];
   /** The fuel percentage and the aimed point's distance from the capsule
    * (m), indexed the same. */
   fuel: number[];
@@ -141,6 +145,7 @@ export function replay(
   );
   const out: Replay = {
     kmh: [],
+    moved: [],
     fuel: [],
     range: [],
     lead,
@@ -152,6 +157,7 @@ export function replay(
     const down = (key: Keys): number => (held(t[key], k) ? 1 : 0);
     const w = (k < 0 && held(t.w, 0)) || held(t.w, k);
     const view = viewAt(t, Math.max(0, k));
+    const from = s.movement.location;
     s.update(DT, {
       ...NO_INPUT,
       forward: (w ? 1 : 0) - down('s'),
@@ -167,6 +173,9 @@ export function replay(
     const aim = s.lastAim?.point ?? l;
     const fuel = s.robot.fuel;
     out.kmh.push(Math.hypot(v.x, v.y, v.z) * KMH);
+    out.moved.push(
+      (Math.hypot(l.x - from.x, l.y - from.y, l.z - from.z) / DT) * KMH
+    );
     out.fuel.push((100 * fuel.value) / fuel.maxValue);
     out.range.push(Math.hypot(aim.x - l.x, aim.y - l.y, aim.z - l.z) / 100);
   }
@@ -179,11 +188,12 @@ export function errors(
   name: string,
   r: Replay,
   from = 0,
-  to = Infinity
+  to = Infinity,
+  series: 'kmh' | 'moved' = 'kmh'
 ): number[] {
   return TAKES[name].readout
-    .filter(([f]) => f >= from && f <= to && r.lead + f < r.kmh.length)
-    .map(([f, v]) => readoutError(r.kmh, r.lead + f, v));
+    .filter(([f]) => f >= from && f <= to && r.lead + f < r[series].length)
+    .map(([f, v]) => readoutError(r[series], r.lead + f, v));
 }
 
 export const worst = (e: number[]): number => Math.max(0, ...e.map(Math.abs));
