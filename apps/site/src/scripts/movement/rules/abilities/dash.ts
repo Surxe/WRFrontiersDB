@@ -207,7 +207,8 @@ export class DashAbility extends BaseAbility {
   }
 
   /** The dash input: a press sets the activation flag and a release
-   * clears it (the input binding itself is not traced; known gap). */
+   * clears it (Enhanced Input's Started and Completed,
+   * findings/static-gaps.md section 6). */
   setInput(held: boolean): void {
     if (held !== this.pressed) this.activationHeld = held;
     this.pressed = held;

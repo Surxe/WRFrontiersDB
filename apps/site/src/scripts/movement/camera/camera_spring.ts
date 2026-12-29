@@ -12,8 +12,8 @@
  *
  * with `k` the damping gain of `|rel| / dt` (dampingGain), then
  * `arm += v dt`. The offset is held through the substeps. At rest the
- * arm is 1050 cm + TargetOffset above the pawn root. What is not read is
- * in known_gaps.ts.
+ * arm is 1050 cm + TargetOffset above the pawn root. The arm's velocity
+ * is kept in world space.
  */
 import type { CameraSpringData } from '../data/camera_spring';
 import { evalCurve } from '../data/rich_curve';

@@ -11,7 +11,6 @@ import {
   type InputState,
 } from '../../src/scripts/movement/input/input_state';
 import { safeNormal2D, size, vec } from '../../src/scripts/movement/math/vec';
-import { RULES_KNOWN_GAPS } from '../../src/scripts/movement/rules/tuned_movement';
 import { FLOOR, lokiOn, restingZ } from './support/rules_fixture';
 
 const view = (over: Partial<InputState>): InputState => ({
@@ -76,14 +75,5 @@ describe('air input with the camera pitch', () => {
   it('ignores the pitch on the ground', () => {
     const input = view({ forward: 1, right: 1, viewYaw: 10, viewPitch: -45 });
     expect(inputVector(input)).toEqual(inputVector({ ...input, viewPitch: 0 }));
-  });
-});
-
-describe('rules gaps research part 3 closed', () => {
-  it('no longer lists bForwardDirectionFromInput, the DesiredYaw re-run or the spring-damper', () => {
-    const all = RULES_KNOWN_GAPS.join('\n');
-    expect(all).not.toMatch(/bForwardDirectionFromInput/);
-    expect(all).not.toMatch(/re-runs? DesiredYaw/);
-    expect(all).not.toMatch(/spring-damper/);
   });
 });

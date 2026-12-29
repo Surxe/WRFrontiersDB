@@ -54,10 +54,7 @@ import {
   IDENTITY_TRANSFORM,
   reactionTransform,
 } from '../../src/scripts/movement/rules/mesh_pose/reaction';
-import {
-  MESH_POSE_KNOWN_GAPS,
-  meshRelativeLocation,
-} from '../../src/scripts/movement/rules/mesh_pose/mesh_pose';
+import { meshRelativeLocation } from '../../src/scripts/movement/rules/mesh_pose/mesh_pose';
 import {
   LandingSweep,
   smoothStep,
@@ -802,17 +799,6 @@ describe('the mesh pose on the rules layer (Loki)', () => {
     expect(lowest).toBeLessThan(-200);
     robot.respawn(vec(0, 0, restingZ(0)));
     expect(robot.meshPose?.readout().reactions).toBe(0);
-  });
-
-  it('lists its known gaps, the unplanted feet first', () => {
-    expect(MESH_POSE_KNOWN_GAPS[0]).toMatch(/feet are not planted/);
-    // Closed 2026-12-07 (findings/static-gaps.md sections 10 and 11).
-    expect(
-      MESH_POSE_KNOWN_GAPS.some((g) => /back-pitch.*not ported/.test(g))
-    ).toBe(false);
-    expect(MESH_POSE_KNOWN_GAPS.some((g) => /Sway springs lead/.test(g))).toBe(
-      false
-    );
   });
 
   it('pitches back toward 10 degrees falling onto a floor (landing back-pitch), its sweep a frame late', () => {
