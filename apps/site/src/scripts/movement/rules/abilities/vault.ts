@@ -90,7 +90,6 @@ export class PneumaticVault extends BaseAbility {
   /** The last tick's push, cm/s^2 along `direction` (debug readout and
    * tests). */
   lastPush = 0;
-  private pressed = false;
 
   constructor(
     readonly movement: TunedCharacterMovement,
@@ -103,13 +102,6 @@ export class PneumaticVault extends BaseAbility {
     this.state = 'idle';
   }
 
-  /** The dash input: a press sets the activation flag and a release
-   * clears it, as for the dash. */
-  setInput(held: boolean): void {
-    if (held !== this.pressed) this.activationHeld = held;
-    this.pressed = held;
-  }
-
   /** A new robot: Ready, nothing running, nothing held. */
   reset(): void {
     this.resetStates();
@@ -117,7 +109,6 @@ export class PneumaticVault extends BaseAbility {
     this.direction = ZERO;
     this.activeTime = 0;
     this.lastPush = 0;
-    this.pressed = false;
     this.movement.walkingModeBlockers.remove(VAULT_HOLDER);
     this.movement.maxSpeed2D = null;
   }
