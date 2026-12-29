@@ -115,11 +115,9 @@ function steer(c: TunedCharacterMovement, deltaTime: number): void {
       c.startForcedTurn(
         rotateZ(safeNormal2D(facing), FORCED_TURN_OFFSET_DEGREES)
       );
-      // The starting update keeps the input as it came (`0x145587ec0` reads
-      // the flag once, first). So in the game for every chassis; the other
-      // legs' port is left as it was
-      // (findings/mw-1-tuning-ground-2026-12-28.md section 3).
-      if (c.monowheel) return;
+      // The starting update keeps the input as it came: `0x145587ec0` reads
+      // the flag once, first. The turn's direction applies from the next.
+      return;
     } else {
       let steered = angle;
       if (size(c.velocity) > CAPSULE_ROTATION_SPEED_THRESHOLD) {

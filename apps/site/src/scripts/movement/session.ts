@@ -10,7 +10,7 @@
  * most MaxSimulationTimeStep. A fixed step (with interpolation) is available for
  * experiments.
  */
-import { add, lerp, sub, type Vec3 } from './math/vec';
+import { add, lerp, scale, sub, ZERO, type Vec3 } from './math/vec';
 import { parseChassis } from './data/chassis';
 import { parseChassisLevel, type ChassisLevel } from './data/chassis_level';
 import { parseMovementType, type MovementType } from './data/movement_type';
@@ -166,6 +166,12 @@ export class MovementSession {
   private tierOverride: number | null;
   private readonly loop: FixedStep | null;
   private previous: Vec3;
+  /** `ASCharacter::RealVelocity` (+0xe40), cm/s: how far the capsule moved
+   * in the last update over its time (`0x1455a62e0`). The game's speedometer
+   * shows its length (`0x145826c40`), not the movement component's velocity:
+   * they differ where the capsule rolls over an edge or slides along a wall
+   * (findings/hud-speed-and-port-corrections-2026-12-28.md). */
+  realVelocity: Vec3 = ZERO;
   /** Where respawns go (the spawn pin chosen last). */
   private spawn: { location: Vec3; yaw: number };
   readonly torsoCamera: TorsoCamera;
@@ -474,16 +480,15 @@ export class MovementSession {
         ({ steps, alpha } = this.loop.advance(frameSeconds, (step) => {
           this.previous = this.movement.location;
           this.robot.update(step, direction, abilities);
+          this.measureRealVelocity(step);
         }));
       } else if (frameSeconds > 0) {
         // As the game: the world clamps the frame (0.4 s), then movement
         // splits it into float sub-steps.
         this.previous = this.movement.location;
-        this.robot.update(
-          fixupDeltaSeconds(frameSeconds),
-          direction,
-          abilities
-        );
+        const dt = fixupDeltaSeconds(frameSeconds);
+        this.robot.update(dt, direction, abilities);
+        this.measureRealVelocity(dt);
         steps = 1;
       }
     } finally {
@@ -506,6 +511,13 @@ export class MovementSession {
       simMs: performance.now() - began,
       queries: this.options.collision.takeStats(),
     };
+  }
+
+  private measureRealVelocity(deltaSeconds: number): void {
+    this.realVelocity = scale(
+      sub(this.movement.location, this.previous),
+      1 / deltaSeconds
+    );
   }
 
   /** Place the camera on the arm as it is and trace the aim from it
@@ -541,6 +553,7 @@ export class MovementSession {
     this.resetCamera(location);
     this.shakes.clear();
     this.previous = location;
+    this.realVelocity = ZERO;
     this.loop?.reset();
   }
 

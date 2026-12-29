@@ -105,7 +105,7 @@ const TAKES: BounceTake[] = [
     misses: {
       dash: '3.6 km/h rms',
       speed:
-        '8.5 km/h rms: the drop at the contact 5 frames late, then 2 to 6 fast; 0.5 m of start changes it by 4',
+        '7.1 km/h rms: the drop at the contact 5 frames late, then 2 to 6 fast; 0.5 m of start changes it by 4',
     },
   },
   {
@@ -147,7 +147,6 @@ const TAKES: BounceTake[] = [
     contact: [748, 754],
     launch: [762, 829],
     noRunupSpeed: true,
-    misses: { speed: '4.2 km/h rms, inside 0.5 m of start' },
   },
 ];
 
@@ -208,7 +207,7 @@ function speedRms(
   const e = cleanReadouts(take)
     .filter(([f]) => f >= from && f <= to)
     .filter(([f]) => take.take !== SPIKE.take || f < SPIKE.from || f > SPIKE.to)
-    .map(([f, v]) => readoutError(run.kmh, f, v));
+    .map(([f, v]) => readoutError(run.moved, f, v));
   return Math.sqrt(e.reduce((a, x) => a + x * x, 0) / e.length);
 }
 

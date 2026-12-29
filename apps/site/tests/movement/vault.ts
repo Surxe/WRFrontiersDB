@@ -319,10 +319,12 @@ describe('Kumo 13 off the 110 m ledge with the Vault aimed down (Q7-ledgejumpdas
     expect(push.length).toBeGreaterThan(45);
     expect(worst(push)).toBeLessThanOrEqual(0.25);
     // From 10000 cm/s (MaxVelocityAbsolute, 360 km/h) there is no push: the
-    // frame it stops on decides the last impulse (up to 6 km/h).
+    // frame it stops on decides the last impulse (up to 6 km/h). Worst 2.6
+    // in the HUD's quantity (2.2 against the stored velocity, which the HUD
+    // does not show).
     const fall = errors(name, r, 294, 332);
     expect(fall.length).toBeGreaterThan(8);
-    expect(worst(fall)).toBeLessThanOrEqual(2.2);
+    expect(worst(fall)).toBeLessThanOrEqual(2.6);
     expect(worst(fuelErrors(name, r))).toBeLessThanOrEqual(1);
   });
 

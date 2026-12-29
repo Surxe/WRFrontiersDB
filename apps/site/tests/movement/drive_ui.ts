@@ -8,15 +8,18 @@ import { describe, expect, it } from 'vitest';
 import { readDriveOptions } from '../../src/scripts/map_viewer/drive/options';
 import { boundarySegments } from '../../src/scripts/map_viewer/drive/boundary_mesh';
 import { spawnPins } from '../../src/scripts/map_viewer/pins';
-import { KMH_PER_CMS } from '../../src/scripts/map_viewer/drive/hud';
+import {
+  KMH_PER_CMS,
+  speedReadout,
+} from '../../src/scripts/map_viewer/drive/hud';
 import { parseCollisionFile } from '../../src/scripts/movement/data/collision_file';
 import { collidersFromFile } from '../../src/scripts/movement/collision/export_loader';
 import { ExactCollisionWorld } from '../../src/scripts/movement/collision/exact/world';
 import { emptyColliderSet } from '../../src/scripts/movement/collision/exact/colliders';
-import { vec } from '../../src/scripts/movement/math/vec';
+import { size, vec } from '../../src/scripts/movement/math/vec';
 import type { Pin } from '../../src/types/map';
 import { FLOOR, box, restingZ } from './support/rules_fixture';
-import { DATA, driveSession } from './support/drive_session';
+import { DATA, driveSession, drivingInput } from './support/drive_session';
 
 const q = (query: string) => readDriveOptions(new URLSearchParams(query));
 
@@ -157,4 +160,51 @@ describe("the values' sources (H)", () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(['data', 'finding']).toContain(row.source);
   });
+});
+
+/** The game's speedometer (USWSpeedometer, `0x145826c40`) and what it reads
+ * (`0x1455a62e0`; findings/hud-speed-and-port-corrections-2026-12-28.md). */
+describe('the HUD speed', () => {
+  it('is the nearest whole km/h, halves up', () => {
+    expect(speedReadout(0)).toBe(0);
+    expect(speedReadout(90.49 / KMH_PER_CMS)).toBe(90);
+    expect(speedReadout(90.51 / KMH_PER_CMS)).toBe(91);
+  });
+
+  it.each([null, 1 / 120])(
+    "reads the last update's move over its time, not the stored velocity (step %s)",
+    (stepSeconds) => {
+      const set = emptyColliderSet();
+      // A 4 m drop, walked down: the capsule rolls over the edge, which the
+      // stored (level) velocity does not see.
+      set.hulls.push(FLOOR, box([-20000, -5000, 0], [2000, 5000, 400]));
+      const s = driveSession({
+        world: new ExactCollisionWorld(set),
+        chassisId: 'BP_Module_Loki_Chassis.0',
+        spawn: vec(0, 0, restingZ(400)),
+        mapId: 'FiringRange',
+        stepSeconds,
+        meshPose: false,
+      });
+      const dt = 1 / 60;
+      let apart = 0;
+      for (let i = 0; i < 180; i++) {
+        const from = s.movement.location;
+        s.update(dt, drivingInput(0));
+        const to = s.movement.location;
+        if (stepSeconds === null)
+          expect(size(s.realVelocity)).toBeCloseTo(
+            Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) / dt,
+            2
+          );
+        apart = Math.max(
+          apart,
+          size(s.realVelocity) - size(s.movement.velocity)
+        );
+      }
+      expect(apart).toBeGreaterThan(300);
+      s.respawn();
+      expect(size(s.realVelocity)).toBe(0);
+    }
+  );
 });
