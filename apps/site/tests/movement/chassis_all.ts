@@ -193,9 +193,8 @@ describe.each([...fourLegged, KERNEL])('%s', (id) => {
     const r = session.robot;
     const kinds = session.abilities.map((a) => a.kind);
     if (r.glide) {
-      // Vault then Glide, the Vault not ported (4L-2).
-      expect(kinds).toEqual(['unported', 'glide']);
-      expect(r.unported.map((u) => u.name)).toEqual(['Pneumatic Vault']);
+      expect(kinds).toEqual(['vault', 'glide']);
+      expect(r.unported).toEqual([]);
       expect(r.jetpack).toBeNull();
       expect(r.dash).toBeNull();
     } else expect(r.jetpack).not.toBeNull();
@@ -216,7 +215,7 @@ describe.each([...fourLegged, KERNEL])('%s', (id) => {
 });
 
 describe('a four-legged session in drive mode', () => {
-  it("lists the Vault as not ported, and the Glide's rows", () => {
+  it("lists the Vault's and the Glide's rows, none of them a stand-in", () => {
     const world = new ExactCollisionWorld({
       ...emptyColliderSet(),
       hulls: [FLOOR],
@@ -227,12 +226,14 @@ describe('a four-legged session in drive mode', () => {
       spawn: vec(0, 0, restingZ(0)),
       meshPose: false,
     });
-    const vault = session.values().find((v) => v.name === 'Pneumatic Vault');
-    expect(vault?.value).toMatch(/^not ported/);
-    expect(vault?.source).toBe('placeholder');
+    const vault = session.values().filter((v) => /Vault/.test(v.name));
+    expect(vault.length).toBeGreaterThan(0);
+    for (const row of vault) expect(['data', 'finding']).toContain(row.source);
     const names = session.values().map((v) => v.name);
     expect(names).toEqual(
       expect.arrayContaining([
+        'Pneumatic Vault',
+        'Vault key',
         'Glide Thrusters',
         'Glide delays',
         'Glide air control',

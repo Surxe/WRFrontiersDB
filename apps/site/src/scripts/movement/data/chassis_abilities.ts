@@ -9,9 +9,9 @@
  * Each entry is recognised by the fields its class exports, as the
  * per-ability parsers do: `JumpTime` (the Jump Jet, `USJetpackAbility`),
  * `Actions` (Dash Thrusters), `GroundAction` (Glide Thrusters,
- * `USMultiJumpAbility`). Anything else is listed as not ported, with its
- * name, so drive mode can say what the robot lacks (Pneumatic Vault until
- * 4L-2).
+ * `USMultiJumpAbility`), `LevitationHeight` (Pneumatic Vault,
+ * `USManeuverAbility`). Anything else is listed as not ported, with its
+ * name, so drive mode can say what the robot lacks.
  */
 import {
   parseJetpack,
@@ -20,6 +20,7 @@ import {
 } from './jump_ability';
 import { parseDash, type DashData } from './dash_ability';
 import { parseMultiJump, type MultiJumpData } from './multi_jump_ability';
+import { parseVault, type VaultData } from './vault_ability';
 
 const ABILITY_PREFIX = 'OBJID_Ability::';
 
@@ -29,6 +30,7 @@ export type ChassisAbilityData =
   | { kind: 'jetpack'; data: JetpackData }
   | { kind: 'dash'; data: DashData }
   | { kind: 'glide'; data: MultiJumpData }
+  | { kind: 'vault'; data: VaultData }
   | {
       kind: 'unported';
       /** The ability entry's id. */
@@ -73,6 +75,10 @@ export function parseChassisAbilities(
       const data = parseMultiJump(abilities, characterModules, chassisId);
       if (!data) throw new Error(`Chassis ${chassisId}: ${id} not parsed`);
       out.push({ kind: 'glide', data });
+    } else if ('LevitationHeight' in misc) {
+      if (out.some((a) => a.kind === 'vault'))
+        throw new Error(`Chassis ${chassisId}: more than one Pneumatic Vault`);
+      out.push({ kind: 'vault', data: parseVault(id, misc) });
     } else {
       const name = (entry.name as { en?: unknown } | undefined)?.en;
       out.push({

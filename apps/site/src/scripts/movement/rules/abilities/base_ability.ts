@@ -102,6 +102,10 @@ export abstract class BaseAbility {
    * Active entry (`0x1452f36a0`); nothing in the base. */
   protected beforeActiveEnter(): void {}
 
+  /** What a subclass's Inactive state runs on entry before the generic
+   * Inactive entry (`0x1452f3a70`); nothing in the base. */
+  protected beforeInactiveEnter(): void {}
+
   /** Time since the active state started, s (`0x1452e7e80`). */
   elapsed(): number {
     const duration = f32(this.initialDuration);
@@ -152,6 +156,7 @@ export abstract class BaseAbility {
   private enter(state: AbilityState): void {
     switch (state) {
       case 'inactive': // 0x1452f3a70
+        this.beforeInactiveEnter();
         this.activationHeld = false;
         return;
       case 'idle': // 0x1452f39e0: a HUD notification only

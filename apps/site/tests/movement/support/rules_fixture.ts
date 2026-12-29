@@ -376,7 +376,7 @@ export type GlideRobot = RobotCharacter & { readonly glide: GlideThrusters };
 /**
  * A chassis with Glide Thrusters as the real robot (4L-1; 4L-3 drove a
  * stand-in): fuel regeneration, then its abilities in `abilities_refs`
- * order (Pneumatic Vault listed, not ported, then the Glide). Its movement
+ * order (Pneumatic Vault, then the Glide). Its movement
  * is tuned to `level` as well as its fuel. Gravity scale stays
  * BP_Character's 1.2: nothing on four legs writes it
  * (findings/static-4l-2026-12-15.md A).

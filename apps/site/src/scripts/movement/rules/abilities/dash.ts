@@ -25,6 +25,7 @@ import {
   add,
   f32,
   isNearlyZero,
+  isZero,
   safeNormal,
   scale,
   vec,
@@ -32,13 +33,10 @@ import {
   UP,
   type Vec3,
 } from '../../math/vec';
-import {
-  rotateAngleAxis,
-  rotatorRotateVector,
-  vectorRotation,
-} from '../../math/ue_rotation';
+import { rotatorRotateVector, vectorRotation } from '../../math/ue_rotation';
 import type { DashAction, DashData } from '../../data/dash_ability';
 import type { GameplayResource } from '../fuel';
+import { lateralDrag } from '../lateral_drag';
 import type { TunedCharacterMovement } from '../tuned_movement';
 import { BaseAbility } from './base_ability';
 import { dashDirection } from './dash_direction';
@@ -295,43 +293,21 @@ export class DashAbility extends BaseAbility {
   // ---- Per update ----
 
   /**
-   * The lateral force (`0x145580290`, disassembly-checked 2026-11-22): the
+   * The lateral force (`0x145580290`, rules/lateral_drag.ts): the
    * velocity's component across `D`'s horizontal right `L`, scaled by
    * `dt` and per axis by `|L_i|`, opposed with LateralFrictionMultiplier,
    * through stock AddForce (divided by Mass, times the next update's time).
    */
   private applyLateralForce(dt: number): void {
-    const dir = this.direction;
-    const w0 = vec(dt * 0, dt * 1, 0);
-    if (!(Math.abs(w0.x) > 1e-4 || Math.abs(w0.y) > 1e-4)) return;
-    const turned = rotateAngleAxis(w0, vectorRotation(dir).yaw, UP);
-    const len = Math.sqrt(turned.y * turned.y + turned.x * turned.x);
-    let nx = 0;
-    let ny = 0;
-    if (len > f32(1e-8)) {
-      const inv = 1 / len;
-      nx = turned.x * inv;
-      ny = turned.y * inv;
-    }
-    let m = len;
-    if (1 <= m) m = 1;
-    if (m <= 0) m = 0;
-    const wx = nx * m;
-    const wy = ny * m;
-    const wz = turned.z;
-    const v = this.movement.velocity;
-    const speed = f32(Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z));
-    const k =
-      ((v.y - speed * dir.y) * wy +
-        (v.x - speed * dir.x) * wx +
-        (v.z - speed * dir.z) * wz) /
-      (wy * wy + wx * wx + wz * wz);
-    const lfm = f32(this.data.lateralFrictionMultiplier);
-    const force = vec(
-      Math.abs(wx) * k * wx * -1 * lfm,
-      Math.abs(wy) * k * wy * -1 * lfm,
-      Math.abs(wz) * k * wz * -1 * lfm
+    const drag = lateralDrag(
+      dt,
+      this.direction,
+      { x: 0, y: 1 },
+      this.movement.velocity
     );
+    if (isZero(drag)) return;
+    const lfm = f32(this.data.lateralFrictionMultiplier);
+    const force = vec(drag.x * -1 * lfm, drag.y * -1 * lfm, drag.z * -1 * lfm);
     this.lastLateralForce = force;
     this.movement.addForce(force);
   }

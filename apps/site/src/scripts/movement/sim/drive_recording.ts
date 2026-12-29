@@ -91,8 +91,11 @@ export interface RecordedState {
   /** Glide Thrusters' state (four legs); absent: the chassis lacks it, or
    * a recording made before 4L-1. */
   glide?: string;
+  /** Pneumatic Vault's state (four legs); absent: the chassis lacks it,
+   * or a recording made before 4L-2. */
+  vault?: string;
   dashCooldown: number;
-  /** The dash's direction (set when it starts; zero without a dash) and
+  /** The dash's or the Vault's direction (zero while neither runs) and
    * the aim (point - capsule). */
   dashDirection: Vec3;
   dashAim: Vec3;
@@ -142,8 +145,11 @@ export function captureState(
     jet: robot.jetpack?.state ?? 'none',
     dash: robot.dash?.state ?? 'none',
     ...(robot.glide ? { glide: robot.glide.state } : {}),
+    ...(robot.vault ? { vault: robot.vault.state } : {}),
     dashCooldown: robot.dash?.cooldownRemaining ?? 0,
-    dashDirection: copy(robot.dash?.direction ?? ZERO),
+    dashDirection: copy(
+      robot.dash?.direction ?? robot.vault?.direction ?? ZERO
+    ),
     dashAim: copy(robot.aim),
     camera: session.lastCamera ? copy(session.lastCamera.location) : null,
     aimPoint: session.lastAim ? copy(session.lastAim.point) : null,

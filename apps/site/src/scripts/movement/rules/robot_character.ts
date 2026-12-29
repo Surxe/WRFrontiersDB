@@ -18,8 +18,8 @@
  *    module's place in the module order is unread.
  *
  * The robot holds whichever of the ported abilities its chassis has; an
- * ability not ported yet (Pneumatic Vault, 4L-2) is listed in `unported`
- * and does nothing.
+ * ability that is not ported is listed in `unported` and does nothing (no
+ * drivable chassis has one).
  */
 import { vec, ZERO, type Vec3 } from '../math/vec';
 import type { ChassisAbilityData } from '../data/chassis_abilities';
@@ -29,6 +29,7 @@ import type { ValueProvenance } from '../placeholders';
 import { Jetpack } from './abilities/jetpack';
 import { DashAbility } from './abilities/dash';
 import { GlideThrusters } from './abilities/multi_jump';
+import { PneumaticVault } from './abilities/vault';
 import { RepulsorAbility } from './abilities/repulsor';
 import type { RepulsorData } from '../data/repulsor_ability';
 import { GameplayResource } from './fuel';
@@ -53,15 +54,20 @@ export type ChassisFuel = Pick<
 >;
 
 /** A ported chassis ability, as the robot ticks it. */
-export type ChassisAbility = Jetpack | DashAbility | GlideThrusters;
+export type ChassisAbility =
+  | Jetpack
+  | DashAbility
+  | GlideThrusters
+  | PneumaticVault;
 
 export interface AbilityInput {
   /** The jump input is held (Space: the Jump Jet's activation-held flag,
    * or Glide Thrusters' press). */
   jump: boolean;
-  /** The dash input is held (a press sets the dash's activation flag). */
+  /** The dash input is held (Left Shift: a press sets the dash's
+   * activation flag, or Pneumatic Vault's; a release ends the Vault). */
   dash: boolean;
-  /** Aim target minus capsule location: where the dash aims. */
+  /** Aim target minus capsule location: where the dash and the Vault aim. */
   aim: Vec3;
   /** The Repulsor input is held (a press fires it); absent: not held. */
   repulsor?: boolean;
@@ -77,6 +83,8 @@ export class RobotCharacter {
   readonly dash: DashAbility | null;
   /** The chassis's Glide Thrusters (null: none, as on two legs). */
   readonly glide: GlideThrusters | null;
+  /** The chassis's Pneumatic Vault (null: none, as on two legs). */
+  readonly vault: PneumaticVault | null;
   /** The chassis's abilities that are not ported (they do nothing). */
   readonly unported: readonly { id: string; name: string }[];
   /** The Repulsor gear (null: not fitted). */
@@ -123,6 +131,7 @@ export class RobotCharacter {
     let jetpack: Jetpack | null = null;
     let dash: DashAbility | null = null;
     let glide: GlideThrusters | null = null;
+    let vault: PneumaticVault | null = null;
     for (const a of abilities) {
       if (a.kind === 'jetpack')
         built.push((jetpack = new Jetpack(movement, this.fuel, a.data)));
@@ -130,12 +139,16 @@ export class RobotCharacter {
         built.push((dash = new DashAbility(movement, this.fuel, a.data)));
       else if (a.kind === 'glide')
         built.push((glide = new GlideThrusters(movement, this.fuel, a.data)));
+      else if (a.kind === 'vault')
+        built.push((vault = new PneumaticVault(movement, this.fuel, a.data)));
       else unported.push({ id: a.id, name: a.name });
     }
     this.abilities = built;
     this.jetpack = jetpack;
     this.dash = dash;
     this.glide = glide;
+    this.vault = vault;
+    if (vault) vault.glide = glide;
     this.unported = unported;
     this.repulsor = repulsor ? new RepulsorAbility(movement, repulsor) : null;
     this.talents = new PilotTalents(movement, talents);
@@ -155,7 +168,7 @@ export class RobotCharacter {
   }
 
   /** Aim target minus capsule location (`AimTarget`, traced each update):
-   * where the dash aims and the Repulsor pushes away from. */
+   * where the dash and the Vault aim and the Repulsor pushes away from. */
   get aim(): Vec3 {
     return this.dash ? this.dash.aim : this.ownAim;
   }
@@ -163,6 +176,7 @@ export class RobotCharacter {
   set aim(value: Vec3) {
     this.ownAim = value;
     if (this.dash) this.dash.aim = value;
+    if (this.vault) this.vault.aim = value;
   }
 
   /** One movement update: the abilities read the input first (the
@@ -177,6 +191,7 @@ export class RobotCharacter {
     if (this.jetpack) this.jetpack.activationHeld = input.jump;
     this.glide?.setInput(input.jump);
     this.dash?.setInput(input.dash);
+    this.vault?.setInput(input.dash);
     this.aim = input.aim;
     this.repulsor?.setInput(input.repulsor ?? false);
     const dt = Math.fround(deltaSeconds);
@@ -249,14 +264,16 @@ export class RobotCharacter {
           ? this.jetpackProvenance(a)
           : a instanceof DashAbility
             ? this.dashProvenance(a)
-            : this.glideProvenance(a)
+            : a instanceof GlideThrusters
+              ? this.glideProvenance(a)
+              : this.vaultProvenance(a)
       ),
       ...this.unported.map(
         (u): ValueProvenance => ({
           name: u.name,
           value: 'not ported: its key does nothing',
           source: 'placeholder',
-          note: `Ability.json ${u.id}, one of the chassis's abilities_refs; not in the simulator yet${u.name === 'Pneumatic Vault' ? ' (4L-2; Left Shift on four legs)' : ''}`,
+          note: `Ability.json ${u.id}, one of the chassis's abilities_refs; not in the simulator yet`,
         })
       ),
       ...this.repulsorProvenance(),
@@ -364,6 +381,51 @@ export class RobotCharacter {
         value: 'Space',
         source: 'finding',
         note: "the game's default binding; a press sets the activation flag and a release clears it, and the Inactive entry clears it, so a held key jumps once (findings/4l-3-glide-2026-12-16.md 2.1)",
+      },
+    ];
+  }
+
+  private vaultProvenance(v: PneumaticVault): ValueProvenance[] {
+    const d = v.data;
+    const dir = v.direction;
+    return [
+      {
+        name: 'Pneumatic Vault',
+        value: `${v.isActive ? `active ${v.activeTime.toFixed(2)} s, push ${Math.round(v.lastPush)} cm/s2` : v.state === 'idle' ? 'ready' : v.state}; ${d.accelerationForce} cm/s2 x (shortfall / top speed)^${d.compensationPower}, ${d.fuelUsagePerSecond} fuel/s with regeneration running; ends at 0.1 fuel`,
+        source: 'data',
+        note: `Ability.json ${d.id}; Falling with walking blocked, no hover force (0x145337000, findings/static-4l-2026-12-15.md B, findings/4l-2-vault-2026-12-28.md); absent, C++ defaults (0x14530db90): ${d.defaulted.join(', ')}`,
+      },
+      {
+        name: 'Vault top speed',
+        value: `${d.maxVelocityHorizontal} cm/s, horizontal only`,
+        source: 'data',
+        note: 'MaxVelocityHorizontal, which the push fades toward and ApplyAccumulatedForces caps (0x14557ae90); measured: 126 km/h on Kumo, 137 on Kernel (Q8, Q1)',
+      },
+      {
+        name: 'Vault direction',
+        value: v.isActive
+          ? `(${dir.x.toFixed(3)}, ${dir.y.toFixed(3)}, ${dir.z.toFixed(3)})`
+          : 'set while it runs',
+        source: 'finding',
+        note: "the dash's (0x1452d7e30) every update, zero without move input; in the air it keeps the aim's downward pitch",
+      },
+      {
+        name: 'Vault cooldown',
+        value: `${v.cooldown} s from its end${!v.isActive && v.cooldownRemaining > 0 ? ` (${v.cooldownRemaining.toFixed(2)} s left)` : ''}`,
+        source: 'finding',
+        note: "measured, not read: the HUD's icon (60 frames, Kumo and Decker; findings/4l-2-vault-2026-12-28.md 2.3); the code and the data give 0, cause unknown",
+      },
+      {
+        name: 'Vault fuel mark',
+        value: `${d.minFuelRequired}`,
+        source: 'data',
+        note: "MinFuelRequired: only the game's HUD reads it (0x1455dc600); a press starts the Vault at any fuel",
+      },
+      {
+        name: 'Vault key',
+        value: 'Left Shift, held',
+        source: 'finding',
+        note: "the game's default binding (the Q8 takes); a release or an empty tank ends it, and it needs a new press to start again",
       },
     ];
   }
