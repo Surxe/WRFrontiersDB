@@ -1,7 +1,8 @@
 /**
  * Drive mode's debug overlay: plain text over the canvas (English only: a
- * developer readout, not page UI), with every value's source behind H. The
- * speed and fuel for driving are on the HUD (hud.ts). Styled from maps.astro (`#map-canvas .drive-overlay`).
+ * developer readout, not page UI), with every value's source behind H when
+ * the URL has `details=1`. The speed and fuel for driving are on the HUD
+ * (hud.ts). Styled from maps.astro (`#map-canvas .drive-overlay`).
  */
 import { size2D } from '../../movement/math/vec';
 import { sourceLabel } from '../../movement/placeholders';
@@ -21,7 +22,11 @@ export class DriveOverlay {
   /** Show where every value comes from (H). */
   private details = false;
 
-  constructor(container: HTMLElement) {
+  constructor(
+    container: HTMLElement,
+    /** Key H is on (`details=1`): say so. */
+    private readonly detailsKey: boolean
+  ) {
     this.node = document.createElement('pre');
     this.node.className = 'drive-overlay';
     container.append(this.node);
@@ -61,7 +66,7 @@ export class DriveOverlay {
       `DRIVE MODE: UE 5.4 movement + WRF's rules + exported tuning`,
       `${session.chassisId} (${session.chassisLevel.moduleId} level ${session.chassisLevel.level}) -> ${session.movementType.id}`,
       locked
-        ? `WASD move, ${keyHelp(session)}, E repulsor, mouse look, T respawn, N next spawn, 1-6 one tier / 0 game blend, B hitboxes (damage), Z tap swap shoulder / hold 0.5 s shoulder-centre camera (V at once), H details (+ aim point), Esc release`
+        ? `WASD move, ${keyHelp(session)}, E repulsor, mouse look, T respawn, N next spawn, 1-6 one tier / 0 game blend, B hitboxes (damage), Z tap swap shoulder / hold 0.5 s shoulder-centre camera (V at once)${this.detailsKey ? ', H details (+ aim point)' : ''}, Esc release`
         : 'Click "Fly" (or press F) to capture the mouse and drive',
       '',
       `Speed     ${Math.round(size2D(m.velocity))} cm/s ground, ${Math.round(m.velocity.z)} cm/s vertical`,
@@ -109,7 +114,8 @@ export class DriveOverlay {
       );
     }
     if (!this.details) {
-      lines.push('', 'H shows every value and where it comes from');
+      if (this.detailsKey)
+        lines.push('', 'H shows every value and where it comes from');
       this.node.classList.remove('is-error');
       this.node.textContent = lines.join('\n');
       return;

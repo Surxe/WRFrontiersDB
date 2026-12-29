@@ -265,7 +265,7 @@ export class DriveMode {
     private readonly ctx: DriveContext,
     private readonly start: DriveStart
   ) {
-    this.overlay = new DriveOverlay(ctx.container);
+    this.overlay = new DriveOverlay(ctx.container, start.options.details);
     this.hud = new DriveHud(ctx.container);
     this.capsuleMesh = new CapsuleMesh(start.options.capsule);
     this.capsuleMesh.group.visible = false;
@@ -287,10 +287,12 @@ export class DriveMode {
             (this.spawnIndex + 1) % Math.max(1, start.spawns.length)
           ),
         onLockChange: () => this.wake(),
-        onToggleDetails: () => {
-          this.overlay.toggleDetails();
-          this.wake();
-        },
+        onToggleDetails: start.options.details
+          ? () => {
+              this.overlay.toggleDetails();
+              this.wake();
+            }
+          : undefined,
         onToggleCameraRig: () => this.toggleCameraRig(),
         onToggleHitboxes: () =>
           this.robotModel?.setHitboxes(!this.robotModel.hitboxesShown),

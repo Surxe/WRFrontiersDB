@@ -118,12 +118,12 @@ Drive a robot around a map the way War Robots: Frontiers moves it.
 Planning lives outside the repo for now
 (`/srv/dev/scratch/wrf-movement-sim/`); this is the MVP stage: the 38
 two-legged chassis on every map, UE movement plus WRF's rules plus
-exported tuning, every value shown with its source.
+exported tuning, every value kept with its source.
 
 - **Try it:** `/maps?map=CrashSite&drive=1` (query param only; no button;
   any map and mode). Click Fly (or F) to capture the mouse; WASD, mouse
   look, Space jump (hold to fly), Left Shift dash, T respawn, N next spawn,
-  1-6 speed tier, B hitboxes, H every value's source. Options
+  1-6 speed tier, B hitboxes, H every value's source (with `details=1`). Options
   (`map_viewer/drive/options.ts`): `chassis=<name or id>` (default Loki),
   `level=` (default the highest), `lighting=<part id>`, `spawn=<n>`,
   `boundary=1` (draw the boundary walls), `hitboxes=1`; experiments
@@ -175,9 +175,9 @@ exported tuning, every value shown with its source.
   pages' `hitboxPrimitives`, damage surfaces only) behind a toggle, a
   follow camera, the HUD (speed, fuel gauge, spawn; `hud.ts`), optional
   boundary walls (`boundary_mesh.ts`) and the debug overlay, which lists
-  every value with its source behind H (`session.values()`). It asks for
-  frames only while the mouse is captured or the robot is still moving.
-  `MapViewer` loads it on demand. The
+  every value with its source (`session.values()`) behind H when the URL
+  has `details=1`. It asks for frames only while the mouse is captured or
+  the robot is still moving. `MapViewer` loads it on demand. The
   chassis list is the data's two-legged chassis minus Kernel
   (`movement/data/chassis_list.ts`). Spawns are the mode's spawn pins,
   facing their yaw; maps without one (the firing range) start at the

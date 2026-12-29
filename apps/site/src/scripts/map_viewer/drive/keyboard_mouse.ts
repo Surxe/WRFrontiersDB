@@ -63,7 +63,8 @@ export interface InputCallbacks {
   /** The pointer lock was taken or released. */
   onLockChange(locked: boolean): void;
   /** H: show or hide the overlay's details. */
-  onToggleDetails(): void;
+  /** Key H; absent (no `details=1`): H does nothing. */
+  onToggleDetails?(): void;
   /** B: draw or hide the robot's hitboxes (damage surfaces). */
   onToggleHitboxes(): void;
   /** V: switch between the torso's shoulder and centre cameras. */
@@ -187,7 +188,7 @@ export class KeyboardMouseInput {
     } else if (code === 'KeyN') {
       event.preventDefault();
       this.callbacks.onNextSpawn();
-    } else if (code === 'KeyH') {
+    } else if (code === 'KeyH' && this.callbacks.onToggleDetails) {
       event.preventDefault();
       this.callbacks.onToggleDetails();
     } else if (code === 'KeyB') {
