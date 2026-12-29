@@ -118,12 +118,12 @@ Drive a robot around a map the way War Robots: Frontiers moves it.
 Planning lives outside the repo for now
 (`/srv/dev/scratch/wrf-movement-sim/`); this is the MVP stage: the 38
 two-legged chassis on every map, UE movement plus WRF's rules plus
-exported tuning, every value not established listed as a known gap.
+exported tuning, every value shown with its source.
 
 - **Try it:** `/maps?map=CrashSite&drive=1` (query param only; no button;
   any map and mode). Click Fly (or F) to capture the mouse; WASD, mouse
   look, Space jump (hold to fly), Left Shift dash, T respawn, N next spawn,
-  1-6 speed tier, B hitboxes, H details and known gaps. Options
+  1-6 speed tier, B hitboxes, H every value's source. Options
   (`map_viewer/drive/options.ts`): `chassis=<name or id>` (default Loki),
   `level=` (default the highest), `lighting=<part id>`, `spawn=<n>`,
   `boundary=1` (draw the boundary walls), `hitboxes=1`; experiments
@@ -140,7 +140,7 @@ exported tuning, every value not established listed as a known gap.
   - `rules/`: War Robots' changes on top, as a subclass (as the game's
     `SCharacterMovementComponent` subclasses UE's), from the
     reverse-engineering findings: `tuned_movement.ts` (the overrides, the
-    capsule's facing, the blockers, `RULES_KNOWN_GAPS`),
+    capsule's facing, the blockers),
     `ground_velocity.ts` (WRF's ground `CalcVelocity`: steering, forced
     turns, emergency deceleration, sideways friction, slope acceleration),
     `rotation.ts` (body rotation), `move_along_floor.ts` (the wall-hit
@@ -162,8 +162,7 @@ exported tuning, every value not established listed as a known gap.
     `chaos_simd.ts`, `chaos_epa.ts`, `chaos_heightfield.ts`) then decides
     every reported hit, bit for bit against UE (time, point, normals,
     initial overlaps, the scene query's ranking; MVP session 4.5).
-    `export_loader.ts` turns the export into colliders;
-    `known_gaps.ts` lists what is not established. `engine/` and `rules/`
+    `export_loader.ts` turns the export into colliders. `engine/` and `rules/`
     depend only on `world.ts` (ESLint).
   - `input/`, `sim/`, `session.ts`, `placeholders.ts`: input as data, the
     fixed timestep, the session the adapter drives, and where each value
@@ -175,10 +174,10 @@ exported tuning, every value not established listed as a known gap.
   model posed by the session's mesh pose with its hitboxes (the robot
   pages' `hitboxPrimitives`, damage surfaces only) behind a toggle, a
   follow camera, the HUD (speed, fuel gauge, spawn; `hud.ts`), optional
-  boundary walls (`boundary_mesh.ts`) and the debug overlay with the known
-  gaps (`movement/known_gaps.ts`, built from the values' provenance and
-  each layer's list). It asks for frames only while the mouse is captured
-  or the robot is still moving. `MapViewer` loads it on demand. The
+  boundary walls (`boundary_mesh.ts`) and the debug overlay, which lists
+  every value with its source behind H (`session.values()`). It asks for
+  frames only while the mouse is captured or the robot is still moving.
+  `MapViewer` loads it on demand. The
   chassis list is the data's two-legged chassis minus Kernel
   (`movement/data/chassis_list.ts`). Spawns are the mode's spawn pins,
   facing their yaw; maps without one (the firing range) start at the

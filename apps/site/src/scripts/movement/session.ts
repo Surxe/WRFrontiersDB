@@ -60,12 +60,11 @@ import {
 } from './rules/movement_properties';
 import {
   TunedCharacterMovement,
-  UNAPPLIED,
   type TuningInput,
 } from './rules/tuned_movement';
 import { RobotCharacter, type MeshPoseSetup } from './rules/robot_character';
 import type { JetpackData } from './data/jump_ability';
-import type { UnappliedField, ValueProvenance } from './placeholders';
+import type { ValueProvenance } from './placeholders';
 
 export interface SessionOptions {
   collision: CollisionWorld;
@@ -409,7 +408,7 @@ export class MovementSession {
 
   /** The view to draw with the pawn root at `location`: the camera with
    * the landing's shake on it, as the player's camera manager makes it. The
-   * rotation lag's small roll is left out (camera/known_gaps.ts). */
+   * rotation lag's small roll (under 0.1 degree) is left out. */
   view(location: Vec3, input: InputState): CameraView {
     const { pitch, yaw } = this.cameraRotation(input);
     return this.shakes.apply({
@@ -640,9 +639,5 @@ export class MovementSession {
         note: 'Character.json BP_Character.0 landed_camera_shake; ASCharacter::Landed (0x145595c00), the stock shake patterns; the view only, not the aim (findings/jump-reaction-2026-12-12.md)',
       },
     ];
-  }
-
-  unapplied(): readonly UnappliedField[] {
-    return UNAPPLIED;
   }
 }

@@ -1,6 +1,6 @@
 /**
- * Drive mode's URL options, spawn list, boundary drawing and the generated
- * known-gaps list (MVP session 6b).
+ * Drive mode's URL options, spawn list, boundary drawing and the values'
+ * sources, H (MVP session 6b).
  */
 import fs from 'fs';
 import path from 'path';
@@ -13,12 +13,6 @@ import { parseCollisionFile } from '../../src/scripts/movement/data/collision_fi
 import { collidersFromFile } from '../../src/scripts/movement/collision/export_loader';
 import { ExactCollisionWorld } from '../../src/scripts/movement/collision/exact/world';
 import { emptyColliderSet } from '../../src/scripts/movement/collision/exact/colliders';
-import {
-  formatKnownGaps,
-  knownGaps,
-  layerGaps,
-} from '../../src/scripts/movement/known_gaps';
-import { RULES_KNOWN_GAPS } from '../../src/scripts/movement/rules/tuned_movement';
 import { vec } from '../../src/scripts/movement/math/vec';
 import type { Pin } from '../../src/types/map';
 import { FLOOR, box, restingZ } from './support/rules_fixture';
@@ -149,40 +143,15 @@ describe.skipIf(!fs.existsSync(collision))('boundary drawing', () => {
   });
 });
 
-describe('known-gaps list', () => {
-  const world = new ExactCollisionWorld({
-    ...emptyColliderSet(),
-    hulls: [FLOOR],
-  });
-  const session = driveSession({
-    world,
-    chassisId: 'BP_Module_Loki_Chassis.0',
-    spawn: vec(0, 0, restingZ(0)),
-  });
-
-  it("is built from the session's provenance and the layers' lists", () => {
-    const groups = knownGaps(session.values(), session.unapplied());
-    const values = groups.find((g) => g.title === "Values not yet the game's");
-    // Every non-data, non-finding value is listed, none of the others.
-    const shaky = session
-      .values()
-      .filter((v) => v.source !== 'data' && v.source !== 'finding');
-    expect(values?.items).toHaveLength(shaky.length);
-    // Measured (firing range G1, G1b), so no longer listed.
-    expect(values?.items.some((i) => /Gravity ?scale/i.test(i))).toBe(false);
-    for (const layer of layerGaps())
-      expect(groups.find((g) => g.title === layer.title)?.items).toBe(
-        layer.items
-      );
-    expect(formatKnownGaps(groups)).toMatch(/^Values not yet the game's:/);
-  });
-
-  it('leaves out the robot model gaps when no model is drawn', () => {
-    const titles = knownGaps(session.values(), [], false).map((g) => g.title);
-    expect(titles).not.toContain('Robot model');
-  });
-
-  it('no longer lists the spawn facing (the pin yaw is applied)', () => {
-    expect(RULES_KNOWN_GAPS.join('\n')).not.toMatch(/Spawn facing/);
+describe("the values' sources (H)", () => {
+  it('the gravity scale is measured (firing range G1, G1b), not a stand-in', () => {
+    const session = driveSession({
+      world: new ExactCollisionWorld({ ...emptyColliderSet(), hulls: [FLOOR] }),
+      chassisId: 'BP_Module_Loki_Chassis.0',
+      spawn: vec(0, 0, restingZ(0)),
+    });
+    const rows = session.values().filter((v) => /Gravity ?scale/i.test(v.name));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(['data', 'finding']).toContain(row.source);
   });
 });

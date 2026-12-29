@@ -25,7 +25,6 @@ import {
 import { ExactCollisionWorld } from '../../src/scripts/movement/collision/exact/world';
 import { emptyColliderSet } from '../../src/scripts/movement/collision/exact/colliders';
 import { size2D, vec } from '../../src/scripts/movement/math/vec';
-import { knownGaps } from '../../src/scripts/movement/known_gaps';
 import { hitboxPrimitives } from '../../src/scripts/robot/model/hitbox';
 import { FLOOR, readTable, restingZ } from './support/rules_fixture';
 import { driveSession, drivingInput, readModel } from './support/drive_session';
@@ -217,7 +216,7 @@ describe.each([...fourLegged, KERNEL])('%s', (id) => {
 });
 
 describe('a four-legged session in drive mode', () => {
-  it("lists Glide Thrusters' gaps, the Vault as not ported, and its rows", () => {
+  it("lists the Vault as not ported, and the Glide's rows", () => {
     const world = new ExactCollisionWorld({
       ...emptyColliderSet(),
       hulls: [FLOOR],
@@ -228,17 +227,9 @@ describe('a four-legged session in drive mode', () => {
       spawn: vec(0, 0, restingZ(0)),
       meshPose: false,
     });
-    const groups = knownGaps(
-      session.values(),
-      session.unapplied(),
-      false,
-      session.robot.glide !== null
-    );
-    expect(groups.map((g) => g.title)).toContain('Glide Thrusters');
-    const values = groups.find((g) => g.title === "Values not yet the game's");
-    expect(
-      values?.items.some((i) => /Pneumatic Vault = not ported/.test(i))
-    ).toBe(true);
+    const vault = session.values().find((v) => v.name === 'Pneumatic Vault');
+    expect(vault?.value).toMatch(/^not ported/);
+    expect(vault?.source).toBe('placeholder');
     const names = session.values().map((v) => v.name);
     expect(names).toEqual(
       expect.arrayContaining([

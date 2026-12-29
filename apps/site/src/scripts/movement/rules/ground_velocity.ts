@@ -59,8 +59,8 @@ export function desiredYaw(
   fwd: Vec3 = c.forwardVector()
 ): DesiredYaw {
   const p = c.properties;
-  // (bForwardDirectionFromInput, +0x17e8, is taken as false: who sets it is
-  // an open point of findings step 3, listed in RULES_KNOWN_GAPS.)
+  // (bForwardDirectionFromInput, +0x17e8, is false: the constructor clears
+  // it and nothing sets it, findings/robot-rotation-collision.md.)
   let sign =
     size(c.velocity) <= p.backwardMovementVelocityThreshold
       ? 1

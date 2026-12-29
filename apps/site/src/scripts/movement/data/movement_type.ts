@@ -49,6 +49,8 @@ export interface MovementTier {
   movingForcedTurnRate: number | null;
   movingForcedTurnVelocityMaxSpeedRatio: number | null;
   movingForcedTurnVelocityThreshold: number | null;
+  /** The three standing fields drive nothing: they have no native reader
+   * (findings step 2). */
   standingRotationAngleDegrees: number | null;
   standingRotationThreshold: number | null;
   standingVelocityThreshold: number | null;

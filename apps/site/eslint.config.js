@@ -25,7 +25,7 @@ const NOT_VIEWER = [
 ];
 const NOT_COLLISION_IMPL = [
   {
-    regex: '(^|/)collision/(exact|export_loader|known_gaps)(/|$)',
+    regex: '(^|/)collision/(exact|export_loader)(/|$)',
     message:
       'Depend on the CollisionWorld interface (collision/world), not its implementation.',
   },

@@ -1,13 +1,11 @@
 /**
  * Drive mode's debug overlay: plain text over the canvas (English only: a
- * developer readout, not page UI), with the known-gaps list (H) built by
- * movement/known_gaps.ts. The speed and fuel for driving are on the HUD
- * (hud.ts). Styled from maps.astro (`#map-canvas .drive-overlay`).
+ * developer readout, not page UI), with every value's source behind H. The
+ * speed and fuel for driving are on the HUD (hud.ts). Styled from maps.astro (`#map-canvas .drive-overlay`).
  */
 import { size2D } from '../../movement/math/vec';
 import { sourceLabel } from '../../movement/placeholders';
 import type { FrameStats, MovementSession } from '../../movement/session';
-import { gapCounts, type KnownGapGroup } from '../../movement/known_gaps';
 import type { Summary } from './stats';
 import type { BuildInfo } from './drive_mode';
 import type { RollingStats } from './stats';
@@ -20,7 +18,7 @@ const v3 = (v: { x: number; y: number; z: number }): string =>
 
 export class DriveOverlay {
   private readonly node: HTMLPreElement;
-  /** Show where every value comes from (H); the console always lists them. */
+  /** Show where every value comes from (H). */
   private details = false;
 
   constructor(container: HTMLElement) {
@@ -52,8 +50,7 @@ export class DriveOverlay {
     summary: ReturnType<RollingStats['summary']>,
     build: BuildInfo | null,
     last: FrameStats | null,
-    locked: boolean,
-    gaps: readonly KnownGapGroup[]
+    locked: boolean
   ): void {
     const m = session.movement;
     const robot = session.robot;
@@ -111,12 +108,8 @@ export class DriveOverlay {
         `          ${build.parts}`
       );
     }
-    const total = gaps.reduce((n, g) => n + g.items.length, 0);
     if (!this.details) {
-      lines.push(
-        '',
-        `${total} known gaps (${gapCounts(gaps)}): H lists them (also in the console)`
-      );
+      lines.push('', 'H shows every value and where it comes from');
       this.node.classList.remove('is-error');
       this.node.textContent = lines.join('\n');
       return;
@@ -126,11 +119,6 @@ export class DriveOverlay {
       lines.push(
         `  ${sourceLabel(value.source).padEnd(11)} ${value.name}: ${value.value}  (${value.note})`
       );
-    }
-    lines.push('', `Known gaps (${total}):`);
-    for (const group of gaps) {
-      lines.push('', `${group.title}:`);
-      for (const item of group.items) lines.push(`  ${item}`);
     }
     this.node.classList.remove('is-error');
     this.node.textContent = lines.join('\n');

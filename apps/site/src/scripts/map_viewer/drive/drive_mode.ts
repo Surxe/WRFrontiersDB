@@ -30,11 +30,6 @@ import {
 import { parseCollisionFile } from '../../movement/data/collision_file';
 import { collidersFromFile } from '../../movement/collision/export_loader';
 import { ExactCollisionWorld } from '../../movement/collision/exact/world';
-import {
-  formatKnownGaps,
-  knownGaps,
-  type KnownGapGroup,
-} from '../../movement/known_gaps';
 import { resolveChassis } from '../../movement/data/chassis_list';
 import { checkLevel } from '../../movement/data/chassis_level';
 import {
@@ -244,7 +239,6 @@ export class DriveMode {
   private readonly shoulderTrigger = new ShoulderSwitchTrigger();
   /** Collision and start values for the details list. */
   private collisionValues: ValueProvenance[] = [];
-  private gaps: KnownGapGroup[] = [];
   private world: ExactCollisionWorld | null = null;
   /** The spawn pin in use (index into `start.spawns`). */
   private spawnIndex = 0;
@@ -504,14 +498,6 @@ export class DriveMode {
     };
     this.session = new MovementSession(this.sessionOptions);
     this.input.lookAt(this.spawnYaw(this.spawnIndex));
-    const drawsModel = model !== null && this.session.robot.meshPose !== null;
-    this.gaps = knownGaps(
-      this.session.values(),
-      this.session.unapplied(),
-      drawsModel,
-      this.session.robot.glide !== null
-    );
-    console.warn('[movement] known gaps:\n' + formatKnownGaps(this.gaps));
     if (model && this.session.robot.meshPose) {
       this.robotModel = new RobotModel(model, options.hitboxes);
       this.ctx.scene.add(this.robotModel.group);
@@ -863,8 +849,7 @@ export class DriveMode {
         this.stats.summary(),
         this.build,
         this.lastFrameStats,
-        this.input.locked,
-        this.gaps
+        this.input.locked
       );
     }
     // Resume from rest with a zero-length frame, not the idle time.

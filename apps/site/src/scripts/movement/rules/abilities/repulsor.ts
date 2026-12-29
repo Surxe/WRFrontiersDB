@@ -55,8 +55,9 @@
  *   `SGrapplingAbility`, the Pneumatic Vault and two classes with vtables
  *   `0x148e29ef0` and `0x148e84968`, none of them this gear (vtable
  *   `0x148f86050`), the dash or the base ability.
- * Known gap (abilities/known_gaps.ts): MATCH-Terminus-repramp-Siren-13-1
- * reads 421 km/h at 830 against the sim's 415.
+ * Known gap: MATCH-Terminus-repramp-Siren-13-1 reads 421 km/h at frame 830
+ * against the sim's 415; no cause in the code
+ * (findings/repulsor-reread-2026-12-08.md).
  *
  * Measured 2026-12-10 on the Firing Range with the same robot
  * (tests/movement/repulsor_recordings.ts, findings/repulsor-ramp-linux-
