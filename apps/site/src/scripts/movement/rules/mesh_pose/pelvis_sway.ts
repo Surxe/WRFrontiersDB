@@ -1,5 +1,6 @@
 /**
- * The master pelvis sway (`0x1455ab8b0`, master branch), two-legged, from
+ * The master pelvis sway (`0x1455ab8b0`, master branch), the same on two
+ * legs and four (it tests no chassis type), from
  * findings/mesh-spring-damper.md "Research part 5", "The pelvis sway, per
  * update": a lagged copy of the mesh root's nominal position follows the
  * real one through three stock float springs (one per world axis, float32

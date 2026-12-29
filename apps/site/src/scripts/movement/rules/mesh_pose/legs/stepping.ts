@@ -6,7 +6,7 @@
  *
  * Display only: nothing in the movement reads it.
  */
-import type { ChassisAnimSettings } from '../../../data/chassis_anim';
+import type { SteppedAnimSettings } from '../../../data/chassis_anim';
 import { evalCurve } from '../../../data/rich_curve';
 import type { CollisionWorld } from '../../../collision/world';
 import { fInterpTo } from '../../../math/spring';
@@ -55,7 +55,7 @@ export interface LegSkeleton {
 }
 
 export interface LegSteppingSetup {
-  settings: ChassisAnimSettings;
+  settings: SteppedAnimSettings;
   skeleton: LegSkeleton;
   feet: { leftFoot: string; rightFoot: string };
   collision: CollisionWorld;

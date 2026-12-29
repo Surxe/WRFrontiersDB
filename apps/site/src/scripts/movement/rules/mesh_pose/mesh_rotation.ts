@@ -1,7 +1,8 @@
 /**
  * The mesh spring-damper (`0x145580570`, called from the `PhysicsRotation`
- * hook `0x1455ae080`), two-legged, from findings/mesh-spring-damper.md
- * (research part 4, "Per update, two-legged"): the visible mesh's world
+ * hook `0x1455ae080`), from findings/mesh-spring-damper.md (research part
+ * 4, "Per update, two-legged"; the four-legged target is
+ * four_leg_target.ts): the visible mesh's world
  * rotation follows the capsule's rotation times a tilt through the stock
  * `QuaternionSpringInterp` (stiffness and damping from the movement type's
  * `MeshRotationStiffnessDamping`, stiffness halved while falling, sub-steps
@@ -60,6 +61,9 @@ export interface MeshRotationInput {
   damping: number;
   /** This frame's reaction rotation (`+0x13b0`); identity without a jump. */
   reaction: Quat;
+  /** The target before the tilt, where it is not the capsule's rotation
+   * (four legs). */
+  frame?: QuatIn;
   /** The tilt added to the target (pitch, roll), when in a valid mode. */
   tilt: Tilt;
 }
@@ -74,12 +78,15 @@ export class MeshRotation {
   spring: QuaternionSpringState = newQuaternionSpringState();
   /** `+0x1258`. */
   active = false;
+  /** The last output before the jump reaction. */
+  unreacted: Rotator | null = null;
   /** The last target (debug readout and tests). */
   target: QuatIn = IDENTITY_QUAT;
 
   /** A new robot: the constructor's state. */
   clear(): void {
     this.stored = null;
+    this.unreacted = null;
     this.prevReaction = IDENTITY_QUAT;
     this.spring = newQuaternionSpringState();
     this.active = false;
@@ -88,6 +95,15 @@ export class MeshRotation {
   /** `0x1455a07b0`'s spring part: identity, zero, not valid. */
   resetSpring(): void {
     this.spring = resetQuaternionSpringState();
+  }
+
+  /** The mesh's world rotation without the last update's reaction: what
+   * the next update starts from. */
+  base(meshWorld: Quat): Rotator {
+    const stored = this.stored ?? quatRotator(meshWorld);
+    return quatRotator(
+      quatMul(rotatorQuat(stored), quatInverse(this.prevReaction))
+    );
   }
 
   /**
@@ -99,9 +115,8 @@ export class MeshRotation {
   update(input: MeshRotationInput, meshWorld: Quat): Rotator {
     const validMode = input.walking || input.falling;
     this.active ||= validMode;
-    const stored = this.stored ?? quatRotator(meshWorld);
-    const base = quatMul(rotatorQuat(stored), quatInverse(this.prevReaction));
-    const baseRot = quatRotator(base);
+    const baseRot = this.base(meshWorld);
+    this.unreacted = baseRot;
     const reaction = input.reaction;
     this.prevReaction = reaction;
 
@@ -120,7 +135,7 @@ export class MeshRotation {
       return this.finish(quatRotator(quatMul(input.capsuleRotation, reaction)));
     }
 
-    let target: QuatIn = input.capsuleRotation;
+    let target: QuatIn = input.frame ?? input.capsuleRotation;
     if (validMode)
       target = quatMul(
         target,
@@ -147,6 +162,7 @@ export class MeshRotation {
       ...out,
       yaw: baseRot.yaw + Math.min(Math.max(d, -limit), limit),
     };
+    this.unreacted = limited;
     const result = quatRotator(quatMul(rotatorQuat(limited), reaction));
     if (!validMode && this.active)
       this.active =

@@ -96,8 +96,8 @@ export class GlideThrusters extends BaseAbility {
   /** The start's refusal (`0x14530f380` returns 1), for tests. */
   lastStartRefused = false;
   /** `DoActivate` (`0x1453286a0`) calls the mesh jump reaction
-   * (`0x1455a5050`) with `bLastJumpWasInAir` as its key; the four-legged
-   * mesh pose is not ported, so nothing binds it yet. */
+   * (`0x1455a5050`) with `bLastJumpWasInAir` as its key
+   * (robot_character.ts binds it). */
   onJumpStarted: ((inAir: boolean) => void) | null = null;
 
   constructor(

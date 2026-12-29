@@ -1,6 +1,7 @@
 /**
  * The mesh spring-damper's tilt target (pitch and roll added to the
- * capsule's rotation), two-legged, from findings/mesh-spring-damper.md:
+ * capsule's rotation, or on four legs to the floor-aligned target), from
+ * findings/mesh-spring-damper.md:
  *
  * - the master instance's lean from the pelvis-sway offset (`0x145585a30`,
  *   research part 5, "The tilt from the offset");
@@ -8,7 +9,8 @@
  *   step 2);
  * - the ground and air limits (`0x145581dfa`..`0x145581e97`, part 4
  *   section 5) from the `SMeshMovementResponseSettings` C++ defaults
- *   (section 7: no chassis Blueprint overrides them, part 5).
+ *   (section 7: no two-legged or four-legged chassis Blueprint overrides
+ *   them, part 5 and findings/4l-4-mesh-2026-12-28.md).
  *
  * Angles in degrees; UE's pitch is positive nose up.
  */
@@ -24,7 +26,7 @@ import {
 import { normalizeAxisDeg } from '../../math/quat';
 
 /** `SMeshMovementResponseSettings` C++ defaults (`0x145576ece`..; part 4
- * section 7) the two-legged tilt reads. */
+ * section 7) the tilt reads. */
 export const MESH_RESPONSE = {
   /** `MaxTiltDegrees` (pitch, roll). */
   maxTilt: { pitch: 18, roll: 14 },
@@ -98,7 +100,7 @@ export function swayTilt(
 }
 
 export interface AirLeanInput {
-  /** The capsule's forward, flattened (the target's forward). */
+  /** The target's forward before the tilt; its horizontal part is used. */
   forward: Vec3;
   velocity: Vec3;
   /** The movement input (`+0x11f0`); its horizontal part, length at most 1. */

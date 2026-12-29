@@ -67,8 +67,20 @@ export interface ChassisAnimSettings {
   groundJump: JumpReactionSettings;
   /** A mid-air multi-jump's (any other key); no MVP chassis has one. */
   inAirJump: JumpReactionSettings;
-  /** The leg stepping's. */
-  legs: LegSettings;
+  /** The leg stepping's; null on four legs, whose stepping is not ported. */
+  legs: LegSettings | null;
+}
+
+/** The settings of a chassis whose legs can be stepped. */
+export type SteppedAnimSettings = ChassisAnimSettings & { legs: LegSettings };
+
+/** `settings`, checked to have the leg stepping's. */
+export function steppedAnim(
+  settings: ChassisAnimSettings
+): SteppedAnimSettings {
+  if (!settings.legs)
+    throw new Error(`${settings.animClass}: no leg stepping (four legs)`);
+  return settings as SteppedAnimSettings;
 }
 
 /** The parsed tables the settings come from. */
@@ -80,13 +92,21 @@ export interface ChassisAnimTables {
 }
 
 /** `USMasterChassisAnimInstance`'s constructor (`0x145161f80`), for what
- * no Blueprint of a chassis sets. */
+ * no Blueprint of a chassis sets. The four-legged class's (`0x1450eb420`)
+ * calls it and changes none of these. */
 const NATIVE = {
   fly_state_blend_time: 1.65, // 0x1451622e4
   drag_down_to_foots_clamp: 300, // 0x1451620dd
   walk_step_length_max: 1000, // 0x1451620c2
   max_walking_speed: 2300, // 0x14516222d
   running_extra_max_speed_multiplier: 1, // 0x145162313
+} as const;
+
+/** The same constructor's flying pelvis spring (`+0xd90`, `+0xda8`): no
+ * four-legged Blueprint sets its mass or lean. */
+const NATIVE_FLYING = {
+  mass: { X: Math.fround(0.6), Y: Math.fround(0.6), Z: Math.fround(0.1) },
+  lean_angle_multiplier: { X: 1, Y: 1, Z: 1 },
 } as const;
 
 const REF_PREFIX = 'OBJID_ChassisAnimation::';
@@ -121,8 +141,8 @@ export function chassisName(chassisId: string): string | null {
 }
 
 /**
- * The animation settings of a two-legged chassis id. Fails loudly for any
- * other, and for data from before the Parser carried them.
+ * The animation settings of a two-legged or four-legged chassis id. Fails
+ * loudly for any other, and for data from before the Parser carried them.
  */
 export function chassisAnimSettings(
   chassisId: string,
@@ -141,17 +161,20 @@ export function chassisAnimSettings(
   if (!raw)
     throw new Error(`ChassisAnimation.json ${id}: missing from the data`);
   const r = new Reader(raw, `ChassisAnimation.json ${id}`);
-  // The constructor values below are the two-legged class's.
+  // One foot pair is the master class, two the four-legged one.
   const feet = raw.foot_pairs;
-  if (!Array.isArray(feet) || feet.length !== 1)
-    throw new Error(`${r.where}: not a two-legged chassis (foot_pairs)`);
+  const pairs = Array.isArray(feet) ? feet.length : 0;
+  if (pairs !== 1 && pairs !== 2)
+    throw new Error(`${r.where}: neither two legs nor four (foot_pairs)`);
   const surface = r.struct('pelvis_surface_angle');
   const native = (key: keyof typeof NATIVE) => r.number(key, NATIVE[key]);
   return {
     animClass: id.replace(/\.\d+$/, '_C'),
     minMaxPelvisOffset: r.number('min_max_pelvis_movement_counter_offset'),
     walking: pelvisSpring(r.struct('walking_pelvis_spring')),
-    flying: pelvisSpring(r.struct('flying_pelvis_spring')),
+    flying: pelvisSpring(
+      r.struct('flying_pelvis_spring', pairs === 2 ? NATIVE_FLYING : {})
+    ),
     flyStateBlendTime: native('fly_state_blend_time'),
     dragDownToFootsClamp: native('drag_down_to_foots_clamp'),
     walkStepLengthMax: native('walk_step_length_max'),
@@ -163,6 +186,6 @@ export function chassisAnimSettings(
     surfacePitchCurve: surface.curve('y'),
     groundJump: jumpReaction(r.struct('ground_jump')),
     inAirJump: jumpReaction(r.struct('in_air_jump')),
-    legs: legSettings(r),
+    legs: pairs === 1 ? legSettings(r) : null,
   };
 }

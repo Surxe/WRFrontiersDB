@@ -181,14 +181,11 @@ describe.each([...fourLegged, KERNEL])('%s', (id) => {
       ...emptyColliderSet(),
       hulls: [FLOOR],
     });
-    // The four-legged mesh pose is not ported: drive mode draws the
-    // capsule (drive_mode.ts meshPoseSetup), so the session runs without.
     const session = driveSession({
       world,
       chassisId: id,
       spawn: vec(0, 0, restingZ(0) + 50),
       spawnYaw: 90,
-      meshPose: false,
     });
     const r = session.robot;
     const kinds = session.abilities.map((a) => a.kind);

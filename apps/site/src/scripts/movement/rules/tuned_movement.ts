@@ -97,6 +97,9 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
   consumedInput: Vec3 = ZERO;
   /** The last move's saved hit (+0x1d28). */
   lastMoveHit: HitResult | null = null;
+  /** The last blocking hit of a move made while falling (+0x1e20). A later
+   * move does not clear it. Only the four-legged mesh pose reads it. */
+  lastFallingHit: HitResult | null = null;
   /** The last wall-hit slowdown (debug readout and tests). */
   lastWallHit: WallHit | null = null;
   readonly airControlBlockers = new Blockers();
@@ -233,6 +236,7 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
     super.teleport(location);
     this.endForcedTurn();
     this.lastMoveHit = null;
+    this.lastFallingHit = null;
     this.lastWallHit = null;
     this.lastUpdateVelocity = ZERO;
     this.delegateLastUpdateVelocity = ZERO;
@@ -391,7 +395,7 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
   }
 
   /** WRF MoveUpdatedComponentImpl (`0x145598800`): while falling, the
-   * move's hit is saved (+0x1d28). */
+   * move's hit is saved (+0x1d28), and a blocking one also at +0x1e20. */
   override moveUpdatedComponent(
     delta: Vec3,
     sweep: boolean,
@@ -404,7 +408,10 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
       outHit,
       neverIgnoreBlockingOverlaps
     );
-    if (outHit && this.isFalling()) this.lastMoveHit = outHit.clone();
+    if (outHit && this.isFalling()) {
+      this.lastMoveHit = outHit.clone();
+      if (outHit.blockingHit) this.lastFallingHit = outHit.clone();
+    }
     return moved;
   }
 

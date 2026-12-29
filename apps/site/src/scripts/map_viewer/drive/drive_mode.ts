@@ -457,6 +457,14 @@ export class DriveMode {
     }
     this.collisionValues.push(...this.spawnValues());
     const spawn = this.startPoint(world, this.spawnIndex);
+    const meshPose = this.meshPoseSetup(chassisId, model, {
+      characterModules,
+      chassisAnimations,
+    });
+    // Only two-legged chassis have a leg stepping to run.
+    const legs = options.legs && !!meshPose?.settings.legs;
+    if (options.legs && !legs)
+      console.warn(`[movement] ${chassisId}: no leg stepping, legs=1 ignored`);
     this.sessionOptions = {
       collision: world,
       movementTypes,
@@ -480,7 +488,7 @@ export class DriveMode {
       params: engine.params,
       killZ: engine.killZ,
       values: [
-        ...optionValues(options),
+        ...optionValues({ ...options, legs }),
         ...engine.values,
         ...this.collisionValues,
         {
@@ -491,10 +499,7 @@ export class DriveMode {
           note: "the game's chassis readout: km/h, a whole number, the 3D speed (a standing jump reads 0 to 53 km/h), (firing range K2, findings/firing-range-2026-11-29.md). The game's readout holds a sample for 0.1 s (findings/techs-linux-2026-12-04.md section 6); this HUD does not, and cm/s is the simulator's extra",
         },
       ],
-      meshPose: this.meshPoseSetup(chassisId, model, {
-        characterModules,
-        chassisAnimations,
-      }),
+      meshPose,
       torsoId,
       cameraRig: options.camera,
     };
@@ -503,7 +508,7 @@ export class DriveMode {
     if (model && this.session.robot.meshPose) {
       this.robotModel = new RobotModel(model, options.hitboxes);
       this.ctx.scene.add(this.robotModel.group);
-      if (options.legs)
+      if (legs)
         await this.loadLegs(
           this.robotModel,
           model,

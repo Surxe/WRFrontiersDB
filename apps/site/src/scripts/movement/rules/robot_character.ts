@@ -161,9 +161,9 @@ export class RobotCharacter {
     const pose = this.meshPose;
     if (pose) {
       movement.onPhysicsRotation = (dt) => pose.afterRotation(dt);
-      // The two-legged mesh's jump reaction; the four-legged one (the
-      // Glide's 0x1455a5050) is not ported.
       if (this.jetpack) this.jetpack.onJumpStarted = () => pose.jumpStarted();
+      if (this.glide)
+        this.glide.onJumpStarted = (inAir) => pose.jumpStarted(inAir);
     }
   }
 

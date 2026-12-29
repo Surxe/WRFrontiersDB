@@ -3,7 +3,10 @@
  * the movement each frame, and the chassis's Control Rig posing the bones
  * from it (rig/leg_rig.ts). Display only: the movement reads none of it.
  */
-import type { ChassisAnimSettings } from '../../../data/chassis_anim';
+import {
+  steppedAnim,
+  type ChassisAnimSettings,
+} from '../../../data/chassis_anim';
 import type { ChassisRigRef } from '../../../data/chassis_rig';
 import type { RigProgram } from '../../../data/rig_program';
 import { quatRotateVector } from '../../../math/quat';
@@ -37,7 +40,7 @@ export class RobotLegs {
     const pelvis = this.rig.restBone('Pelvis');
     if (!pelvis) throw new Error('the model has no Pelvis bone');
     this.stepping = new LegStepping({
-      settings,
+      settings: steppedAnim(settings),
       skeleton: this.rig,
       feet: rig,
       collision: robot.movement.collision,
