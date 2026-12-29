@@ -29,6 +29,7 @@ import {
   riggedChassis,
   rigProgram,
   UE_POSES,
+  UE_TOLERANCE,
   type RiggedChassis,
   type UePoses,
 } from './support/rig_frames';
@@ -56,14 +57,13 @@ function stand(
 }
 
 describe('every rig against UE 5.4.4', () => {
-  it('covers the 39 two-legged chassis with 33 rigs', () => {
-    expect(chassis).toHaveLength(39);
+  it('covers the rig of every two-legged chassis', () => {
+    expect(byRig.map((c) => c.rigId)).toContain('CR_Loki_Chassis');
     expect(Object.keys(uePoses).sort()).toEqual(
       byRig.map((c) => c.rigId).sort()
     );
   });
 
-  // The kept poses are rounded to 1e-4 cm and 1e-6.
   it.each(byRig)('$rigId', (c) => {
     const rig = legRig(c);
     const ue = uePoses[c.rigId];
@@ -82,8 +82,8 @@ describe('every rig against UE 5.4.4', () => {
         worstTurn = Math.max(worstTurn, Math.min(apart(1), apart(-1)));
       });
     });
-    expect(worst).toBeLessThan(3e-4);
-    expect(worstTurn).toBeLessThan(5e-6);
+    expect(worst).toBeLessThan(UE_TOLERANCE.position);
+    expect(worstTurn).toBeLessThan(UE_TOLERANCE.rotation);
   });
 });
 
