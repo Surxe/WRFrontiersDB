@@ -1,6 +1,7 @@
 /**
- * WRF's MoveAlongFloor (`0x1455969e0`) for two-legged robots, from
- * `findings/step-4-falling-collisions.md` "Walking into walls". The stock
+ * WRF's MoveAlongFloor (`0x1455969e0`), from
+ * `findings/step-4-falling-collisions.md` "Walking into walls" and, for the
+ * monowheel, `findings/static-mw1-2026-12-15.md` B. The stock
  * skeleton (UE 5.4.4 MoveAlongFloor: ramp re-move, CanStepUp / StepUp,
  * SlideAlongSurface) plus:
  *
@@ -11,6 +12,13 @@
  *   along the horizontal direction the capsule actually moved, and kept
  *   (bJustTeleported);
  * - the capsule snaps to face that direction (outside a forced turn).
+ *
+ * On the monowheel the hit is saved again after the ramp re-move, the slides
+ * and the step-up, and a successful StepUp alone fails the slowdown's gate.
+ * On a plain wall StepUp succeeds (it steps, slides, steps down); where it
+ * cannot, a clean slide leaves a hit that blocks nothing. So a wall does not
+ * slow it. When the gate passes (a slide into a second wall), the wheel
+ * turns toward the direction at up to 540 deg/s instead of snapping.
  *
  * The cvar `Movement.DefaultMoveAlongFloor` (default false; no cooked
  * config sets it) would switch back to stock; it is not modelled.
@@ -28,11 +36,13 @@ import {
   UP,
   vec,
   withZ,
+  ZERO,
   type Vec3,
 } from '../math/vec';
 import { HitResult } from '../engine/hit';
 import type { StepDownResult } from '../engine/character_movement';
-import { yawOf } from './rotator';
+import { MAX_TURN_RATE } from './monowheel';
+import { normalizeAxis, yawOf } from './rotator';
 import type { TunedCharacterMovement } from './tuned_movement';
 
 const GRAVITY_DIR = vec(0, 0, -1);
@@ -66,7 +76,13 @@ export function moveAlongFloor(
   deltaSeconds: number,
   outStepDown: StepDownResult | null
 ): void {
+  const wheel = c.monowheel;
+  if (wheel) {
+    c.groundMoveVelocity = ZERO;
+    c.lastMoveHit = new HitResult(1);
+  }
   if (!c.currentFloor.isWalkableFloor()) return;
+  if (wheel && deltaSeconds <= KINDA_SMALL_NUMBER) return;
 
   // Entry state: the velocity the move starts with (+0xc0) and the location.
   const startVelocity = c.velocity;
@@ -81,11 +97,17 @@ export function moveAlongFloor(
     c.currentFloor.lineTrace
   );
   c.safeMoveUpdatedComponent(rampVector, hit);
-  // Two legs: the first sweep's hit is the saved hit.
+  // The first sweep's hit is the saved hit; the monowheel saves the later
+  // ones over it.
   c.lastMoveHit = hit.clone();
+  const saveAgain = (): void => {
+    if (wheel) c.lastMoveHit = hit.clone();
+  };
+  let penetrated = hit.startPenetrating;
 
   if (hit.startPenetrating) {
     c.slideAlongSurface(delta, 1, hit.normal, hit, true);
+    saveAgain();
     if (hit.startPenetrating) c.justTeleported = true;
   } else if (hit.isValidBlockingHit()) {
     let percentTimeApplied = hit.time;
@@ -101,6 +123,8 @@ export function moveAlongFloor(
         false
       );
       c.safeMoveUpdatedComponent(rampVector, hit);
+      saveAgain();
+      penetrated = hit.startPenetrating;
       const secondHitPercent = f32(hit.time * initialPercentRemaining);
       percentTimeApplied = Math.min(
         Math.max(f32(percentTimeApplied + secondHitPercent), 0),
@@ -111,14 +135,13 @@ export function moveAlongFloor(
     if (hit.isValidBlockingHit() && c.canStepUp(hit)) {
       const preStepUpLocation = c.location;
       const footZBefore = preStepUpLocation.z - c.capsule.halfHeight;
-      if (
-        !c.stepUp(
-          GRAVITY_DIR,
-          scale(delta, f32(1 - percentTimeApplied)),
-          hit,
-          outStepDown
-        )
-      ) {
+      const up = c.stepUp(
+        GRAVITY_DIR,
+        scale(delta, f32(1 - percentTimeApplied)),
+        hit,
+        outStepDown
+      );
+      if (!up) {
         c.slideAlongSurface(
           delta,
           f32(1 - percentTimeApplied),
@@ -126,6 +149,15 @@ export function moveAlongFloor(
           hit,
           true
         );
+        saveAgain();
+        penetrated ||= hit.startPenetrating;
+      } else if (wheel) {
+        // StepUp set bJustTeleported, so the velocity it started with is
+        // kept: WRF's version has no stock step-up velocity (`0x145597461`
+        // to `0x1455977f8` writes none, for any chassis; the other legs' port
+        // is left as it was, findings/mw-1-tuning-ground-2026-12-28.md
+        // section 3).
+        c.lastMoveHit = new HitResult(1);
       } else if (!c.params.maintainHorizontalGroundVelocity) {
         c.justTeleported = true;
         // float StepUpTimeSlice = (1.f - PercentTimeApplied) * DeltaSeconds.
@@ -138,21 +170,37 @@ export function moveAlongFloor(
         }
       }
       const footZAfter = c.location.z - c.capsule.halfHeight;
-      stepped = Math.abs(footZAfter - footZBefore) > STEP_UP_DELTA_Z;
+      // The monowheel takes StepUp's own answer (`0x145597664`).
+      stepped = wheel
+        ? up
+        : Math.abs(footZAfter - footZBefore) > STEP_UP_DELTA_Z;
     }
   }
 
-  applyWallHitSlowdown(c, startVelocity, entryLocation, stepped);
+  const teleported = c.justTeleported;
+  const slowed = applyWallHitSlowdown(
+    c,
+    startVelocity,
+    entryLocation,
+    stepped,
+    deltaSeconds
+  );
+  if (wheel && !stepped && !penetrated && !teleported && !slowed)
+    c.groundMoveVelocity = scale(
+      sub(c.location, entryLocation),
+      1 / deltaSeconds
+    );
 }
 
 /** The wall-hit slowdown after the move (gate `0x1455978be`-`0x1455978f5`,
- * walkable test `0x14559793a`, write `0x14559856d`). */
+ * walkable test `0x14559793a`, write `0x14559856d`); whether it applied. */
 function applyWallHitSlowdown(
   c: TunedCharacterMovement,
   startVelocity: Vec3,
   entryLocation: Vec3,
-  stepped: boolean
-): void {
+  stepped: boolean,
+  deltaSeconds: number
+): boolean {
   const saved = c.lastMoveHit;
   const displacement = sub(c.location, entryLocation);
   if (
@@ -163,7 +211,7 @@ function applyWallHitSlowdown(
     stepped ||
     sizeSquared2D(displacement) <= 1e-8 * 1e-8
   )
-    return;
+    return false;
   // (|displacement_xy| > 1e-8, in the finding: compared squared here.)
   const angle = wallHitAngle(startVelocity, saved.normal);
   const multiplier = f32(c.properties.wallHitMultiplier(angle));
@@ -185,5 +233,12 @@ function applyWallHitSlowdown(
   };
   // Snap the capsule to face the slide (SafeMoveUpdatedComponent with a
   // zero delta and no sweep: sets the rotation only, 09-editor.md 2.2).
-  if (!c.forcedTurn) c.setYaw(yawOf(d));
+  if (!c.forcedTurn) {
+    if (c.monowheel) {
+      const most = f32(deltaSeconds * MAX_TURN_RATE);
+      const turn = f32(normalizeAxis(yawOf(d) - c.yaw));
+      c.setYaw(c.yaw + Math.max(-most, Math.min(turn, most)));
+    } else c.setYaw(yawOf(d));
+  }
+  return true;
 }

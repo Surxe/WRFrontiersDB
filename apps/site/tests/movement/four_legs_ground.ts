@@ -22,6 +22,7 @@ import { NO_INPUT } from '../../src/scripts/movement/input/input_state';
 import { vec } from '../../src/scripts/movement/math/vec';
 import type { HullCollider } from '../../src/scripts/movement/collision/exact/colliders';
 import { KEY_LAG, readoutError } from './support/exact_replay';
+import { firingRangeStart, hasCollisionExport } from './support/map_world';
 import { box, ramp } from './support/rules_fixture';
 import {
   DT,
@@ -175,11 +176,22 @@ describe('Kumo 13 on the 35-degree ramp (Q6)', () => {
     );
   });
 
-  it('known mismatch: the crest (findings/4l-1-tuning-ground section 3)', () => {
-    // The take dips to 47 at the crest (frames 378 to 393); the fixture's
-    // sharp crest holds 57. The ramp's real top is not in the fixture.
-    expect(worst(errors(name, run(), 372, 395))).toBeGreaterThan(5);
-  });
+  it.runIf(hasCollisionExport)(
+    'the crest on the real ramp: the HUD dips to 47 as the capsule rolls over the edge, within the readout',
+    () => {
+      // Only the approach is fitted (5700 cm), on the climb. The HUD shows
+      // the distance moved, not the stored velocity, which stays near 57
+      // (findings/mw-1-tuning-ground-2026-12-28.md section 2).
+      const r = replay(
+        name,
+        { world: firingRangeStart().world, yaw: 0 },
+        vec(-24895 - 5700, -8700, 6750 + 702),
+        { lead: 4, until: 400 }
+      );
+      expect(worst(errors(name, r, 0, 400, 'moved'))).toBeLessThanOrEqual(0.5);
+      expect(worst(errors(name, r, 372, 395))).toBeGreaterThan(5);
+    }
+  );
 });
 
 describe('Kumo 13 off the 110 m ledge (Q7): g 1680, gravity scale 1.2', () => {

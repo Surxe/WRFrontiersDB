@@ -1,9 +1,8 @@
 /**
  * The chassis drive mode drives, from `Objects/CharacterModule.json`:
- * every chassis module whose movement type is two-legged or four-legged
- * (FourLegs, FourLegsBig; 4L-1). The monowheel (Helios) is MW-1's. The
- * list follows the data each patch; only the movement types are written
- * here.
+ * every chassis module whose movement type is two-legged, four-legged
+ * (FourLegs, FourLegsBig) or the monowheel (Helios). The list follows the
+ * data each patch; only the movement types are written here.
  *
  * Kernel (Decker in game) names the two-legged movement type and carries
  * the four-legged abilities (Pneumatic Vault, Glide Thrusters); the takes
@@ -21,6 +20,8 @@ const TWO_LEGGED_TYPE = /^DA_MovementType_TwoLegs/;
 /** The four-legged movement types (`DA_MovementType_FourLegs.6`,
  * `DA_MovementType_FourLegsBig.6`). */
 const FOUR_LEGGED_TYPE = /^DA_MovementType_FourLegs/;
+/** The monowheel's (`DA_MovementType_Monowheel.5`). */
+const MONOWHEEL_TYPE = /^DA_MovementType_Monowheel/;
 
 /**
  * Two-legged in the data, with the four-legged abilities: in drive mode,
@@ -92,14 +93,24 @@ export function fourLeggedChassis(
   return chassisWhere(characterModules, (type) => FOUR_LEGGED_TYPE.test(type));
 }
 
+/** The ids of the monowheel chassis, sorted. */
+export function monowheelChassis(
+  characterModules: Readonly<Record<string, unknown>>
+): string[] {
+  return chassisWhere(characterModules, (type) => MONOWHEEL_TYPE.test(type));
+}
+
 /** The ids of every drivable chassis, sorted: two-legged (Kernel
- * included) and four-legged. */
+ * included), four-legged and the monowheel. */
 export function drivableChassis(
   characterModules: Readonly<Record<string, unknown>>
 ): string[] {
   return chassisWhere(
     characterModules,
-    (type) => TWO_LEGGED_TYPE.test(type) || FOUR_LEGGED_TYPE.test(type)
+    (type) =>
+      TWO_LEGGED_TYPE.test(type) ||
+      FOUR_LEGGED_TYPE.test(type) ||
+      MONOWHEEL_TYPE.test(type)
   );
 }
 

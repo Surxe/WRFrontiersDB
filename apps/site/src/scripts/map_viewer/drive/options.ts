@@ -6,7 +6,7 @@
  *   drive     1 turns it on.
  *   chassis   the chassis to drive: a short name (Loki) or a chassis id
  *             (BP_Module_Loki_Chassis.0), one of the two- and four-legged chassis
- *             (movement/data/chassis_list.ts). Default: Loki.
+ *             or the monowheel (Helios) (movement/data/chassis_list.ts). Default: Loki.
  *   torso     the torso whose camera rig places the camera: a short name
  *             (Kernel, which the game calls Decker) or a torso id
  *             (BP_Module_Kernel_Torso.0). Default: the chassis's own torso.
