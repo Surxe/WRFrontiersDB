@@ -57,6 +57,8 @@ export abstract class BaseAbility {
   /** The ability is blocked (interface `+0x30` slot `+0x20`); the spawn
    * lock blocks every ability (robot_character.ts). */
   blocked = false;
+  /** The key's state at the last `setInput`. */
+  private pressed = false;
   private readonly queue: number[] = [];
 
   constructor(
@@ -112,6 +114,15 @@ export abstract class BaseAbility {
     return duration > 0 ? f32(duration - this.remaining) : duration;
   }
 
+  /** The ability's key: a press sets the activation flag (`0x1452cea20`)
+   * and a release clears it (`0x1452dc2a0`), Enhanced Input's Started and
+   * Completed. Only a change is written: Inactive's entry clears the flag,
+   * and a key still held must not start the ability again. */
+  setInput(held: boolean): void {
+    if (held !== this.pressed) this.activationHeld = held;
+    this.pressed = held;
+  }
+
   /** The base tick (`0x145302250`): the current state's tick, then an
    * activation request (event 4) while the input flag is set. */
   protected baseTick(dt: number): void {
@@ -128,6 +139,7 @@ export abstract class BaseAbility {
   /** A new robot: Inactive without its entry, nothing running. */
   protected resetStates(): void {
     this.state = 'inactive';
+    this.pressed = false;
     this.activationHeld = false;
     this.remaining = 0;
     this.cooldownRemaining = 0;

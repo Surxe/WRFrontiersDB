@@ -99,7 +99,6 @@ export class GlideThrusters extends BaseAbility {
    * (`0x1455a5050`) with `bLastJumpWasInAir` as its key; the four-legged
    * mesh pose is not ported, so nothing binds it yet. */
   onJumpStarted: ((inAir: boolean) => void) | null = null;
-  private pressed = false;
 
   constructor(
     readonly movement: TunedCharacterMovement,
@@ -116,14 +115,6 @@ export class GlideThrusters extends BaseAbility {
       this.handleMovementModeChanged(previous);
   }
 
-  /** The jump input: a press sets the activation flag and a release
-   * clears it (Enhanced Input's Started and Completed, `0x1452cea20` and
-   * `0x1452dc2a0`, as for the dash). */
-  setInput(held: boolean): void {
-    if (held !== this.pressed) this.activationHeld = held;
-    this.pressed = held;
-  }
-
   /** A new robot: the setup's state (`0x145325fc0`) and the constructor's
    * fields; no blockers held. */
   reset(): void {
@@ -135,7 +126,6 @@ export class GlideThrusters extends BaseAbility {
     this.lastJumpWasInAir = false;
     this.lastForce = 0;
     this.lastStartRefused = false;
-    this.pressed = false;
     this.fuel.regenBlockers.remove(GLIDE_HOLDER);
     this.movement.walkingModeBlockers.remove(GLIDE_HOLDER);
   }

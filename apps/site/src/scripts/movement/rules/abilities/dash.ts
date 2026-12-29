@@ -193,7 +193,6 @@ export class DashAbility extends BaseAbility {
   /** The last lateral force request (debug readout and tests). */
   lastLateralForce: Vec3 = ZERO;
   readonly actions: DashActionState[];
-  private pressed = false;
 
   constructor(
     readonly movement: TunedCharacterMovement,
@@ -202,14 +201,6 @@ export class DashAbility extends BaseAbility {
   ) {
     super(data.initialDuration, DASH_COOLDOWN_MEASURED);
     this.actions = data.actions.map((a) => new DashActionState(a, this));
-  }
-
-  /** The dash input: a press sets the activation flag and a release
-   * clears it (Enhanced Input's Started and Completed,
-   * findings/static-gaps.md section 6). */
-  setInput(held: boolean): void {
-    if (held !== this.pressed) this.activationHeld = held;
-    this.pressed = held;
   }
 
   /** The fuel needed to start a dash (`+0x499`'s threshold). */
@@ -253,7 +244,6 @@ export class DashAbility extends BaseAbility {
     this.startedOnGround = false;
     this.canDash = true;
     this.interrupted = false;
-    this.pressed = false;
   }
 
   // ---- Base ability hooks ----

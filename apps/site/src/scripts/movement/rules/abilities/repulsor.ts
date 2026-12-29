@@ -109,7 +109,6 @@ export class RepulsorAbility extends BaseAbility {
   /** The character's ability-activated delegate (pilot talents' triggers;
    * rules/pilot_talents.ts). */
   onActivated: (() => void) | null = null;
-  private pressed = false;
 
   constructor(
     private readonly movement: TunedCharacterMovement,
@@ -119,19 +118,12 @@ export class RepulsorAbility extends BaseAbility {
     super(0, 0);
   }
 
-  /** A press (not a hold) sets the activation flag, as the dash's input. */
-  setInput(held: boolean): void {
-    if (held !== this.pressed) this.activationHeld = held;
-    this.pressed = held;
-  }
-
   tick(deltaSeconds: number): void {
     this.baseTick(f32(deltaSeconds));
   }
 
   reset(): void {
     this.resetStates();
-    this.pressed = false;
     this.lastImpulse = null;
     this.fired = 0;
   }
