@@ -135,6 +135,10 @@ export function rigFrames(rig: LegRig, feet: ChassisRigRef): RigFrame[] {
  * uneven steps, mid-hop and the last. */
 export const KEPT_FRAMES = [1, 4, 43, 85, 105, 149] as const;
 
+/** How far the port may be from UE: cm, and quaternion distance. The kept
+ * poses are rounded to 1e-4 cm and 1e-6. */
+export const UE_TOLERANCE = { position: 3e-4, rotation: 5e-6 } as const;
+
 /** tests/movement/reference/rigs/ue_poses.json: per rig, the bones' names
  * and per kept frame x, y, z, qx, qy, qz, qw of each, in UE's component
  * space (cm). */

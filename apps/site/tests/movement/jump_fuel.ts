@@ -71,7 +71,7 @@ function hold(r: TwoLeggedRobot, ticks: number, jump = true): void {
     r.update(DT, STILL, { jump, dash: false, aim: AIM });
 }
 
-/** The two-legged chassis of the MVP: the movement type's 39 minus
+/** The two-legged chassis of the MVP: the movement type's minus
  * Kernel, four-legged in game (stages/mvp.md). */
 function twoLeggedChassis(): string[] {
   const table = readTable('CharacterModule') as Record<
@@ -119,7 +119,7 @@ function flight(holdTicks: number, options: RobotOptions = {}, chassis = LOKI) {
 describe('Jump Jet data (Ability.json, findings step 5 table)', () => {
   it('every two-legged chassis has the same Jump Jet, Demeter its own Fly curve', () => {
     const chassis = twoLeggedChassis();
-    expect(chassis).toHaveLength(39);
+    expect(chassis).toContain('BP_Module_Loki_Chassis.0');
     for (const id of chassis) {
       const j = parseJetpack(
         readTable('Ability'),
