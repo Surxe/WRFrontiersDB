@@ -1,4 +1,4 @@
-"""bin/wrf-deployed (src/deployed.py) and deploy_record's state/record parsing.
+"""bin/wrf-deployed (wrfdb_orchestrator.deployed) and deploy_record's state/record parsing.
 
 No network: the live fetch, the pipeline state and `gh` are all faked.
 

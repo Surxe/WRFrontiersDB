@@ -368,7 +368,7 @@ class EmailAlerterTests(unittest.TestCase):
 
 
 class SendTestEmailTests(unittest.TestCase):
-    """src/send_test_email.py rebuilds a TEST report from an existing run dir."""
+    """send_test_email rebuilds a TEST report from an existing run dir."""
 
     def test_latest_run_and_stage_logs(self):
         from wrfdb_orchestrator import send_test_email

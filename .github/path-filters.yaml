@@ -28,8 +28,8 @@ news-scraper:
 orchestrator:
   - *python
   - 'apps/orchestrator/**'
-  - 'apps/exporter/src/run.py'
-  - 'apps/parser/src/run.py'
+  - 'apps/exporter/src/wrfdb_exporter/__main__.py'
+  - 'apps/parser/src/wrfdb_parser/__main__.py'
 
 parser:
   - *python

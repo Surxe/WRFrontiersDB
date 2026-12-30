@@ -12,7 +12,7 @@ run's artifact (exact, no CDN lag) and writes it, plus `deployed_at_utc`, to
 Site's `/meta_descriptions.json` when `run_id` changes, and reads `data_commit` from
 it. Only the Site has a state file, because the bot is its only consumer; anything
 else asking what's deployed reads the live `/deploy.json`, which every deploy
-updates, pipeline or not. `bin/wrf-deployed` (src/deployed.py) compares the live
+updates, pipeline or not. `bin/wrf-deployed` (deployed.py) compares the live
 records with Data `main` and the Site's state file.
 """
 

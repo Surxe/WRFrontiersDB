@@ -41,7 +41,7 @@ def main():
     and troubleshooting information, please see the README.md file.
 
     Quick Examples:
-    python src/run.py
+    python -m wrfdb_parser
             """,
     )
     argument_writer = ArgumentWriter()

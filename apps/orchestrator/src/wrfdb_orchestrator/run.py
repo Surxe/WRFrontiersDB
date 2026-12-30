@@ -5,9 +5,9 @@ and streamed to a per-stage log. Paths derive from WRF_ROOT; secrets overlay fro
 ~dev/.config/wrf-orchestrator/secrets.env and reach sub-repos via the env.
 
 Examples:
-    python src/run.py --patch-day --game-version 2026-08-22        # full patch day
-    python src/run.py --force-patch-day --game-version 2026-08-22  # + force re-do
-    python src/run.py --should-parse true --should-build-site true \
+    python -m wrfdb_orchestrator --patch-day --game-version 2026-08-22        # full patch day
+    python -m wrfdb_orchestrator --force-patch-day --game-version 2026-08-22  # + force re-do
+    python -m wrfdb_orchestrator --should-parse true --should-build-site true \
                       --game-version 2026-08-22          # re-parse + rebuild only
 """
 

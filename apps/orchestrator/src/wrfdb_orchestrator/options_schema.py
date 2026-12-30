@@ -60,7 +60,7 @@ OPTIONS_SCHEMA = {
         "type": str,
         "default": None,
         "section": "Secrets",
-        "help": "Steam username for the Exporter's DepotDownloader step (also read by the patch probe, src/probe.py, for its manifest check).",
+        "help": "Steam username for the Exporter's DepotDownloader step (also read by the patch probe for its manifest check).",
         "example": "example_user",
     },
     "STEAM_PASSWORD": {

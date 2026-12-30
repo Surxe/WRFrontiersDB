@@ -15,8 +15,8 @@ no warnings/errors) sends nothing and deletes its own log dir, so the timer
 doesn't pile up empty runs; its output is still in the journal.
 
 Examples:
-    python src/discount.py --log-dir /srv/dev/wrf/discount-logs
-    WRF_DISPATCH=1 python src/discount.py --log-dir /srv/dev/wrf/discount-logs
+    python -m wrfdb_orchestrator.discount --log-dir /srv/dev/wrf/discount-logs
+    WRF_DISPATCH=1 python -m wrfdb_orchestrator.discount --log-dir /srv/dev/wrf/discount-logs
 """
 
 from __future__ import annotations

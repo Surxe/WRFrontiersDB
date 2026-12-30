@@ -1,4 +1,4 @@
-"""src/probe.py: the DepotDownloader manifest query and the state/hand-off logic.
+"""wrfdb_orchestrator.probe: the DepotDownloader manifest query and the state/hand-off logic.
 
 No network: DepotDownloader is replaced by a fake shell script whose behaviour is
 picked with $FAKE_DD (ok / hang / fail / prompt).

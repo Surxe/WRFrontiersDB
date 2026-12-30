@@ -10,8 +10,8 @@ the `send-test-email` skill does that via the wrf-orchestrator@ unit's
 EnvironmentFile. Without the SMTP_* secrets it only logs the report.
 
 Examples:
-    python src/send_test_email.py --log-dir /srv/dev/wrf/logs        # latest run
-    python src/send_test_email.py /srv/dev/wrf/logs/2026-10-01_234331
+    python -m wrfdb_orchestrator.send_test_email --log-dir /srv/dev/wrf/logs        # latest run
+    python -m wrfdb_orchestrator.send_test_email /srv/dev/wrf/logs/2026-10-01_234331
 """
 
 from __future__ import annotations

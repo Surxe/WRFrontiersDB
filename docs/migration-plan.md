@@ -105,10 +105,8 @@ The movement simulator's 1.0 work happens on `main` too (maintainer, 2026-12-30)
 - [x] Convert loose `src/` modules into `src/wrfdb_<app>/` packages (ADR-0003). Done: bot,
       Exporter, Parser, Orchestrator. The News-Scraper is not packaged: it folds into the
       Orchestrator in phase 2, and its `scripts/` stay where they are until then.
-- [ ] uv workspace with exact pins (all the packages are in; the server moves to `uv.lock` once
-      it has uv, which also ends the need for the launchers: the Exporter's and Parser's
-      `src/run.py`, and the Orchestrator's five in `src/`, which systemd units,
-      `bin/wrf-deployed` and the `send-test-email` skill start). `packages/design`
+- [x] uv workspace with exact pins. Every machine's venvs come from `uv.lock`
+      (`tools/setup.sh`), and the apps start as modules (`python -m wrfdb_<app>`). `packages/design`
       replaces the submodule when the Discount Visualizer merges into the Site (phase 4).
 - [x] Drop the Exporter's Windows-only code.
 - [x] Root lint configuration for Python (ruff, bug-finding rules only), checked in CI.

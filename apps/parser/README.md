@@ -3,18 +3,12 @@ War Robots Frontiers Database Parser
 
 ## Setup
 
-Create and activate a virtual environment for this repo, then install its dependencies:
+Create and activate the virtual environment (needs [uv](https://docs.astral.sh/uv/)):
 
 ```bash
-# From the app folder (apps/parser/); tools/setup.sh at the repository root does this
-python -m venv .venv
-
-# Activate it
-source .venv/bin/activate        # Linux / macOS
-.venv\Scripts\activate           # Windows (PowerShell/cmd)
-
-# Install dependencies
-pip install -e .
+# From the app folder (apps/parser/)
+../../tools/setup.sh parser
+source .venv/bin/activate
 ```
 
 Then copy the example environment file and fill in your values:
@@ -62,8 +56,8 @@ stay byte-identical in the data repo. All 12 maps are ~85 MB.
 For each option, the command line argument may be used at runtime instead of providing it in the `.env`.
 
 ```bash
-python src/run.py                    # Run all steps with default/env values
-python src/run.py --log-level INFO   # Run all steps with default/env values, except with LOG_LEVEL INFO
+python -m wrfdb_parser                    # Run all steps with default/env values
+python -m wrfdb_parser --log-level INFO   # Run all steps with default/env values, except with LOG_LEVEL INFO
 ```
 
 ### Parameters

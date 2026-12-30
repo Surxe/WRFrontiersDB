@@ -20,7 +20,8 @@ def run(options, repos: Repos, game_version: str, runlog: RunLogger) -> int:
 
     cmd = [
         str(py),
-        "src/run.py",
+        "-m",
+        "wrfdb_parser",
         "--log-level",
         options.log_level,
         "--should-parse",

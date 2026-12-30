@@ -1,7 +1,6 @@
-"""The saved state's folder, the tools and apps used by path, and the launchers: the server,
+"""The saved state's folder, the tools and apps used by path, and the modules it is started by: the server,
 the Discord bot and other apps rely on all of them."""
 
-import os
 import subprocess
 import sys
 import tempfile
@@ -13,8 +12,10 @@ from wrfdb_orchestrator import deploy_record, paths, probe, repos
 APP_DIR = Path(__file__).resolve().parents[1]
 APPS_DIR = APP_DIR.parent
 
-# Launcher -> the function it must run.
-LAUNCHERS = {"run": "cli", "probe": "main", "discount": "cli", "deployed": "main", "send_test_email": "cli"}
+MODULES = (
+    "wrfdb_orchestrator",
+    *(f"wrfdb_orchestrator.{m}" for m in ("probe", "discount", "deployed", "send_test_email")),
+)
 
 
 class TestPaths(unittest.TestCase):
@@ -35,29 +36,14 @@ class TestPaths(unittest.TestCase):
         self.assertEqual(repos.APPS_DIR, APPS_DIR)
 
 
-class TestLaunchers(unittest.TestCase):
-    def test_launchers_need_no_install(self):
-        """Each src/<name>.py finds the package beside it, not an installed one, and starts it.
-        --help stops it before it does anything."""
-        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-        for name, entry in LAUNCHERS.items():
-            launcher = APP_DIR / "src" / f"{name}.py"
-            with self.subTest(launcher=name):
-                code = (
-                    f"import runpy, sys; sys.path.insert(0, {str(launcher.parent)!r}); "
-                    f"ns = runpy.run_path({str(launcher)!r}); print(ns[{entry!r}].__code__.co_filename)"
-                )
-                out = subprocess.run(
-                    [sys.executable, "-c", code], cwd=APP_DIR, env=env, capture_output=True, text=True, check=True
-                )
-                self.assertEqual(Path(out.stdout.strip()), APP_DIR / "src" / "wrfdb_orchestrator" / f"{name}.py")
-
-                # The units run in apps/orchestrator; only bin/wrf-deployed runs from anywhere.
-                with tempfile.TemporaryDirectory() as tmp:
-                    cwd = tmp if name == "deployed" else APP_DIR
-                    out = subprocess.run(
-                        [sys.executable, str(launcher), "--help"], cwd=cwd, env=env, capture_output=True, text=True
-                    )
+class TestModules(unittest.TestCase):
+    def test_modules_start(self):
+        """The server's units and bin/ start these. --help stops one before it does anything."""
+        for module in MODULES:
+            # The units run in apps/orchestrator; only bin/wrf-deployed runs from anywhere.
+            with self.subTest(module=module), tempfile.TemporaryDirectory() as tmp:
+                cwd = tmp if module.endswith(".deployed") else APP_DIR
+                out = subprocess.run([sys.executable, "-m", module, "--help"], cwd=cwd, capture_output=True, text=True)
                 self.assertEqual(out.returncode, 0, out.stderr)
                 self.assertIn("usage:", out.stdout)
 
