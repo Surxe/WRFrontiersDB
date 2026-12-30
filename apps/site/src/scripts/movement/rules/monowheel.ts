@@ -14,6 +14,7 @@ import {
   isNearlyZero,
   safeNormal,
   scale,
+  size2D,
   UP,
   vec,
   ZERO,
@@ -34,14 +35,41 @@ export const YAW_RATE_FACTOR = f32(1.2);
 export const MAX_TURN_RATE = 540;
 
 /** `SetWalkableFloorAngle(50)` (`0x14559e110`), in place of BP_Character's.
- * Throttle Burst's 85 is not ported. */
+ * Throttle Burst overrides it with 85 while it runs (`0x1455a3c00`). */
 export const WALKABLE_FLOOR_ANGLE = 50;
 
 /** SetWalkableFloorAngle's `WalkableFloorZ` (`0x1435fb9f0`: `cosf` of the
  * angle in radians). */
-export const WALKABLE_FLOOR_Z = f32(
-  Math.cos(f32(WALKABLE_FLOOR_ANGLE * f32(Math.PI / 180)))
-);
+export const walkableFloorZ = (angle: number): number =>
+  f32(Math.cos(f32(angle * f32(Math.PI / 180))));
+
+/** `ShouldCatchAir`'s floor distance, cm (`0x147afde28`; the cvar
+ * `Movement.MonowheelCatchAirFloorDist` has the same default). */
+export const CATCH_AIR_FLOOR_DIST = 4;
+
+/** The upward speed a takeoff must exceed, cm/s
+ * (`Movement.MonowheelMinLaunchUpwardSpeed`; 0 online too). */
+export const MIN_LAUNCH_UPWARD_SPEED = 0;
+
+/** The steepest launch, degrees (`0x1490a0240`;
+ * `Movement.MonowheelMaxRampLaunchAngle`): steeper ramps launch at it. */
+export const MAX_RAMP_LAUNCH_ANGLE = 44;
+
+/**
+ * The velocity the monowheel leaves a ledge with (`0x145594340`, after
+ * stock): its last ground move's, the upward part capped at the launch
+ * angle, when that rises and rises faster than `velocity`; else `velocity`.
+ */
+export function ledgeLaunchVelocity(groundMove: Vec3, velocity: Vec3): Vec3 {
+  let up = groundMove.z;
+  if (up > 0) {
+    const tan = f32(Math.tan(f32(MAX_RAMP_LAUNCH_ANGLE * f32(Math.PI / 180))));
+    up = Math.min(f32(f32(size2D(groundMove)) * tan), up);
+  }
+  return up > MIN_LAUNCH_UPWARD_SPEED && velocity.z < up
+    ? vec(groundMove.x, groundMove.y, up)
+    : velocity;
+}
 
 /**
  * The velocity friction removes in `dt` (`0x145583250`): an exponential

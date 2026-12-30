@@ -210,7 +210,7 @@ describe.each([...fourLegged, KERNEL])('%s', (id) => {
 });
 
 describe('Helios, the monowheel', () => {
-  it('drives at every level as the capsule, Throttle Burst listed as not ported', () => {
+  it('drives at every level as the capsule, with Throttle Burst and Bounce Drive', () => {
     const world = new ExactCollisionWorld({
       ...emptyColliderSet(),
       hulls: [FLOOR],
@@ -227,12 +227,10 @@ describe('Helios, the monowheel', () => {
         meshPose: false,
       });
       expect(session.abilities.map((a) => a.kind)).toEqual([
-        'unported',
+        'burst',
         'jetpack',
       ]);
-      expect(session.robot.unported.map((u) => u.name)).toEqual([
-        'Throttle Burst',
-      ]);
+      expect(session.robot.unported).toEqual([]);
       expect(session.jetpack?.jumpTime).toBe(0.7);
       for (let i = 0; i < 180; i++) session.update(1 / 60, drivingInput(90));
       const m = session.movement;
@@ -242,9 +240,10 @@ describe('Helios, the monowheel', () => {
         1,
         1
       );
-      session.update(1 / 60, { ...drivingInput(90), dash: true });
+      for (let i = 0; i < 90; i++)
+        session.update(1 / 60, { ...drivingInput(90), dash: true });
       expect(size2D(m.velocity) / session.chassisLevel.maxSpeed).toBeCloseTo(
-        1,
+        2,
         1
       );
     }

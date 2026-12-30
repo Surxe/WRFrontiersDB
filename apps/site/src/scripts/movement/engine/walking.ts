@@ -5,7 +5,7 @@
  *
  * Movement bases aren't modelled; where UE asks whether the old base exists,
  * this port asks whether the old floor was walkable (UE sets the base from a
- * walkable floor). ShouldCatchAir is UE's default (false).
+ * walkable floor).
  */
 import {
   addScaled,
@@ -120,6 +120,19 @@ export function physWalking(
 
     // (bCanWalkOffLedges is true, so UE's ledge-move branch never runs.)
     if (c.currentFloor.isWalkableFloor()) {
+      if (c.shouldCatchAir(oldFloor, c.currentFloor)) {
+        c.handleWalkingOffLedge();
+        // If still walking, then fall.
+        if (c.isMovingOnGround())
+          c.startFalling(
+            iterations,
+            remainingTime,
+            timeTick,
+            delta,
+            oldLocation
+          );
+        return;
+      }
       c.adjustFloorHeight();
     } else if (
       c.currentFloor.hitResult.startPenetrating &&
@@ -352,7 +365,7 @@ export function checkFall(
   mustJump: boolean
 ): boolean {
   if (mustJump || c.canWalkOffLedges()) {
-    // (HandleWalkingOffLedge only notifies the character.)
+    c.handleWalkingOffLedge();
     if (c.isMovingOnGround())
       c.startFalling(iterations, remainingTime, timeTick, delta, oldLocation);
     return true;

@@ -398,6 +398,19 @@ export class CharacterMovementComponent extends MovementComponent {
     walking.adjustFloorHeight(this);
   }
 
+  /** UCharacterMovementComponent::ShouldCatchAir: whether to fall although
+   * the new floor is walkable (stock: never). */
+  shouldCatchAir(
+    _oldFloor: FindFloorResult,
+    _newFloor: FindFloorResult
+  ): boolean {
+    return false;
+  }
+
+  /** UCharacterMovementComponent::HandleWalkingOffLedge, before the walk
+   * turns into a fall (stock: only notifies the character). */
+  handleWalkingOffLedge(): void {}
+
   checkFall(
     oldFloor: FindFloorResult,
     hit: HitResult,

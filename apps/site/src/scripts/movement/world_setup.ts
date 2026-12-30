@@ -75,10 +75,6 @@ export function worldSetup(
       data('MaxStepHeight', `${pawn.MaxStepHeight} cm`),
       data('WalkableFloorZ', `${pawn.WalkableFloorZ}`),
       data(
-        'PerchRadiusThreshold',
-        `${pawn.PerchRadiusThreshold} cm (PerchAdditionalHeight ${pawn.PerchAdditionalHeight})`
-      ),
-      data(
         'bMaintainHorizontalGroundVelocity',
         String(pawn.bMaintainHorizontalGroundVelocity)
       ),

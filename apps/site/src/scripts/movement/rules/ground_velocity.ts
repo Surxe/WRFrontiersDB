@@ -121,9 +121,10 @@ function steer(c: TunedCharacterMovement, deltaTime: number): void {
     } else {
       let steered = angle;
       if (size(c.velocity) > CAPSULE_ROTATION_SPEED_THRESHOLD) {
-        // RotationRateYawChannel(RotationRate.Yaw x dt): no modifiers
-        // without buffs (findings step 2).
-        let step = f32(c.rotationRateYaw * deltaTime);
+        // RotationRateYawChannel(RotationRate.Yaw x dt).
+        let step = c.rotationRateYawChannel.apply(
+          f32(c.rotationRateYaw * deltaTime)
+        );
         // The monowheel's step grows with speed, uncapped (`0x145588120`).
         if (c.monowheel)
           step = f32(

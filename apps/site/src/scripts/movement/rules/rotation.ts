@@ -31,8 +31,7 @@ const axisDeltaRotation = (rate: number, deltaTime: number): number =>
   rate >= 0 ? Math.min(f32(rate * deltaTime), 360) : 360;
 
 /** WRF GetDeltaRotation, yaw: the forced-turn rate during a forced turn,
- * else stock RotationRate.Yaw through RotationRateYawChannel (identity
- * without buffs). */
+ * else stock's turn through RotationRateYawChannel. */
 export function deltaRotationYaw(
   c: TunedCharacterMovement,
   deltaTime: number
@@ -43,7 +42,9 @@ export function deltaRotationYaw(
       deltaTime
     );
   }
-  return axisDeltaRotation(c.rotationRateYaw, deltaTime);
+  return c.rotationRateYawChannel.apply(
+    axisDeltaRotation(c.rotationRateYaw, deltaTime)
+  );
 }
 
 /**

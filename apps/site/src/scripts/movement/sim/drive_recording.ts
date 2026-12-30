@@ -94,6 +94,9 @@ export interface RecordedState {
   /** Pneumatic Vault's state (four legs); absent: the chassis lacks it,
    * or a recording made before 4L-2. */
   vault?: string;
+  /** Throttle Burst's state; absent: the chassis has none, or a recording made
+   * before MW-2. */
+  burst?: string;
   dashCooldown: number;
   /** The dash's or the Vault's direction (zero while neither runs) and
    * the aim (point - capsule). */
@@ -146,6 +149,7 @@ export function captureState(
     dash: robot.dash?.state ?? 'none',
     ...(robot.glide ? { glide: robot.glide.state } : {}),
     ...(robot.vault ? { vault: robot.vault.state } : {}),
+    ...(robot.burst ? { burst: robot.burst.state } : {}),
     dashCooldown: robot.dash?.cooldownRemaining ?? 0,
     dashDirection: copy(
       robot.dash?.direction ?? robot.vault?.direction ?? ZERO

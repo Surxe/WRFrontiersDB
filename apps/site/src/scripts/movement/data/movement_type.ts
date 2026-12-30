@@ -64,8 +64,15 @@ export interface MovementType {
   id: string;
   chassisType: string | null;
   maxMobility: number | null;
+  /** `PerchRadiusThreshold` (`+0x38`), cm, which `SetMovementType` writes
+   * into the CMC. */
+  perchRadiusThreshold: number;
   tiers: readonly MovementTier[];
 }
+
+/** `UMovementType`'s constructor value (`0x145195540`) of
+ * `PerchRadiusThreshold`: what a type that stores none has. */
+export const PERCH_RADIUS_THRESHOLD_DEFAULT = 400;
 
 type Raw = Record<string, unknown>;
 
@@ -248,6 +255,9 @@ export function parseMovementType(
     id,
     chassisType: typeof raw.chassis_type === 'string' ? raw.chassis_type : null,
     maxMobility: optional(raw, 'max_mobility', num, `MovementType ${id}`),
+    perchRadiusThreshold:
+      optional(raw, 'perch_radius_threshold', num, `MovementType ${id}`) ??
+      PERCH_RADIUS_THRESHOLD_DEFAULT,
     tiers: tiers.map((tier: Raw, index) =>
       parseTier(tier, `MovementType ${id} tier ${index}`)
     ),

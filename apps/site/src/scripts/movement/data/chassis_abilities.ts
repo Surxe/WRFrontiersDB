@@ -10,7 +10,8 @@
  * per-ability parsers do: `JumpTime` (the Jump Jet, `USJetpackAbility`),
  * `Actions` (Dash Thrusters), `GroundAction` (Glide Thrusters,
  * `USMultiJumpAbility`), `LevitationHeight` (Pneumatic Vault,
- * `USManeuverAbility`). Anything else is listed as not ported, with its
+ * `USManeuverAbility`), `MaxSpeedMultiplier` (Throttle Burst,
+ * `USNitroAbility`). Anything else is listed as not ported, with its
  * name, so drive mode can say what the robot lacks.
  */
 import {
@@ -20,6 +21,7 @@ import {
 } from './jump_ability';
 import { parseDash, type DashData } from './dash_ability';
 import { parseMultiJump, type MultiJumpData } from './multi_jump_ability';
+import { parseBurst, type BurstData } from './burst_ability';
 import { parseVault, type VaultData } from './vault_ability';
 
 const ABILITY_PREFIX = 'OBJID_Ability::';
@@ -31,6 +33,7 @@ export type ChassisAbilityData =
   | { kind: 'dash'; data: DashData }
   | { kind: 'glide'; data: MultiJumpData }
   | { kind: 'vault'; data: VaultData }
+  | { kind: 'burst'; data: BurstData }
   | {
       kind: 'unported';
       /** The ability entry's id. */
@@ -79,6 +82,10 @@ export function parseChassisAbilities(
       if (out.some((a) => a.kind === 'vault'))
         throw new Error(`Chassis ${chassisId}: more than one Pneumatic Vault`);
       out.push({ kind: 'vault', data: parseVault(id, misc) });
+    } else if ('MaxSpeedMultiplier' in misc) {
+      if (out.some((a) => a.kind === 'burst'))
+        throw new Error(`Chassis ${chassisId}: more than one Throttle Burst`);
+      out.push({ kind: 'burst', data: parseBurst(id, misc) });
     } else {
       const name = (entry.name as { en?: unknown } | undefined)?.en;
       out.push({

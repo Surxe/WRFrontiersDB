@@ -29,6 +29,7 @@ import type { ValueProvenance } from '../placeholders';
 import { Jetpack } from './abilities/jetpack';
 import { DashAbility } from './abilities/dash';
 import { GlideThrusters } from './abilities/multi_jump';
+import { ThrottleBurst } from './abilities/burst';
 import { PneumaticVault } from './abilities/vault';
 import { RepulsorAbility } from './abilities/repulsor';
 import type { RepulsorData } from '../data/repulsor_ability';
@@ -58,14 +59,16 @@ export type ChassisAbility =
   | Jetpack
   | DashAbility
   | GlideThrusters
-  | PneumaticVault;
+  | PneumaticVault
+  | ThrottleBurst;
 
 export interface AbilityInput {
   /** The jump input is held (Space: the Jump Jet's activation-held flag,
    * or Glide Thrusters' press). */
   jump: boolean;
   /** The dash input is held (Left Shift: a press sets the dash's
-   * activation flag, or Pneumatic Vault's; a release ends the Vault). */
+   * activation flag, or Pneumatic Vault's or Throttle Burst's; a release
+   * ends those two). */
   dash: boolean;
   /** Aim target minus capsule location: where the dash and the Vault aim. */
   aim: Vec3;
@@ -85,6 +88,8 @@ export class RobotCharacter {
   readonly glide: GlideThrusters | null;
   /** The chassis's Pneumatic Vault (null: none, as on two legs). */
   readonly vault: PneumaticVault | null;
+  /** The chassis's Throttle Burst (null: none; only the monowheel). */
+  readonly burst: ThrottleBurst | null;
   /** The chassis's abilities that are not ported (they do nothing). */
   readonly unported: readonly { id: string; name: string }[];
   /** The Repulsor gear (null: not fitted). */
@@ -132,6 +137,7 @@ export class RobotCharacter {
     let dash: DashAbility | null = null;
     let glide: GlideThrusters | null = null;
     let vault: PneumaticVault | null = null;
+    let burst: ThrottleBurst | null = null;
     for (const a of abilities) {
       if (a.kind === 'jetpack')
         built.push((jetpack = new Jetpack(movement, this.fuel, a.data)));
@@ -141,6 +147,8 @@ export class RobotCharacter {
         built.push((glide = new GlideThrusters(movement, this.fuel, a.data)));
       else if (a.kind === 'vault')
         built.push((vault = new PneumaticVault(movement, this.fuel, a.data)));
+      else if (a.kind === 'burst')
+        built.push((burst = new ThrottleBurst(movement, this.fuel, a.data)));
       else unported.push({ id: a.id, name: a.name });
     }
     this.abilities = built;
@@ -148,6 +156,7 @@ export class RobotCharacter {
     this.dash = dash;
     this.glide = glide;
     this.vault = vault;
+    this.burst = burst;
     if (vault) vault.glide = glide;
     this.unported = unported;
     this.repulsor = repulsor ? new RepulsorAbility(movement, repulsor) : null;
@@ -192,6 +201,7 @@ export class RobotCharacter {
     this.glide?.setInput(input.jump);
     this.dash?.setInput(input.dash);
     this.vault?.setInput(input.dash);
+    this.burst?.setInput(input.dash);
     this.aim = input.aim;
     this.repulsor?.setInput(input.repulsor ?? false);
     const dt = Math.fround(deltaSeconds);
@@ -266,7 +276,9 @@ export class RobotCharacter {
             ? this.dashProvenance(a)
             : a instanceof GlideThrusters
               ? this.glideProvenance(a)
-              : this.vaultProvenance(a)
+              : a instanceof PneumaticVault
+                ? this.vaultProvenance(a)
+                : this.burstProvenance(a)
       ),
       ...this.unported.map(
         (u): ValueProvenance => ({
@@ -426,6 +438,36 @@ export class RobotCharacter {
         value: 'Left Shift, held',
         source: 'finding',
         note: "the game's default binding (the Q8 takes); a release or an empty tank ends it, and it needs a new press to start again",
+      },
+    ];
+  }
+
+  private burstProvenance(b: ThrottleBurst): ValueProvenance[] {
+    const d = b.data;
+    return [
+      {
+        name: 'Throttle Burst',
+        value: `${b.isActive ? 'active' : b.state === 'idle' ? 'ready' : b.state}; top speed x${d.maxSpeedMultiplier}, acceleration x${d.maxAccelerationMultiplier}, yaw rate x${d.rotationRateYawMultiplier}, ground and air; walks slopes up to ${d.walkableFloorAngle ?? 'its usual'} deg`,
+        source: 'data',
+        note: `Ability.json ${d.id}: Multiply modifiers on the three channels (0x14530f590), the takeoff enabler and the walkable angle (0x1453189d0; findings/static-mw2-2026-12-15.md B); absent, C++ defaults (0x14530dd70): ${d.defaulted.join(', ')}`,
+      },
+      {
+        name: 'Burst fuel',
+        value: `${d.fuelUsagePerSecond}/s, regeneration blocked; needs ${d.minFuelRequired} to start, ends at 0.1`,
+        source: 'data',
+        note: 'FuelUsagePerSecond, MinFuelRequired (0x145337b00, 0x145317b10); measured: 27.4 % of 15 a second (M10)',
+      },
+      {
+        name: 'Burst cooldown',
+        value: `${d.reactivationCooldown} s from its end${!b.isActive && b.cooldownRemaining > 0 ? ` (${b.cooldownRemaining.toFixed(2)} s left)` : ''}`,
+        source: 'finding',
+        note: 'ReactivationCooldown, C++ default (0x14531a4b0)',
+      },
+      {
+        name: 'Burst key',
+        value: 'Left Shift, held',
+        source: 'finding',
+        note: "the game's default binding (the M10 takes); a release or an empty tank ends it, and it needs a new press to start again",
       },
     ];
   }

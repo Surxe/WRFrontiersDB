@@ -110,6 +110,8 @@ export interface Replay {
    * (m), indexed the same. */
   fuel: number[];
   range: number[];
+  /** The capsule's centre, indexed the same. */
+  locations: Vec3[];
   lead: number;
   /** Updates spent falling (clip frames only). */
   falling: number;
@@ -130,7 +132,22 @@ export function replay(
     yaw0 = Array.isArray(ground) ? 0 : ground.yaw,
     pitch0 = 0,
     until,
-  }: { lead?: number; yaw0?: number; pitch0?: number; until?: number } = {}
+    fuel0,
+    jumped = false,
+    perch,
+  }: {
+    lead?: number;
+    yaw0?: number;
+    pitch0?: number;
+    until?: number;
+    /** The fuel the clip starts with, % (default full). */
+    fuel0?: number;
+    /** The robot has used its Jump Jet (Bounce Drive) before the clip: the
+     * Jump's exit left the gravity scale at 1 (findings step 5). */
+    jumped?: boolean;
+    /** A perch radius other than the movement type's, cm (what-if). */
+    perch?: number;
+  } = {}
 ): Replay {
   const t = TAKES[name];
   const map = !Array.isArray(ground);
@@ -142,11 +159,16 @@ export function replay(
     // On the fixtures the robot starts facing +X whatever the view.
     { yaw: map ? yaw0 : 0, pitch: pitch0 }
   );
+  if (fuel0 !== undefined)
+    s.robot.fuel.value = (s.robot.fuel.maxValue * fuel0) / 100;
+  if (perch !== undefined) s.movement.params.perchRadiusThreshold = perch;
+  if (jumped) s.movement.params.gravityScale = 1;
   const out: Replay = {
     kmh: [],
     moved: [],
     fuel: [],
     range: [],
+    locations: [],
     lead,
     falling: 0,
     session: s,
@@ -168,6 +190,7 @@ export function replay(
     if (f >= 0 && s.movement.isFalling()) out.falling++;
     const v = s.movement.velocity;
     const l = s.movement.location;
+    out.locations.push(l);
     const aim = s.lastAim?.point ?? l;
     const fuel = s.robot.fuel;
     out.kmh.push(Math.hypot(v.x, v.y, v.z) * KMH);
