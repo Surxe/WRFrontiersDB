@@ -16,6 +16,8 @@
 #   - site: the Design submodule, npm ci (when the lockfile changed), the two Data
 #     symlinks and the slug map.
 #
+# It also turns on the repository's git hooks (.githooks/: gitleaks before a commit).
+#
 # REPOS_DIR (env, default /srv/dev/repos) locates the WRFrontiersDB-Data clone,
 # which stays its own repository. Used by both machines, /merged and cloud sessions.
 set -euo pipefail
@@ -62,6 +64,8 @@ site() {
   (cd "$dir" && npm run -s sync:slugs)
   echo "RESULT: site linked to $DATA_DIR"
 }
+
+git -C "$ROOT" config core.hooksPath .githooks
 
 for app in $apps; do
   if [ "$app" = site ]; then site; else python_app "$app"; fi

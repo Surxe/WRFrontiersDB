@@ -1,0 +1,42 @@
+# Which paths affect which app; ci.yaml runs an app's job when one of its paths changed.
+# Written by hand. tools/ci/test_path_filters.py compares it with the apps' folders and
+# dependencies, and fails when an entry is missing.
+_ci: &ci
+  - '.github/workflows/ci.yaml'
+  - '.github/path-filters.yaml'
+
+_python: &python
+  - *ci
+  - 'pyproject.toml'
+  - 'uv.lock'
+  - '.python-version'
+  - 'tools/ci/test_app.sh'
+
+bot:
+  - *python
+  - 'apps/bot/**'
+
+exporter:
+  - *python
+  - 'apps/exporter/**'
+
+news-scraper:
+  - *python
+  - 'apps/news-scraper/**'
+
+# Its tests check the paths it starts the Exporter and Parser by.
+orchestrator:
+  - *python
+  - 'apps/orchestrator/**'
+  - 'apps/exporter/src/run.py'
+  - 'apps/parser/src/run.py'
+
+parser:
+  - *python
+  - 'apps/parser/**'
+
+site:
+  - *ci
+  - 'apps/site/**'
+  - '.gitmodules'
+  - '.github/actions/site-checks/**'
