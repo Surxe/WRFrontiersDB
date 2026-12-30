@@ -96,7 +96,6 @@ export default [
       '**/node_modules/',
       '**/.astro/',
       '**/WRFrontiersDB-Data/',
-      '**/.agents/',
       '**/vendor/',
     ],
   },

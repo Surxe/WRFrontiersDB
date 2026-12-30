@@ -135,8 +135,8 @@ WRF_DISPATCH=1 .venv/bin/python src/discount.py --log-dir ...           # dispat
 Warnings never stop a publish; only a crashing stage does. When a patch's parse
 logs warnings (it usually does), the parser gets taught the new data through a
 human-in-the-loop process: **[PATCH_DAY.md](PATCH_DAY.md)**. It covers reading
-the run-report email, the `patch-warnings` skill (Parser repo) and the
-`republish` skill (`.claude/skills/` here), which also publishes any other
+the run-report email, the `patch-warnings` and `republish` skills
+(`.claude/skills/` at the repository's root); the second also publishes any other
 merged Parser change.
 
 ## Design
@@ -171,7 +171,7 @@ merged Parser change.
   supplied via the non-checked-in secrets, no shared credential file.
   To test the email without a pipeline run, `src/send_test_email.py` rebuilds a
   `TEST` report from an existing run's logs; the `send-test-email` skill
-  (`.claude/skills/` here) runs it with the `wrf-orchestrator@` unit's secrets.
+  (`.claude/skills/` at the repository's root) runs it with the `wrf-orchestrator@` unit's secrets.
 - **Manifest-date gate.** Before committing to a version string, preflight makes
   you eyeball the SteamDB manifest's release date against today — timezones can
   otherwise mislabel which calendar day a patch dropped.
@@ -536,7 +536,7 @@ so names it suggests aren't saved; persistent annotations need a Ghidra
 
 - After editing `src/wrfdb_orchestrator/options_schema.py`, run `python build/docs.py` to regenerate
   `.env.example` and this README's options block.
-- Follow `STANDARDS.md`.
+- Follow the standards in the root `AGENTS.md` and in `AGENTS.md` here.
 
 ## Disclaimer
 

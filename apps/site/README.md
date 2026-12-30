@@ -44,8 +44,8 @@ The build also serves the data repo's build-code codec and registry as
 `/build-code.js` and `/build_codes.json`, so other apps can link to `/models` builds
 (`docs/models-deep-links.md`).
 
-AI agent docs live in `.agents/`; run `bash .agents/setup-symlinks.sh` once per
-checkout (see [.agents/README.md](.agents/README.md)).
+Instructions for AI agents are in [AGENTS.md](AGENTS.md), and skills in `.claude/skills/`
+at the repository's root.
 
 ## Commands
 
