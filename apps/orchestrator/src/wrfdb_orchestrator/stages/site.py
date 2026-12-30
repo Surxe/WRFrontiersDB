@@ -6,7 +6,9 @@ has pushed/updated that checkout, a plain production build bakes in the new data
 We `npm ci` first so a dependency the site added since the last run is present:
 the checkout's node_modules is otherwise stale, and the build fails to resolve
 the new import (CI installs deps every run, so it never hit this). `npm ci` is
-lockfile-exact and matches the committed package-lock.json.
+lockfile-exact and matches the committed package-lock.json. The Site is an npm
+workspace, so this installs into the repository's root, and only what the Site itself
+needs: eslint and prettier are the root's.
 
 `npm run build` does NOT chain the slug map, and the build errors without it,
 so we run `sync:slugs` next, exactly what CI does: it copies the data repo's

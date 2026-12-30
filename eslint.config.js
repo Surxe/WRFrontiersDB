@@ -4,6 +4,11 @@ import tsParser from '@typescript-eslint/parser';
 import astroPlugin from 'eslint-plugin-astro';
 import astroParser from 'astro-eslint-parser';
 
+// The one lint configuration for the repository's JavaScript and TypeScript (ADR-0003,
+// decision 11). `npm run lint` here lints every workspace; in a workspace, only that one.
+// Paths are from the repository's root.
+const SITE = 'apps/site';
+
 // The movement simulation (src/scripts/movement/) is plain TypeScript: no
 // three.js, no DOM, nothing from the viewers or robot code. The map viewer
 // depends on it, never the reverse. Inside it, data/ depends on nothing else
@@ -11,7 +16,7 @@ import astroParser from 'astro-eslint-parser';
 // only the CollisionWorld interface (collision/world), never the exact
 // collision layer behind it. (Flat config replaces a rule's options per
 // block, so each block lists every pattern that applies to it.)
-const MOVEMENT = 'src/scripts/movement';
+const MOVEMENT = `${SITE}/src/scripts/movement`;
 const NOT_VIEWER = [
   {
     group: ['three', 'three/*'],
@@ -87,13 +92,12 @@ export default [
   // Ignore patterns
   {
     ignores: [
-      'dist/',
-      'node_modules/',
-      '.astro/',
-      'WRFrontiersDB-Data/',
-      'public/WRFrontiersDB-Data/',
-      '.agents/',
-      'vendor/',
+      '**/dist/',
+      '**/node_modules/',
+      '**/.astro/',
+      '**/WRFrontiersDB-Data/',
+      '**/.agents/',
+      '**/vendor/',
     ],
   },
 
@@ -162,7 +166,7 @@ export default [
 
   // Client-side JavaScript files
   {
-    files: ['public/js/**/*.js'],
+    files: [`${SITE}/public/js/**/*.js`],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

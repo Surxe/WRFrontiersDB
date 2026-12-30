@@ -25,7 +25,7 @@ Shared styles come from the
 
 ```bash
 git submodule update --init
-npm install
+npm install           # installs into the repository's root: one lockfile for all npm workspaces
 npm run sync:slugs    # copies the data repo's slug map to public/ (gitignored); dev + build need it
 ```
 
@@ -65,7 +65,8 @@ checkout (see [.agents/README.md](.agents/README.md)).
 CI runs `lint`, `lint:styles`, `format:check`, `check` and `vitest`; run the same
 before pushing. For types use `npm run check`, not a bare `astro check` or
 `tsc --noEmit`: those also check `tests/`, whose type errors are accepted (vitest
-does not type-check). `tsconfig.check.json` holds the gate's config.
+does not type-check). `tsconfig.check.json` holds the gate's config. The eslint and prettier
+configurations are at the repository's root, with their packages.
 
 Deployment targets are described in [BUILD.md](BUILD.md).
 

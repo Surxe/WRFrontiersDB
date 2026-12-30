@@ -108,14 +108,15 @@ The movement simulator's 1.0 work happens on `main` too (maintainer, 2026-12-30)
 - [ ] uv workspace with exact pins (all the packages are in; the server moves to `uv.lock` once
       it has uv, which also ends the need for the launchers: the Exporter's and Parser's
       `src/run.py`, and the Orchestrator's five in `src/`, which systemd units,
-      `bin/wrf-deployed` and the `send-test-email` skill start);
-      npm workspaces with exact pins. `packages/design`
+      `bin/wrf-deployed` and the `send-test-email` skill start). `packages/design`
       replaces the submodule when the Discount Visualizer merges into the Site (phase 4).
 - [x] Drop the Exporter's Windows-only code.
 - [x] Root lint configuration for Python (ruff, bug-finding rules only), checked in CI.
 - [x] The Python mass reformat (ruff format, line length 120), checked in CI.
 - [x] pyright for Python (standard mode), checked in CI.
-- [ ] eslint and prettier at the root, with the npm workspaces.
+- [x] npm workspaces with exact pins; eslint and prettier at the root. The style lint keeps
+      `apps/site/.wrf-lint.json` until Design becomes `packages/design` (phase 4): the linter
+      is in that submodule, and the Discount Visualizer uses it too.
 - [x] CI: path-scoped jobs and one aggregate check, `ci` (ADR-0004; G-0004-1); inventory
       of tests that cannot run on a hosted runner (G-0004-4: none); `gitleaks`. There is no
       check of the generated question list (G-0004-7).
