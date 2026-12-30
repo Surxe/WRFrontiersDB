@@ -1,38 +1,18 @@
 ---
 name: playwright-test-site
-description: Browser-drive the built site with Playwright to load each list page and spot-check detail pages for blank data, broken images, and console or Astro errors, comparing dev against preview. Use to verify rendered pages rather than unit tests, respecting the known gaps in rules/not_implemented.md.
+description: Browser-drive the built site with Playwright to load each list page and spot-check detail pages for blank data, broken images, and console or Astro errors, comparing dev against preview. Use to verify rendered pages rather than unit tests, respecting the known gaps in apps/site/AGENTS.md.
 ---
 
-# WRFrontiersDB Site Testing with Playwright
+# Browser-testing the Site
 
-This skill provides a comprehensive testing workflow for the WRFrontiersDB-Site using Playwright.
+Paths and commands are relative to `apps/site`.
 
 ## Browser MCP
 
-Browser driving is done through the **Playwright MCP server**, declared in the repo
-root at `.mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "playwright": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest", "--headless"],
-      "env": {}
-    }
-  }
-}
-```
-
-- Claude Code prompts to approve this project MCP server the first time a session
-  opens the repo (`/mcp` lists it; re-approve if it shows as disabled). Once
-  approved, the `browser_navigate`, `browser_snapshot`, `browser_take_screenshot`,
-  `browser_resize`, `browser_evaluate`, `browser_console_messages`, etc. tools are
-  available.
-- Chromium is already cached at `~/.cache/ms-playwright` on this workstation, so the
-  first `npx @playwright/mcp` run does not need to download a browser. If a session
-  reports a missing browser, run `npx playwright install chromium`.
+Browser driving is done through the **Playwright MCP server**, declared in
+`apps/site/.mcp.json`. Claude Code offers it (and asks for approval) only in a session
+started in `apps/site`; `/mcp` lists it. If it reports a missing browser, run
+`npx playwright install chromium`.
 
 ### Fallback: direct Playwright script
 
@@ -48,41 +28,15 @@ method used to confirm layout bugs like the shoulder-legend overlap: navigate,
 "Responsive / layout regressions" below) — desktop-width Chromium hides some
 flex-wrap bugs that only appear on narrow viewports.
 
-## Prerequisites
+## Workflow
 
-- Node.js and npm installed
-- Playwright dependencies available (MCP via `.mcp.json`, or the pinned `playwright` devDependency)
-- Chromium cached at `~/.cache/ms-playwright` (already present on this box)
-- Dev server running (`npm run dev`, default `http://localhost:4321/`) or a preview build
-- Working directory resolved for npm commands
+### 1. Build and serve
 
-## Testing Workflow
+`npm run build`, then `npm run preview` for the production build and `npm run dev` for
+the dev server. Run each in the background and use the port it prints: with both up,
+only one gets 4321. Stop them when done.
 
-### 1. Production Build Verification
-
-```bash
-# Build the production site
-npm run build
-
-# Preview the production build to verify it matches dev
-npm run preview
-```
-
-### 2. Start Development Server
-
-```bash
-# Start dev server with 60 second timeout
-timeout 60 npm run dev || true
-```
-
-### 3. Launch Playwright Testing
-
-Use Playwright to open and navigate to both dev and preview sites to compare:
-
-- Development server: http://localhost:4321/
-- Production preview: http://localhost:4321/ (from npm run preview)
-
-### 4. Test All List Pages
+### 2. Test all list pages
 
 Navigate to and verify each list page, such as:
 
@@ -100,7 +54,7 @@ For each list page:
 - Ensure data is populated correctly
 - Get 2 IDs of items for the next step
 
-### 5. Spot Check Detail Pages
+### 3. Spot-check detail pages
 
 For each object type, test 2 different detail pages, such as:
 
@@ -114,7 +68,7 @@ For each detail page:
 - Verify no blank cells or missing content
 - Test navigation back to list pages
 
-### 6. Error Checking
+### 4. Watch for errors
 
 Throughout testing, monitor for:
 
@@ -126,7 +80,7 @@ Throughout testing, monitor for:
 - **Navigation issues**: Test links and routing
 - **Performance**: Note slow-loading pages or resources
 
-### 6b. Responsive / layout regressions
+### 5. Responsive / layout regressions
 
 Some layout bugs (overlapping or clipped elements) only appear at certain viewport
 widths. Desktop-width Chromium often expands `flex-flow: column wrap` containers so
@@ -147,26 +101,7 @@ Known example: the shoulder-profile chart legend
 flex-direction:column; flex-wrap:wrap; max-height:4.8rem; }`. Groups with many
 shoulders spill into extra columns that overflow the card on narrow viewports.
 
-### 7. Reporting
+### 6. Report
 
-Document any issues found:
-
-- Page URLs where errors occurred
-- Specific error messages
-- Steps to reproduce issues
-- Screenshots of problematic areas (if applicable)
-
-## Expected Results
-
-- All pages load without errors
-- All data fields are populated
-- No console or Astro errors
-- Navigation works correctly
-- Pages are responsive and functional
-
-## Troubleshooting
-
-- If pages don't load: Check dev server is running and correct port
-- If data is missing: Verify data files are present and correctly formatted
-- If console errors: Check JavaScript syntax and dependencies
-- If blank content: Verify data structure matches component expectations
+Per issue: the page URL, the exact error, how to reproduce it, and a screenshot if it
+is visual. Name the known gaps in `AGENTS.md` briefly, but don't count them as failures.

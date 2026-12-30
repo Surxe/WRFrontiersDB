@@ -5,7 +5,7 @@ description: Catalog of the core reusable Astro components (ObjRef, LocalizedTex
 
 # Core Components
 
-This document outlines the most important components to reuse when working in the WRFrontiersDB-Site codebase.
+The most important components to reuse in the Site. Paths are relative to `apps/site`.
 
 ## Core Infrastructure Components
 

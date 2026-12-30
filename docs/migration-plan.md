@@ -122,9 +122,9 @@ The movement simulator's 1.0 work happens on `main` too (maintainer, 2026-12-30)
       check of the generated question list (G-0004-7).
 - [x] GitHub settings: `ci` is a required check in `protect-core`, and push protection for
       secrets is on (2026-12-29). The other settings of G-0004-9 come before phase 3.
-- [ ] Consolidate agent skills and instructions (G-0002-4). **Before merging anything**,
-      give the maintainer a list of `file:///` URIs of every source file (`CLAUDE.md`,
-      `STANDARDS.md`, `PATCH_DAY.md`, skills, tool-specific folders) to review by hand.
+- [x] Consolidate agent skills and instructions (G-0002-4): `AGENTS.md` at the root and per
+      app, skills in the root `.claude/skills/`. `PATCH_DAY.md` describes the current
+      pipeline until it is rewritten for the new one (phase 5, G-0014-9).
 
 **Done when:** every existing test that can run on a hosted runner passes in CI, and
 the rest are marked.

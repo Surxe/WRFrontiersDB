@@ -61,20 +61,20 @@ memory.
 
 Start Claude in your workspace root - the directory your agent memory is set up
 for (the parent of `$REPOS_DIR` here), not inside a repo - so it has the shared
-memory (e.g. how to check what's deployed). The two skills live in their repos'
-`.claude/skills/`, so from the root they aren't slash commands; name them:
+memory (e.g. how to check what's deployed). The two skills live in this repository's
+`.claude/skills/`, so from the workspace root they aren't slash commands; name them:
 
 ```bash
 cd <workspace root>
 claude
-> run the patch-warnings skill from the Parser repo for 2026-09-29
+> run the patch-warnings skill from the WRFrontiersDB repo for 2026-09-29
 ```
 
 The version is optional: without it (or if it has no export) the skill's first
 step, `tools/patch_day.sh resolve`, picks the latest completed pipeline run or
 lists the versions on disk.
 
-The `patch-warnings` skill (Parser repo, `.claude/skills/patch-warnings/`) will:
+The `patch-warnings` skill (`.claude/skills/patch-warnings/`) will:
 
 1. Put the dev checkout on a `patch/<version>` branch and run
    `tools/patch_day.sh init <version>`. That points the dev checkout's `.env` at the
@@ -107,12 +107,12 @@ report renders status and proposal for every group, plus a *Not in this log*
 table, so `reports/latest.md` also tracks the patch's progress.
 
 **Gate 1 - you decide.** Claude stops once its proposals are in the file and the
-report shows them (`value`, `parse via <fn>`, `skip #reason`, `fix logic`,
+report shows them (`value`, `parse via <fn>`, `skip # reason`, `fix logic`,
 `elevate to error`, `needs user`). Review them in the preview, then set
 `status` to `approved` or `deferred` in the JSON, rewriting `proposal` if you
 disagree, or tell Claude in chat and it sets them. Claude implements only
-`approved` entries. The parse-vs-skip conventions are in the Parser's `CLAUDE.md` (*Key maps: parse or
-skip*). The log-level rules are in its `STANDARDS.md` (*Choosing a Log Level*):
+`approved` entries. The parse-vs-skip conventions are in `apps/parser/AGENTS.md` (*Key maps: parse or
+skip*), and so are the log-level rules (*Logging levels*):
 anything that silently drops published data should be `logger.error`, not a
 warning.
 
@@ -158,7 +158,7 @@ patch branch deleted) as part of republishing.
 In the same workspace-root session (or a new one started there):
 
 ```bash
-> run the republish skill from the Orchestrator repo
+> run the republish skill from the WRFrontiersDB repo
 ```
 
 The skill checks that no run is active and that Parser `main` has commits Data

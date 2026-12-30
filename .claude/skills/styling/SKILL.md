@@ -1,9 +1,11 @@
 ---
 name: styling
-description: Load before writing or editing ANY CSS or Astro `<style>` block in this repo. Shared visual language (colors, fonts, links, buttons, toggles, tooltips) comes from the WRFrontiersDB-Design submodule - use its `--wrf-*` tokens and `.wrf-*` element classes, never raw chrome hex. Covers scoped-vs-global styles and where to change shared vs local styling.
+description: Load before writing or editing ANY CSS or Astro `<style>` block in the Site (apps/site). Shared visual language (colors, fonts, links, buttons, toggles, tooltips) comes from the WRFrontiersDB-Design submodule - use its `--wrf-*` tokens and `.wrf-*` element classes, never raw chrome hex. Covers scoped-vs-global styles and where to change shared vs local styling.
 ---
 
 # Styling
+
+Paths and commands are relative to `apps/site`.
 
 This site's visual language - palette, typography, and the reusable UI elements
 (links, buttons, toggles, tooltips, form controls, focus, scrollbars, selection)
@@ -65,7 +67,7 @@ Keep all three in sync. Any page using `.wrf-tooltip` must load the script.
 
 To change a shared token/element and see it live here without any CI or submodule
 bump: branch inside the submodule (`cd vendor/wrf-design && git switch -c ...`),
-edit the CSS, and run this site's dev server (the `run-dev-server` skill) - it
+edit the CSS, and run this site's dev server (`npm run dev`) - it
 HMRs the change because the CSS is a relative import in the Vite graph. Full loop,
 the independent-checkouts gotcha, and the 3-step propagation-to-live model are in
 `vendor/wrf-design/README.md`.

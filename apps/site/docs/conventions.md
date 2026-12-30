@@ -8,7 +8,7 @@ Example: [modules.astro](../src/pages/modules.astro)
 
 - Uses `ParseObjectListPage` wrapper component
 - Shows `ParseObjectList` component with latest version data
-- `prodReadyOnly={true}`: Keeps only objects whose `production_status` is `'Ready'` and whose `name` is non-empty; a missing `production_status` counts as not ready (see `prepareObjectList` in `src/utils/list.ts` and the `production-readiness` skill). Only Module lists use it, since only Modules carry `production_status`
+- `prodReadyOnly={true}`: Keeps only objects whose `production_status` is `'Ready'` and whose `name` is non-empty; a missing `production_status` counts as not ready (see `prepareObjectList` in `src/utils/list.ts` and `AGENTS.md`). Only Module lists use it, since only Modules carry `production_status`
 
 ### Detail Page
 

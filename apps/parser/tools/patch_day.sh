@@ -5,7 +5,7 @@
 #
 # It never pushes data. The full human process
 # is in apps/orchestrator/PATCH_DAY.md; the agent process is the
-# patch-warnings skill (.claude/skills/patch-warnings/SKILL.md).
+# patch-warnings skill (.claude/skills/patch-warnings/ at the root).
 #
 #   tools/patch_day.sh resolve [version]  print "<version> <run-dir>": the newest
 #                                         completed pipeline run (of <version>, if

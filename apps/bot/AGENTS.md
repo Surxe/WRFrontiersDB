@@ -1,4 +1,4 @@
-# WRFrontiersDB-Discord-Bot - agent context
+# Discord bot
 
 A Discord bot answering `[[name]]` / `/wrf` (and build codes: `/models` links, `/wrf-build`) with
 links to wrf-db.info, from WRFrontiersDB-Data. See `README.md` for usage, options and layout.
@@ -57,5 +57,5 @@ links to wrf-db.info, from WRFrontiersDB-Data. See `README.md` for usage, option
 - `personal/` is Ethan's git-excluded notes: `DESIGN.md` (design) and `LONG_TERM.md`
   (deferred ideas; delete an item when it's done).
 - Deployment lives in the home-server repo (`hs-wrf-discord-bot.service`,
-  `wrf-discord-bot/install.sh`). After a code change, run that installer and check the
+  `wrf-discord-bot/install.sh`). Syncing the server after a merge restarts the bot; check the
   journal for "Logged in as".

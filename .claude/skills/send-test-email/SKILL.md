@@ -1,13 +1,13 @@
 ---
 name: send-test-email
-description: Send a test run-report email (the patch-day report, with the run's logs attached) built from an existing run's logs, without running the pipeline. Uses the wrf-orchestrator@ unit's own environment so the SMTP secrets are injected, never read. Use when the user runs /send-test-email [run-dir], or asks to test / trigger / resend the run-report email after changing the emailer (src/wrfdb_orchestrator/alerts.py, src/wrfdb_orchestrator/report.py).
+description: Send a test run-report email (the patch-day report, with the run's logs attached) built from an existing run's logs, without running the pipeline. Uses the wrf-orchestrator@ unit's own environment so the SMTP secrets are injected, never read. Use when the user runs /send-test-email [run-dir], or asks to test / trigger / resend the run-report email after changing the emailer (alerts.py, report.py in apps/orchestrator/src/wrfdb_orchestrator).
 ---
 
 # send-test-email
 
 Sends one run-report email through the real path (`alerts.send_report`: compose,
 log attachments, SMTP), rebuilt from a finished run's log dir by
-`src/send_test_email.py`. The patch shows as `TEST` and the result as
+`apps/orchestrator/src/send_test_email.py`. The patch shows as `TEST` and the result as
 `TEST (from <run-dir>)`, so it can't be mistaken for a real run.
 
 Argument (optional): a run dir (`$WRF_ROOT/logs/<run-timestamp>`). Default: the
@@ -40,8 +40,9 @@ systemctl show -p EnvironmentFiles wrf-orchestrator@x.service
 
 ## 2. Send
 
-Run as the unit's user, from the unit's working directory (this repo), with the
-unit's EnvironmentFile. `WRF_ROOT` is the pipeline option (see README; default
+Run as the unit's user, from the unit's working directory (`apps/orchestrator`
+in the pipeline's checkout), with the
+unit's EnvironmentFile. `WRF_ROOT` is the pipeline option (see `apps/orchestrator/README.md`; default
 `/srv/dev/wrf`); runs log to `$WRF_ROOT/logs`, as the unit's `--log-dir` says.
 
 ```bash

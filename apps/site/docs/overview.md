@@ -22,7 +22,7 @@ Static Astro site displaying War Robots Frontiers game data from WRFrontiersDB-D
 
 **Always follow these rules**:
 
-1. **Production filtering**: Modules appear in production lists only when `production_status` is `'Ready'` and `name` is non-empty (missing = not ready); other object classes are always ready. See the `production-readiness` skill
+1. **Production filtering**: Modules appear in production lists only when `production_status` is `'Ready'` and `name` is non-empty (missing = not ready); other object classes are always ready. See `AGENTS.md`
 2. **No TypeScript in public/js**: Client-side scripts must be plain JavaScript with JSDoc
 3. **Tests go in tests/ directory**: Never place test files next to source files
 
@@ -52,7 +52,6 @@ public/
 tests/            # Test files organized by type
   *.test.ts       # Cross-cutting data checks (slugs, socket mapping, all parse objects)
   ts_utils/       # Tests for src/utils/*.ts (one dir per file, one test per function)
-  utils/          # Tests for src/utils (older .test.ts style)
   ts_types/       # Tests for src/types
   components/     # Tests for components
   robot/          # Tests for src/scripts/robot (mirrors its tree)

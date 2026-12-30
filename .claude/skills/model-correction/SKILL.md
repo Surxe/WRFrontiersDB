@@ -5,6 +5,8 @@ description: Diagnose and fix a WRFrontiers robot model that renders wrong on th
 
 # Correcting WRFrontiers robot models
 
+Paths and commands are relative to `apps/site`.
+
 The `/models` page composes per-module data into a full robot **live in the
 browser**. The composition is the headless core in `src/scripts/robot/` (no DOM
 or WebGL, so it also runs in Node):
@@ -24,7 +26,7 @@ Drawing lives in `src/scripts/model_viewer/render/` (`scene.ts` geometry,
 `viewer.ts` the three.js scene).
 
 A source edit only takes effect in the browser after a rebuild; use the dev
-server (`npm run dev`, or the `run-dev-server` skill) to see changes on `/models`.
+server (`npm run dev`) to see changes on `/models`.
 
 Ground-truth reference (a hand-built, in-game-correct Typhon): read-only at
 `/mnt/.windows-c/os-shared/dev/wrf-model-analysis/` (`assemble_typhon.py`,
@@ -37,7 +39,7 @@ Ground-truth reference (a hand-built, in-game-correct Typhon): read-only at
 - The site serves these live via the `public/WRFrontiersDB-Data` symlink (data
   repo root), so `/models` fetches `/WRFrontiersDB-Data/current/...` directly.
   Confirm `current/` is populated before blaming the code.
-- Raw CUE4Parse/FModel exports (source of truth for asset data): `/srv/dev/wrf/data/exports/WRFrontiers/Content/Sparrow/`
+- Raw CUE4Parse/FModel exports (source of truth for asset data): `/srv/dev/wrf/data/exports/<version>/WRFrontiers/Content/Sparrow/`
   (weapon/adapter BPs, `SKEL_*`/`SK_*`/`PHYS_*`). Use these to confirm whether a
   problem is in the asset or the parser.
 

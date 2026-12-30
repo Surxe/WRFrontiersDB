@@ -1,9 +1,11 @@
 ---
 name: add-test
-description: Add a Vitest unit or integration test for a util, type, component, or page. Use when asked to write or add a test. Covers the tests/ directory layout, naming convention, and what not to test (no Astro rendering, no parse-object interface tests).
+description: Add a Site (apps/site) Vitest unit or integration test for a util, type, component, or page. Use when asked to write or add a test. Covers the tests/ directory layout, naming convention, and what not to test (no Astro rendering, no parse-object interface tests).
 ---
 
 # Testing
+
+Paths and commands are relative to `apps/site`.
 
 ## Testing Framework
 
@@ -14,13 +16,7 @@ This project uses **Vitest** for unit and integration testing.
 - Run all non-heavy tests: `npm run vitest`
 - Run all regular and heavy tests: `npm run vitest:heavy` (POSIX shell syntax; on Windows run it from git-bash or WSL)
 
-### Setup
-
-```bash
-npm install --save-dev vitest @vitest/ui
-```
-
-Configuration: `vitest.config.ts` in project root
+Configuration: `vitest.config.ts`
 
 ## Test Organization
 
@@ -30,11 +26,13 @@ Tests are located in the `tests/` directory, organized by type:
 tests/
 ├── *.test.ts          # Cross-cutting data checks (slugs, socket mapping, all parse objects)
 ├── ts_utils/          # Tests for src/utils/*.ts
-├── utils/             # Tests for src/utils (older .test.ts style)
 ├── ts_types/          # Type validation tests
 ├── components/        # Tests for Astro components
+├── search/
 ├── robot/             # Tests for src/scripts/robot (mirrors its tree)
-└── model_viewer/      # Tests for src/scripts/model_viewer
+├── model_viewer/      # Tests for src/scripts/model_viewer
+├── map_viewer/        # Tests for src/scripts/map_viewer
+└── movement/          # Tests for src/scripts/movement
 ```
 
 ### Naming Convention

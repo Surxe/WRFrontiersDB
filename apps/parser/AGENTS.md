@@ -1,12 +1,13 @@
-# WRFrontiersDB-Parser - agent context
+# Parser
 
 Parses the Exporter's JSON dump of War Robots Frontiers into the objects that
-WRFrontiersDB-Data publishes and WRFrontiersDB-Site renders. In the pipeline it
+WRFrontiersDB-Data publishes and the Site (`apps/site`) renders. In the pipeline it
 runs as the PARSE/PUSH stage of the **Orchestrator** (`apps/orchestrator`) after every
 game patch. Nearly every patch adds data the parser has not seen, so this is the
-one repo that changes on every patch; the human process for that is
+one app that changes on every patch; the human process for that is
 `apps/orchestrator/PATCH_DAY.md`, and the agent process is the
-`patch-warnings` skill (`.claude/skills/patch-warnings/SKILL.md`).
+`patch-warnings` skill (`.claude/skills/patch-warnings/` at the root). Paths here are
+relative to `apps/parser`; shared standards are in the root `AGENTS.md`.
 
 ## Layout
 
@@ -57,14 +58,25 @@ Decision rules, as established in past patch PRs:
 
 ## Logging levels
 
-Only an exception stops the pipeline (and the data push). Everything else is
-published, and the level is how it gets noticed: `raise` if continuing would
-publish garbage, `logger.error` if output is knowingly wrong/incomplete in a way
-that matters, `logger.warning` for unhandled-but-harmless. Unknown properties
-log at the custom `UNKNOWN_PROPERTY` level (no 31, just above WARNING's 30), so
-they are counted apart from real warnings. Full rules:
-`STANDARDS.md` -> *Choosing a Log Level*. When fixing a warning that turned out to
-hide real data loss, elevate that call to `logger.error`.
+The pipeline publishes whatever a completed parse produces; only an exception
+stops it, and the data push with it. The run-report email counts lines per level,
+so the level is how a problem gets noticed. Pick it by what the problem means for
+the published data:
+
+- **`raise`** - continuing would publish wrong data, or cannot continue at all.
+- **`logger.error`** - the output is knowingly wrong or missing something that
+  matters (a stat dropped for every module of a type, a computed value that fell
+  back to a placeholder).
+- **`logger.warning`** - something was not handled but the output is otherwise
+  sound (an absent optional reference, a single odd record skipped).
+- **`UNKNOWN_PROPERTY`** (custom, no 31, just above WARNING's 30) - only the
+  unknown-property message of `utils.process_key_to_parser_function`: new game data
+  neither parsed nor skipped yet. Counted apart from warnings.
+- **`logger.info` / `debug` / `trace`** - progress and detail, never something a
+  human needs to act on.
+
+When a warning turns out to hide real data loss (it fires for many objects, or the
+Site shows a gap), change that call to `logger.error` as part of the fix.
 
 The unknown-property message names the owning object and the parser code that
 owns the key map:
@@ -131,6 +143,10 @@ tools/patch_day.sh viewer            # asset viewer for the patch's export, http
 - Tests: `.venv/bin/python -m unittest discover -s tests -p "test_*.py"`. The
   suite passes clean on `main`; any failure is a regression. A new test directory
   needs an `__init__.py` or discover skips it.
-- Follow `STANDARDS.md` naming (`*_ref`, `*_refs`, `*_id`, `*_dir`, `*_file`).
+- Name data by what it holds: `currency_id` (`DA_Module_AmmoFabricator.0`) and
+  `currencies_ids` for a list; `currency_ref`
+  (`OBJID_Currency::DA_Module_AmmoFabricator.0`) and `currencies_refs`. A dictionary
+  that contains refs is named for the thing (`character_module_mounts`), with
+  `*_ref` keys inside.
 - Branch per patch: `patch/<version>`; PR body covering the properties
-  handled, what was skipped and why, fixes, how it was verified).
+  handled, what was skipped and why, fixes, how it was verified.

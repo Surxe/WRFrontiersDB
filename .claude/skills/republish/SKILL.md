@@ -6,7 +6,7 @@ description: Publish whatever the pipeline's Parser main has that Data doesn't y
 # republish
 
 Re-runs the pipeline so that Parser changes merged since the last publish reach
-Data. On patch day it is step 7 of `PATCH_DAY.md`; it works the same after any
+Data. On patch day it is step 7 of `apps/orchestrator/PATCH_DAY.md`; it works the same after any
 Parser PR. The pipeline runs whatever is checked out in
 `$REPOS_DIR/WRFrontiersDB`, every app at once, so that checkout must be on an
 up-to-date, clean `main` before the run.
@@ -14,7 +14,8 @@ up-to-date, clean `main` before the run.
 Argument: the game version (`yyyy-mm-dd[-N]`). Optional; defaults to the version
 Data currently publishes (`current/version.txt`), which is the usual case.
 
-Paths (`$WRF_ROOT`, `$REPOS_DIR`: the pipeline's options, see README):
+Paths (`$WRF_ROOT`, `$REPOS_DIR`: the pipeline's options, see
+`apps/orchestrator/README.md`):
 - `R` - the pipeline's checkout: `$REPOS_DIR/WRFrontiersDB`; `P=$R/apps/parser`
 - `D` - the worktree of this repository the change was developed in. Where that
   is comes from the machine's own instructions; it may be `R` itself.

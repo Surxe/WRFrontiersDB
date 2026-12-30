@@ -383,7 +383,10 @@ problems (`<Win64>` = `<STEAM_GAME_DOWNLOAD_DIR>/13_2017027/WRFrontiers/Binaries
 ## Contributing
 
 * After making changes to `src/wrfdb_exporter/options_schema.py`, rerun `build/docs.py` to rebuild the `.env.example` and `README.md`
-* Follow standards set by `STANDARDS.md`
+* Follow the standards in the root `AGENTS.md`. Only here:
+  * Modules that wrap an installed tool are prefixed with `run_` (`run_depot_downloader.py`)
+  * An installed tool's folder is named after the tool (`DepotDownloader/`)
+  * A child process's output is logged as `[process: {name}] {message}`
 
 
 ## Disclaimer

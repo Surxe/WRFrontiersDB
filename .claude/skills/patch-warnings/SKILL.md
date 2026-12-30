@@ -8,15 +8,16 @@ argument-hint: "[version yyyy-mm-dd[-N]; default: latest completed pipeline run]
 
 Human-in-the-loop handling of a patch's parse warnings. Claude does the
 legwork (grouping, reading the export, proposing, implementing, verifying);
-The user makes the calls at two gates and reviews the output diff in VS Code. The
+the user makes the calls at two gates and reviews the output diff in VS Code. The
 human side of the same process is `apps/orchestrator/PATCH_DAY.md`;
-repo context is this repo's `CLAUDE.md` (read it first if you haven't).
+the Parser's rules are in `apps/parser/AGENTS.md` (read it first if you haven't).
 
 Argument: the patch version (`yyyy-mm-dd[-N]`), optional - omitted means the
 latest completed pipeline run. Either way, `tools/patch_day.sh resolve [version]`
 turns it into `<version> <run-dir>` (the run used in Phase 1).
 
-Run everything from this repo. Never push data, never read a whole log or export file (use the report, `grep -n`, `jq`,
+Run everything from `apps/parser` in the dev checkout; paths below are relative to
+it. Never push data, never read a whole log or export file (use the report, `grep -n`, `jq`,
 `sed -n`).
 
 ## Phase 0 - Set up
@@ -33,7 +34,7 @@ Run everything from this repo. Never push data, never read a whole log or export
      (if that branch exists already, switch to it instead).
 2. If `$WRF_ROOT/dev/VERSION` is not `<version>`: `tools/patch_day.sh init <version>`.
    Do not re-init a version that has checkpoints - it resets the review repo.
-3. If `requirements.txt` changed since the venv was built, `.venv/bin/pip install -r requirements.txt`.
+3. `../../tools/setup.sh parser`: refreshes the venv, in case a requirement changed.
 
 ## Phase 1 - Triage report
 
@@ -73,7 +74,7 @@ Order: `error`, then `warning`, then `unknown-property`. For each group:
   Follow any `ObjectPath` the value holds to see what it points at (a buff with
   gameplay stats vs an FX-only asset). Open the parser at the report's
   `parser:` location and look at the sibling keys and their skip comments.
-  Classify with the decision rules in `CLAUDE.md` (*Key maps: parse or skip*).
+  Classify with the decision rules in `AGENTS.md` (*Key maps: parse or skip*).
 - **warning / error**: read the code at `logged at`, then compare this patch
   with the previous one for one of the listed ids to find what changed: both the
   export (`$WRF_ROOT/data/exports/<prev-version>/`) and the pipeline's parsed
@@ -81,7 +82,7 @@ Order: `error`, then `warning`, then `unknown-property`. For each group:
   versions. (On the pipeline's first run on this box there is no previous
   version yet.) Decide whether the
   parser logic needs fixing, and whether the log call should be elevated to
-  `logger.error` (STANDARDS.md -> *Choosing a Log Level*): a warning that fires
+  `logger.error` (`AGENTS.md`, *Logging levels*): a warning that fires
   for many objects or drops published data is an error.
 
 Also note anything suspicious you see while reading (e.g. data silently
@@ -105,7 +106,7 @@ Edit only these fields and keep the rest (the script owns `last_seen`,
 }
 ```
 
-`proposal` is one of: `value`, `parse via <fn>` / `new sub-parser`, `skip #reason`,
+`proposal` is one of: `value`, `parse via <fn>` / `new sub-parser`, `skip # reason`,
 `fix logic`, `elevate to error`, `needs user` (say in `reason` what you couldn't
 resolve). `confidence` is `high` or `low`. Extra findings that aren't a log group
 (e.g. data silently dropped at DEBUG) go in chat and in the PR's open items - they
@@ -122,8 +123,8 @@ it. Statuses: `undecided` -> `proposed` (you) -> `approved` | `deferred` (the us
 ## Phase 3 - Implement and verify
 
 1. Make the changes for entries with status `approved` (only those) following the map conventions
-   (every `None` gets a `#reason`; sub-parsers next to their siblings; STANDARDS.md
-   naming). Add or update a unit test when you change logic (not needed for
+   (every `None` gets a `# reason`; sub-parsers next to their siblings; the naming
+   rules in `AGENTS.md`). Add or update a unit test when you change logic (not needed for
    plain map entries).
 2. `tools/patch_day.sh parse` - it syncs the review repo and rewrites
    `reports/latest.md` for the scratch parse (the user's open preview refreshes).
@@ -133,8 +134,8 @@ it. Statuses: `undecided` -> `proposed` (you) -> `approved` | `deferred` (the us
    When a completed scratch parse no longer has an approved group, the script
    marks it `done` (and back to `approved` with a note if it reappears later).
 3. Iterate until every approved entry is `done` and nothing NEW appeared.
-4. Tests: `.venv/bin/python -m unittest discover -s tests -p "test_*.py"`. Compare
-   failures with `main`'s (some fail there already); no new failures.
+4. Tests: `.venv/bin/python -m unittest discover -s tests -p "test_*.py"`. The
+   suite passes clean on `main`, so any failure is yours.
 5. Summarise the output change: `git -C $WRF_ROOT/dev/parsed-review diff --stat`
    plus a few representative hunks (read them with `git diff -- <file> | head`).
    Check the new fields are present and nothing unrelated moved.
@@ -166,7 +167,7 @@ changes, go back to Phase 3.
    - **Fixes** - logic changes and log-level elevations, with the cause.
    - **Open items** - `deferred` entries (and anything still `proposed`/`undecided`),
      pipeline-environment findings.
-   - **Verified** - scratch parse exit 0, remaining groups (ideally 0), tests vs main,
+   - **Verified** - scratch parse exit 0, remaining groups (ideally 0), tests,
      parsed-output diff summary.
-3. Stop. Merging is the user's. After the merge, the next step is `/republish` in the
-   Orchestrator repo.
+3. Stop. Merging is the user's. After the merge, the next step is the
+   `republish` skill.

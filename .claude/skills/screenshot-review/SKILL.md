@@ -5,6 +5,8 @@ description: Capture a set of named screenshots of a UI change (e.g. /models vie
 
 # Screenshot review
 
+Paths and commands are relative to `apps/site`.
+
 Shows a UI change to a human: a scenario drives the site through named states
 and saves one PNG per state, plus an `index.md` captioning each with its URL and
 listing any console errors. It complements the other browser skills:
