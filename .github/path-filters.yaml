@@ -38,5 +38,10 @@ parser:
 site:
   - *ci
   - 'apps/site/**'
+  - 'package.json'
+  - 'package-lock.json'
+  - 'eslint.config.js'
+  - '.prettierrc.cjs'
+  - '.prettierignore'
   - '.gitmodules'
   - '.github/actions/site-checks/**'

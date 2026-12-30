@@ -8,7 +8,7 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ['apps/site/**', '.gitmodules', '.github/workflows/site.yaml', '.github/actions/site-checks/**']
+    paths: ['apps/site/**', 'package.json', 'package-lock.json', '.gitmodules', '.github/workflows/site.yaml', '.github/actions/site-checks/**']
   workflow_dispatch:
     inputs:
       allow_test_failures:

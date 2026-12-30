@@ -13,8 +13,8 @@
 #     venv holds an editable install of the old clone's code.
 #   - The News-Scraper is standard library only and runs under the Orchestrator's
 #     Python, so it has no venv of its own.
-#   - site: the Design submodule, npm ci (when the lockfile changed), the two Data
-#     symlinks and the slug map.
+#   - site: the Design submodule, npm ci at the root (when the lockfile changed), the two
+#     Data symlinks and the slug map.
 #
 # It also turns on the repository's git hooks (.githooks/: gitleaks before a commit) and
 # lets git blame skip the commits in .git-blame-ignore-revs. Worktrees share both settings.
@@ -53,9 +53,9 @@ site() {
     . "${NVM_DIR:-$HOME/.nvm}/nvm.sh" >/dev/null
   fi
   command -v npm >/dev/null || stop "npm not found (install Node, or nvm in ~/.nvm)"
-  if [ ! -d "$dir/node_modules" ] || [ "$dir/package-lock.json" -nt "$dir/node_modules" ]; then
-    (cd "$dir" && npm ci --no-audit --no-fund)
-    touch "$dir/node_modules"
+  if [ ! -d "$ROOT/node_modules" ] || [ "$ROOT/package-lock.json" -nt "$ROOT/node_modules" ]; then
+    (cd "$ROOT" && npm ci --no-audit --no-fund)
+    touch "$ROOT/node_modules"
   fi
   echo "RESULT: site node_modules ready (node $(node --version))"
 

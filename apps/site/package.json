@@ -16,30 +16,23 @@
     "lint": "eslint . --ext .js,.ts,.astro --max-warnings 0",
     "check": "astro check --tsconfig tsconfig.check.json",
     "lint:styles": "node vendor/wrf-design/lint-styles.cjs --config .wrf-lint.json",
-    "format:check": "prettier --check \"**/*.{js,ts,astro,json,md}\"",
+    "format:check": "prettier --check \"**/*.{js,ts,astro,json,md}\" --ignore-path .gitignore --ignore-path ../../.prettierignore",
     "vitest": "vitest run",
     "vitest:heavy": "HEAVY_TESTS=1 vitest run",
-    "format:fix": "prettier --write \"**/*.{js,ts,astro,json,md}\""
+    "format:fix": "prettier --write \"**/*.{js,ts,astro,json,md}\" --ignore-path .gitignore --ignore-path ../../.prettierignore"
   },
   "dependencies": {
-    "astro": "^5.16.6",
-    "three": "^0.186.1"
+    "astro": "5.18.2",
+    "three": "0.186.1"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",
     "@astrojs/language-server": "2.15.4",
-    "@types/three": "^0.186.0",
-    "@typescript-eslint/eslint-plugin": "^8.52.0",
-    "@typescript-eslint/parser": "^8.52.0",
-    "@vitest/ui": "^4.0.16",
-    "astro-eslint-parser": "^1.2.2",
-    "eslint": "^9.39.2",
-    "eslint-plugin-astro": "^1.5.0",
+    "@types/three": "0.186.0",
+    "@vitest/ui": "4.0.16",
     "playwright": "1.63.0",
-    "prettier": "^3.7.4",
-    "prettier-plugin-astro": "^0.14.1",
-    "tsx": "^4.7.0",
-    "typescript": "~5.9",
-    "vitest": "^4.0.16"
+    "tsx": "4.21.0",
+    "typescript": "5.9.3",
+    "vitest": "4.0.16"
   }
 }

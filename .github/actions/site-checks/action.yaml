@@ -27,12 +27,11 @@ runs:
       with:
         node-version: 20
         cache: npm
-        cache-dependency-path: apps/site/package-lock.json
+        cache-dependency-path: package-lock.json
 
     - name: Install dependencies
-      run: npm ci
+      run: npm ci   # at the root: the npm workspaces share one lockfile
       shell: bash
-      working-directory: apps/site
 
     # The slug map comes from the data repo (index/slug_map.json); the slug
     # collision test and astro build both read the copy in public/.
@@ -44,7 +43,6 @@ runs:
     - name: Run lint
       run: npm run lint
       shell: bash
-      working-directory: apps/site
 
     - name: Run style lint (raw chrome hex)
       run: npm run lint:styles
@@ -54,7 +52,6 @@ runs:
     - name: Run format check
       run: npm run format:check
       shell: bash
-      working-directory: apps/site
 
     - name: Run type check (astro check, tests excluded)
       run: npm run check

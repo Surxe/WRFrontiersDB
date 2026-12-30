@@ -1,5 +1,5 @@
 # Vendored submodule (shared WRFrontiersDB-Design system) - not ours to format
-vendor/
+apps/site/vendor/
 
 # Recorded UE fixtures (one-line JSON, as imported)
-tests/movement/reference/
+apps/site/tests/movement/reference/
