@@ -73,7 +73,7 @@ PIPELINE_LOG_ROOT = WRF_ROOT / "logs"
 EXPORTS_ROOT = WRF_ROOT / "data" / "exports"
 GAME_NAME = "WRFrontiers"
 VIEWER_URL = "http://127.0.0.1:8765/"
-# Printed by src/run.py when a parse runs to completion.
+# Printed by src/wrfdb_parser/run.py when a parse runs to completion.
 FINISHED_MARKER = "WRFrontiersDB-Parser@run.py finished"
 
 # "[<timestamp> | ]LEVEL | module:function:line - message"
@@ -82,7 +82,7 @@ LINE_RE = re.compile(
     r"(?P<level>TRACE|DEBUG|INFO|SUCCESS|UNKNOWN_PROPERTY|WARNING|ERROR|CRITICAL)\s*\| "
     r"(?P<loc>\S+) - (?P<msg>.*)$"
 )
-# src/utils.py process_key_to_parser_function. Also matches the pre-2026-10-01
+# src/wrfdb_parser/utils.py process_key_to_parser_function. Also matches the pre-2026-10-01
 # "Warning: " prefix and the pre-2026-09-29 format ("None None" owner, no
 # [parser: ...] suffix).
 UNKNOWN_RE = re.compile(

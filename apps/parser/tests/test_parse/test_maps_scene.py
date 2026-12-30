@@ -9,7 +9,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from maps_fixtures import write_scene  # noqa: E402
-from maps import scene  # noqa: E402
+from wrfdb_parser.parse.maps import scene  # noqa: E402
 
 LEVELS = [
     {"index": 0, "name": "Arena", "kind": "persistent", "parent": None},

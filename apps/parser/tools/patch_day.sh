@@ -48,7 +48,7 @@ PY="$REPO_DIR/.venv/bin/python"
 die() { echo "patch_day: $*" >&2; exit 1; }
 
 require_venv() {
-  [[ -x "$PY" ]] || die "no venv at $REPO_DIR/.venv (python3 -m venv .venv && .venv/bin/pip install -r requirements.txt)"
+  [[ -x "$PY" ]] || die "no venv at $REPO_DIR/.venv (run tools/setup.sh parser at the repository root)"
 }
 
 version() {

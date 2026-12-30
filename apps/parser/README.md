@@ -14,7 +14,7 @@ source .venv/bin/activate        # Linux / macOS
 .venv\Scripts\activate           # Windows (PowerShell/cmd)
 
 # Install dependencies
-pip install -r requirements.txt
+pip install -e .
 ```
 
 Then copy the example environment file and fill in your values:
@@ -40,12 +40,12 @@ still completes and publishes, logging each gap as a warning. Tooling for the fi
 ## Maps
 
 With `SHOULD_PARSE_MAPS`, the parse also cooks the 3D maps for the Site's `/maps` page from the
-Exporter's map export (`MAPS_EXPORT_DIR`, BatchExport's map mode). Code: `src/parse/maps/`
-(`cook.py` documents the output), `src/parse/parsers/map.py` (the map list).
+Exporter's map export (`MAPS_EXPORT_DIR`, BatchExport's map mode). Code: `src/wrfdb_parser/parse/maps/`
+(`cook.py` documents the output), `src/wrfdb_parser/parse/parsers/map.py` (the map list).
 
 | Output | Content |
 |--------|---------|
-| `Objects/Map.json` | The released maps (the game's queue list, `ST_MapNames`, the firing range) with their localized names, game modes, file names and world physics (`physics`: `GravityZ`, `TerminalVelocity`, and `KillZ` when the map sets one; from the world settings and the game's `.ini` files in the map export's `config/`, see `src/parse/maps/physics.py`) |
+| `Objects/Map.json` | The released maps (the game's queue list, `ST_MapNames`, the firing range) with their localized names, game modes, file names and world physics (`physics`: `GravityZ`, `TerminalVelocity`, and `KillZ` when the map sets one; from the world settings and the game's `.ini` files in the map export's `config/`, see `src/wrfdb_parser/parse/maps/physics.py`) |
 | `Maps/<Map>.glb` | Render geometry every match has, instanced and meshopt-compressed by gltfpack |
 | `Maps/<Map>.foliage.glb` | Trees, bushes and grass, simplified hard; the Site toggles them |
 | `Maps/<Map>.<Mode>.glb` | Geometry a game mode adds (e.g. Mont's drill), when there is any |

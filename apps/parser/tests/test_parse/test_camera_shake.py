@@ -1,6 +1,4 @@
 import os
-import sys
-import types
 import unittest
 from unittest import mock
 
@@ -8,18 +6,9 @@ os.environ['SHOULD_PARSE'] = 'false'
 os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')
 os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')
 
-src_path = os.path.join(os.path.dirname(__file__), '..', '..', 'src')
-parse_path = os.path.join(src_path, 'parse')
-# As in test_ability_dash_actions: 'parse' must be the src/parse package.
-if not hasattr(sys.modules.get('parse'), '__path__'):
-    parse_pkg = types.ModuleType('parse')
-    parse_pkg.__path__ = [parse_path]
-    sys.modules['parse'] = parse_pkg
-sys.path.insert(0, src_path)
-sys.path.insert(0, parse_path)
 
-import utils  # noqa: E402
-from parsers import camera_shake  # noqa: E402
+from wrfdb_parser import utils  # noqa: E402
+from wrfdb_parser.parse.parsers import camera_shake  # noqa: E402
 
 
 def ref(path):

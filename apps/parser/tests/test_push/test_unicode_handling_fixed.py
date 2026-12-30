@@ -2,20 +2,16 @@
 Simple Unicode handling tests for the push module.
 """
 import unittest
-import sys
 import os
 import tempfile
 import subprocess
 from unittest.mock import Mock, patch, MagicMock
 from pathlib import Path
 
-# Add the src directory to the Python path to import push module
-src_path = os.path.join(os.path.dirname(__file__), '..', '..', 'src')
-sys.path.insert(0, src_path)
 
 # Import the push module using proper import
 try:
-    from push.push import run_git_command
+    from wrfdb_parser.push.push import run_git_command
 except ImportError:
     # Skip these tests if we can't import
     run_git_command = None
@@ -35,7 +31,7 @@ class TestUnicodeHandling(unittest.TestCase):
             shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     @unittest.skipIf(run_git_command is None, "Could not import push module")
-    @patch('push.push.subprocess.run')
+    @patch('wrfdb_parser.push.push.subprocess.run')
     def test_run_git_command_cyrillic_characters(self, mock_subprocess_run):
         """Test that Cyrillic characters are handled properly."""
         # Mock subprocess result with Cyrillic characters
@@ -57,7 +53,7 @@ class TestUnicodeHandling(unittest.TestCase):
         self.assertEqual(result.stdout, 'Bot names: ["TestBot", "АхиллесСын", "Большой-КВА", "ЗНАК-СВЫШЕ"]')
 
     @unittest.skipIf(run_git_command is None, "Could not import push module")
-    @patch('push.push.subprocess.run')
+    @patch('wrfdb_parser.push.push.subprocess.run')
     def test_run_git_command_unicode_decode_error_ignored(self, mock_subprocess_run):
         """Test that Unicode decode errors are ignored gracefully."""
         # Mock subprocess result
@@ -79,7 +75,7 @@ class TestUnicodeHandling(unittest.TestCase):
         self.assertEqual(result.stdout, "Successfully handled problematic Unicode content")
 
     @unittest.skipIf(run_git_command is None, "Could not import push module")  
-    @patch('push.push.subprocess.run')
+    @patch('wrfdb_parser.push.push.subprocess.run')
     def test_mixed_ascii_cyrillic_content(self, mock_subprocess_run):
         """Test mixed ASCII and Cyrillic content handling."""
         # Create content that mixes ASCII and Cyrillic
@@ -140,14 +136,14 @@ class TestUnicodeHandling(unittest.TestCase):
             self.skipTest("Could not import push module")
             
         # Test that the function can handle Unicode in environment variables
-        with patch('push.push.os.environ') as mock_environ:
+        with patch('wrfdb_parser.push.push.os.environ') as mock_environ:
             mock_environ.copy.return_value = {
                 'PATH': '/usr/bin',
                 'GIT_AUTHOR_NAME': 'Тест Юзер',  # Cyrillic name
                 'GIT_AUTHOR_EMAIL': 'test@example.com'
             }
             
-            with patch('push.push.subprocess.run') as mock_run:
+            with patch('wrfdb_parser.push.push.subprocess.run') as mock_run:
                 mock_result = Mock()
                 mock_result.stdout = "Success"
                 mock_result.returncode = 0

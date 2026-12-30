@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from maps_fixtures import IDENTITY, moved, write_scene  # noqa: E402
-from maps import objectives, scene  # noqa: E402
+from wrfdb_parser.parse.maps import objectives, scene  # noqa: E402
 
 
 def reference(class_name, level, name):

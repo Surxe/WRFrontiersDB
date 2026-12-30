@@ -7,7 +7,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from maps_fixtures import build_model  # noqa: E402
-from maps import ueformat  # noqa: E402
+from wrfdb_parser.parse.maps import ueformat  # noqa: E402
 
 VERTICES = [[0, 0, 0], [100, 0, 0], [0, 100, 0], [0, 0, 100]]
 INDICES = [0, 1, 2, 0, 2, 3]

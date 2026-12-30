@@ -111,10 +111,10 @@ Until then:
   published `WRFrontiersDB-CUE4Parse` release. **Not in this phase:** splitting out
   `apps/mapper` (phase 2) and moving in `apps/cue4parse` (phase 6); see ADR-0027.
 - [ ] Convert loose `src/` modules into `src/wrfdb_<app>/` packages (ADR-0003). Done: bot,
-      Exporter. Still to do: Parser, Orchestrator, News-Scraper.
-- [ ] uv workspace with exact pins (the bot and the Exporter are in; the other apps join as
+      Exporter, Parser. Still to do: Orchestrator, News-Scraper.
+- [ ] uv workspace with exact pins (the bot, Exporter and Parser are in; the others join as
       they become packages, and the server moves to `uv.lock` once it has uv, which also
-      ends the need for the Exporter's `src/run.py` launcher);
+      ends the need for the Exporter's and Parser's `src/run.py` launchers);
       npm workspaces with exact pins. `packages/design`
       replaces the submodule when the Discount Visualizer merges into the Site (phase 4).
 - [ ] Drop the Exporter's Windows-only code.

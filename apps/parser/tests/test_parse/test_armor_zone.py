@@ -1,5 +1,4 @@
 import os
-import sys
 import types
 import unittest
 from contextlib import ExitStack
@@ -9,20 +8,10 @@ os.environ['SHOULD_PARSE'] = 'false'
 os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')
 os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')
 
-src_path = os.path.join(os.path.dirname(__file__), '..', '..', 'src')
-parse_path = os.path.join(src_path, 'parse')
-# Parsers import both 'parsers.*' and 'parse.parsers.*'. As in run.py, 'parse' must be
-# the src/parse package, not src/parse/parse.py (which wins once src/parse is on sys.path)
-if not hasattr(sys.modules.get('parse'), '__path__'):
-    parse_pkg = types.ModuleType('parse')
-    parse_pkg.__path__ = [parse_path]
-    sys.modules['parse'] = parse_pkg
-sys.path.insert(0, src_path)
-sys.path.insert(0, parse_path)
 
-from parsers import armor_zone as armor_zone_parser  # noqa: E402
-from parsers.armor_zone import ArmorZone, parse_armor_zones  # noqa: E402
-from parsers.module_stats_table import ModuleStatsTable  # noqa: E402
+from wrfdb_parser.parse.parsers import armor_zone as armor_zone_parser  # noqa: E402
+from wrfdb_parser.parse.parsers.armor_zone import ArmorZone, parse_armor_zones  # noqa: E402
+from wrfdb_parser.parse.parsers.module_stats_table import ModuleStatsTable  # noqa: E402
 
 
 def _zone_ref(name):
@@ -44,8 +33,8 @@ def _export(stack, game_instance=None):
 
     stack.enter_context(mock.patch.object(armor_zone_parser, "OPTIONS", types.SimpleNamespace(export_dir="/export")))
     stack.enter_context(mock.patch.object(armor_zone_parser, "get_json_data", side_effect=get_json_data))
-    stack.enter_context(mock.patch("parsers.object.get_json_data", side_effect=get_json_data))
-    stack.enter_context(mock.patch("parsers.object.asset_path_to_file_path_and_index",
+    stack.enter_context(mock.patch("wrfdb_parser.parse.parsers.object.get_json_data", side_effect=get_json_data))
+    stack.enter_context(mock.patch("wrfdb_parser.parse.parsers.object.asset_path_to_file_path_and_index",
                                    side_effect=lambda path: (path, int(path.rsplit(".", 1)[-1]))))
 
 
