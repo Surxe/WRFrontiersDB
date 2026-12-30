@@ -1,4 +1,5 @@
 """Builders for the map tests: synthetic .uemodel files and map exports."""
+
 import json
 import os
 import struct
@@ -22,18 +23,40 @@ def attribute_set(attributes):
     return struct.pack("<i", len(attributes)) + b"".join(attributes)
 
 
-def build_model(vertices=(), indices=(), hulls=(), bones=None, compressed=True, version=10, identifier="UEMODEL",
-                index_dtype="<u4", weights=None):
+def build_model(
+    vertices=(),
+    indices=(),
+    hulls=(),
+    bones=None,
+    compressed=True,
+    version=10,
+    identifier="UEMODEL",
+    index_dtype="<u4",
+    weights=None,
+):
     """A UEFormat .uemodel: one LOD (if any vertices), convex hulls, and a skeleton of
     ``bones`` = [(name, parent, pos, quat, scale)], whose skin is ``weights`` = [(bone, vertex, weight)]."""
     root = []
     if len(vertices):
         vertex_data = struct.pack("<i", len(vertices)) + np.asarray(vertices, dtype="<f4").tobytes()
         index_data = struct.pack("<i", len(indices)) + np.asarray(indices, dtype=index_dtype).tobytes()
-        materials = struct.pack("<i", 1) + fstring("Slot0") + fstring("/Game/M_Test.M_Test") + struct.pack("<ii", 0, len(indices) // 3)
-        attributes = [attribute("VERTICES", vertex_data), attribute("INDICES", index_data), attribute("MATERIALS", materials)]
+        materials = (
+            struct.pack("<i", 1)
+            + fstring("Slot0")
+            + fstring("/Game/M_Test.M_Test")
+            + struct.pack("<ii", 0, len(indices) // 3)
+        )
+        attributes = [
+            attribute("VERTICES", vertex_data),
+            attribute("INDICES", index_data),
+            attribute("MATERIALS", materials),
+        ]
         if weights is not None:
-            attributes.append(attribute("WEIGHTS", struct.pack("<i", len(weights)) + b"".join(struct.pack("<hif", *w) for w in weights)))
+            attributes.append(
+                attribute(
+                    "WEIGHTS", struct.pack("<i", len(weights)) + b"".join(struct.pack("<hif", *w) for w in weights)
+                )
+            )
         lod = fstring("LOD0") + attribute_set(attributes)
         root.append(attribute("LODS", struct.pack("<i", 1) + lod))
     if hulls:
@@ -51,7 +74,9 @@ def build_model(vertices=(), indices=(), hulls=(), bones=None, compressed=True, 
         root.append(attribute("SKELETON", attribute_set([attribute("BONES", bone_data)])))
     body = attribute_set(root)
 
-    header = b"UEFORMAT" + fstring(identifier) + bytes([version]) + fstring("SM_Test") + fstring("/Game/SM_Test.SM_Test")
+    header = (
+        b"UEFORMAT" + fstring(identifier) + bytes([version]) + fstring("SM_Test") + fstring("/Game/SM_Test.SM_Test")
+    )
     if compressed:
         packed = zstandard.ZstdCompressor().compress(body)
         return header + b"\x01" + fstring("ZSTD") + struct.pack("<ii", len(body), len(packed)) + packed
@@ -114,8 +139,10 @@ DefaultGravityZ=-1400.000000
 
 def write_config(export_dir):
     """The two .ini files the collision profiles come from, cut down to a few profiles."""
-    for relative, text in (("Engine/Config/BaseEngine.ini", BASE_ENGINE_INI),
-                           ("WRFrontiers/Config/DefaultEngine.ini", DEFAULT_ENGINE_INI)):
+    for relative, text in (
+        ("Engine/Config/BaseEngine.ini", BASE_ENGINE_INI),
+        ("WRFrontiers/Config/DefaultEngine.ini", DEFAULT_ENGINE_INI),
+    ):
         path = os.path.join(export_dir, "config", relative)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as ini_file:

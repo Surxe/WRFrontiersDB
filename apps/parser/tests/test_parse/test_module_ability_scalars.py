@@ -2,9 +2,9 @@ import os
 import unittest
 from unittest import mock
 
-os.environ['SHOULD_PARSE'] = 'false'
-os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')
-os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')
+os.environ["SHOULD_PARSE"] = "false"
+os.environ.setdefault("EXPORT_DIR", "/tmp/test_export")
+os.environ.setdefault("OUTPUT_DIR", "/tmp/test_output")
 
 
 from wrfdb_parser.parse.parsers import module as module_parser  # noqa: E402
@@ -17,8 +17,10 @@ class TestModuleAbilityScalars(unittest.TestCase):
         module = module_parser.Module.__new__(module_parser.Module)
         module.id = "DA_Module_ChassisTest.2"
         elems = [{"ObjectPath": f"elem{i}"} for i in range(len(parsed_scalars))]
-        with mock.patch.object(module_parser, "asset_to_data", side_effect=lambda elem: elem), \
-                mock.patch.object(module_parser.Module, "_p_scalars", side_effect=parsed_scalars):
+        with (
+            mock.patch.object(module_parser, "asset_to_data", side_effect=lambda elem: elem),
+            mock.patch.object(module_parser.Module, "_p_scalars", side_effect=parsed_scalars),
+        ):
             module._p_ability_scalars(elems)
         return module.abilities_scalars
 
@@ -33,5 +35,5 @@ class TestModuleAbilityScalars(unittest.TestCase):
         self.assertEqual(self._parse([None, charge_regen]), [{}, charge_regen])
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

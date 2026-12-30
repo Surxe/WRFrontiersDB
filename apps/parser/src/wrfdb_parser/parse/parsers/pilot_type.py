@@ -4,6 +4,7 @@ from wrfdb_parser.parse.parsers.localization_table import parse_localization
 from wrfdb_parser.parse.parsers.rarity import Rarity
 from wrfdb_parser.parse.parsers.group_reward import GroupReward
 
+
 class PilotType(ParseObject):
     objects = dict()  # Dictionary to hold all PilotType instances
 
@@ -18,7 +19,7 @@ class PilotType(ParseObject):
             "SortOrder": "value",
             "HasExtendedBio": "value",
             "CanChangeTalents": "value",
-            "ItemInfoPanelClass": None, #UI; old
+            "ItemInfoPanelClass": None,  # UI; old
             "ID": None,
         }
 

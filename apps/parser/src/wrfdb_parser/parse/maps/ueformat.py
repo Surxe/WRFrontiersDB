@@ -13,6 +13,7 @@ and an attribute set: ``VERTICES``, ``INDICES``, ``MATERIALS``, ``WEIGHTS``, ...
 (convex hulls) and, for a skeletal mesh, ``SKELETON`` (an attribute set holding
 ``BONES``).
 """
+
 import gzip
 import struct
 from dataclasses import dataclass, field
@@ -87,7 +88,7 @@ class _Reader:
         end = self.offset + count
         if count < 0 or end > len(self.data):
             raise UEFormatError("unexpected end of data")
-        chunk = self.data[self.offset:end]
+        chunk = self.data[self.offset : end]
         self.offset = end
         return chunk
 
@@ -142,7 +143,7 @@ def _read_header(reader: _Reader) -> Tuple[str, int, str, str, bytes]:
         else:
             raise UEFormatError(f"unsupported compression {compression}")
     else:
-        body = reader.data[reader.offset:]
+        body = reader.data[reader.offset :]
     return identifier, version, object_name, object_path, body
 
 

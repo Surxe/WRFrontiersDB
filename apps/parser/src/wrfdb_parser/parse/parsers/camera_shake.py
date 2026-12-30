@@ -10,9 +10,22 @@ from loguru import logger
 from wrfdb_parser.utils import asset_to_data, asset_to_asset_path, path_to_file_name, process_key_to_parser_function
 
 PATTERN_KINDS = {"WaveOscillatorCameraShakePattern": "wave", "PerlinNoiseCameraShakePattern": "perlin"}
-PATTERN_KEYS = ["LocationAmplitudeMultiplier", "LocationFrequencyMultiplier", "X", "Y", "Z",
-                "RotationAmplitudeMultiplier", "RotationFrequencyMultiplier", "Pitch", "Yaw", "Roll",
-                "FOV", "Duration", "BlendInTime", "BlendOutTime"]
+PATTERN_KEYS = [
+    "LocationAmplitudeMultiplier",
+    "LocationFrequencyMultiplier",
+    "X",
+    "Y",
+    "Z",
+    "RotationAmplitudeMultiplier",
+    "RotationFrequencyMultiplier",
+    "Pitch",
+    "Yaw",
+    "Roll",
+    "FOV",
+    "Duration",
+    "BlendInTime",
+    "BlendOutTime",
+]
 
 
 def p_speed_camera_shakes(data: dict):
@@ -24,15 +37,19 @@ def p_speed_camera_shakes(data: dict):
         "CameraShake": (_p_third_person, "shake"),
         "CameraLightShake": (_p_third_person, "light_shake"),
     }
-    return process_key_to_parser_function(key_to_parser_function, data, log_descriptor="ImpactCameraShakeSettings", set_attrs=False)
+    return process_key_to_parser_function(
+        key_to_parser_function, data, log_descriptor="ImpactCameraShakeSettings", set_attrs=False
+    )
 
 
 def _p_third_person(data: dict):
     key_to_parser_function = {
-        "CameraShake1P": None, #first-person camera, the simulator has none
+        "CameraShake1P": None,  # first-person camera, the simulator has none
         "CameraShake3P": (p_camera_shake, "shake"),
     }
-    return process_key_to_parser_function(key_to_parser_function, data, log_descriptor="CameraShakeInfo", set_attrs=False).get("shake")
+    return process_key_to_parser_function(
+        key_to_parser_function, data, log_descriptor="CameraShakeInfo", set_attrs=False
+    ).get("shake")
 
 
 def p_camera_shake(shake_class: dict):
@@ -55,7 +72,16 @@ def _p_patterns(pattern_ref: dict) -> list:
         return [leaf for child in props.get("ChildPatterns", []) for leaf in _p_patterns(child)]
     kind = PATTERN_KINDS.get(pattern["Type"])
     if kind is None:
-        logger.warning(f"Camera shake pattern of unknown type {pattern['Type']} skipped: {asset_to_asset_path(pattern_ref)}")
+        logger.warning(
+            f"Camera shake pattern of unknown type {pattern['Type']} skipped: {asset_to_asset_path(pattern_ref)}"
+        )
         return []
     key_to_parser_function = {key: ("value", key) for key in PATTERN_KEYS}
-    return [{"kind": kind, **process_key_to_parser_function(key_to_parser_function, props, log_descriptor=pattern["Type"], set_attrs=False)}]
+    return [
+        {
+            "kind": kind,
+            **process_key_to_parser_function(
+                key_to_parser_function, props, log_descriptor=pattern["Type"], set_attrs=False
+            ),
+        }
+    ]

@@ -23,15 +23,22 @@ NOW = datetime(2026, 10, 5, 18, 0, tzinfo=timezone.utc)
 
 
 def rec(data_commit: str, run_id: str = "10") -> dict:
-    return {"app": "x", "run_id": run_id, "run_url": f"https://example.invalid/{run_id}",
-            "trigger": "push", "built_at_utc": "2026-10-05T12:00:00Z",
-            "data_commit": data_commit, "data_version": "2026-09-29"}
+    return {
+        "app": "x",
+        "run_id": run_id,
+        "run_url": f"https://example.invalid/{run_id}",
+        "trigger": "push",
+        "built_at_utc": "2026-10-05T12:00:00Z",
+        "data_commit": data_commit,
+        "data_version": "2026-09-29",
+    }
 
 
 def fake_gh(behind: int):
     def gh(args):
         assert args[0] == "api" and "/compare/" in args[1], args
         return {"ahead_by": behind}
+
     return gh
 
 
@@ -40,8 +47,8 @@ def check(live, state=None, behind=0, frontend=deploy_record.SITE):
         if isinstance(live, Exception):
             raise live
         return live
-    return deployed.check(frontend, MAIN, gh=fake_gh(behind),
-                          fetch_live=fetch_live, read_state=lambda f: state)
+
+    return deployed.check(frontend, MAIN, gh=fake_gh(behind), fetch_live=fetch_live, read_state=lambda f: state)
 
 
 class CheckTests(unittest.TestCase):
@@ -102,8 +109,7 @@ class StateTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.frontend = dataclasses.replace(deploy_record.SITE,
-                                            state_file=Path(tmp.name) / "state.json")
+        self.frontend = dataclasses.replace(deploy_record.SITE, state_file=Path(tmp.name) / "state.json")
 
     def test_no_state_yet(self):
         self.assertIsNone(deploy_record.read_state(self.frontend))

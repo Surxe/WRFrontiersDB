@@ -44,7 +44,7 @@ class LookupEntry:
     nicknames: tuple[str, ...] = ()
     """Short names from Data's `index/nicknames.json` (`Marcus` for Marcus Shedd). They
     reach the entry only when no object has that exact name, and are never fuzzy-matched."""
-    hint: str = ''
+    hint: str = ""
     """Shortest query that resolves to exactly this entry; set by the index."""
     icon_url: str | None = None
     """The object's icon (`inventory_icon_path`) in Data, pinned to the snapshot's Data commit."""
@@ -54,10 +54,10 @@ class LookupEntry:
     stats_level: int | None = None
     """The level its stats are shown at (a module's top level, as the Site shows them), or
     None when the embed shows no level-scaled stats. Read from the module's level count."""
-    torso: 'LookupEntry | None' = field(default=None, repr=False, compare=False)
+    torso: "LookupEntry | None" = field(default=None, repr=False, compare=False)
     """For a robot: its torso module's entry. Its description (the robot's ability, at max
     level) is shown with the robot too."""
-    module_group: 'LookupEntry | None' = field(default=None, repr=False, compare=False)
+    module_group: "LookupEntry | None" = field(default=None, repr=False, compare=False)
     """For a module: its module group's entry (`module_group_ref`, e.g. Cycle Gear), shown
     with the module."""
     priority: int = field(default=0, repr=False)
@@ -80,13 +80,13 @@ class LookupResult:
 
 
 class LookupIndex:
-    def __init__(self, entries: list[LookupEntry], version: str = '', abbreviations: dict[str, str] | None = None):
+    def __init__(self, entries: list[LookupEntry], version: str = "", abbreviations: dict[str, str] | None = None):
         self.entries = entries
         self.version = version
         """The data version the entries were built from."""
         self._abbreviations = {to_lookup_key(k): to_lookup_key(v) for k, v in (abbreviations or {}).items()}
         """Shorthand -> full words as lookup keys (`mk-2` -> `mk-ii`), from Data's `index/abbreviations.json`."""
-        self._longest_abbreviation = max((len(k.split('-')) for k in self._abbreviations), default=0)
+        self._longest_abbreviation = max((len(k.split("-")) for k in self._abbreviations), default=0)
         self._entries_by_id = {(e.object_type.name, e.object_id): e for e in entries}
         self._entries_by_key: dict[str, list[LookupEntry]] = defaultdict(list)
         self._entries_by_nickname_key: dict[str, list[LookupEntry]] = defaultdict(list)
@@ -105,7 +105,7 @@ class LookupIndex:
         # Fuzzy choices (lookup key -> spaced text for scoring), per type filter.
         self._fuzzy_choices: dict[str | None, dict[str, str]] = defaultdict(dict)
         for key, key_entries in self._entries_by_key.items():
-            spaced = key.replace('-', ' ')
+            spaced = key.replace("-", " ")
             self._fuzzy_choices[None][key] = spaced
             for entry in key_entries:
                 self._fuzzy_choices[entry.object_type.name][key] = spaced
@@ -113,7 +113,7 @@ class LookupIndex:
             entry.hint = self._find_hint(entry)
 
     @classmethod
-    def from_snapshot(cls, snapshot: DataSnapshot) -> 'LookupIndex':
+    def from_snapshot(cls, snapshot: DataSnapshot) -> "LookupIndex":
         return cls(_build_entries(snapshot), snapshot.version, snapshot.names.abbreviations)
 
     def entry(self, type_name: str, object_id: str) -> LookupEntry | None:
@@ -167,10 +167,10 @@ class LookupIndex:
         Fuzzy matching uses the same key."""
         if self._exact_matches(key, object_type) or self._nickname_matches(key, object_type):
             return key
-        words, expanded, i = key.split('-'), [], 0
+        words, expanded, i = key.split("-"), [], 0
         while i < len(words):
             for n in range(min(self._longest_abbreviation, len(words) - i), 0, -1):
-                full = self._abbreviations.get('-'.join(words[i : i + n]))
+                full = self._abbreviations.get("-".join(words[i : i + n]))
                 if full:
                     expanded.append(full)
                     i += n
@@ -178,7 +178,7 @@ class LookupIndex:
             else:
                 expanded.append(words[i])
                 i += 1
-        return '-'.join(expanded)
+        return "-".join(expanded)
 
     def _exact_matches(self, key: str, object_type: ObjectType | None) -> list[LookupEntry]:
         matches = self._entries_by_key.get(key, [])
@@ -193,7 +193,7 @@ class LookupIndex:
     def _fuzzy(self, key: str, object_type: ObjectType | None, limit: int) -> list[tuple[str, float]]:
         """(lookup key, score) pairs for a lookup key, best first."""
         choices = self._fuzzy_choices[object_type.name if object_type else None]
-        query = key.replace('-', ' ')
+        query = key.replace("-", " ")
         if not query or not choices:
             return []
         return [
@@ -203,13 +203,13 @@ class LookupIndex:
     def _find_hint(self, entry: LookupEntry) -> str:
         names = (entry.name, *entry.aliases)
         prefix = entry.object_type.prefixes[0]
-        candidates = [*names, *(f'{prefix}:{n}' for n in names)]
+        candidates = [*names, *(f"{prefix}:{n}" for n in names)]
         for candidate in candidates:
             object_type, name = self._split_known_prefix(candidate)
             matches = self._exact_matches(to_lookup_key(name), object_type)
             if matches and matches[0] is entry:
                 return candidate
-        return f'{prefix}:{entry.name}'
+        return f"{prefix}:{entry.name}"
 
 
 def _is_clear_fuzzy_match(scored: list[tuple[str, float]]) -> bool:
@@ -229,7 +229,7 @@ def _build_entries(snapshot: DataSnapshot) -> list[LookupEntry]:
             name = object_name(object_type, obj)
             if not to_lookup_key(name):
                 continue
-            summary = snapshot.meta_descriptions.stat_summary(object_id) if object_type.name == 'Module' else None
+            summary = snapshot.meta_descriptions.stat_summary(object_id) if object_type.name == "Module" else None
             description = _entry_description(snapshot, object_type, object_id, obj, summary)
             stat_fields = summary.fields if summary else ()
             entry = LookupEntry(
@@ -242,19 +242,19 @@ def _build_entries(snapshot: DataSnapshot) -> list[LookupEntry]:
                 stats_level=_stats_level(object_type, obj, description, stat_fields),
                 aliases=tuple(snapshot.names.aliases.get(object_id, ())),
                 nicknames=tuple(snapshot.names.nicknames.get(object_id, ())),
-                icon_url=snapshot.textures.url(obj.get('inventory_icon_path')) if snapshot.textures else None,
+                icon_url=snapshot.textures.url(obj.get("inventory_icon_path")) if snapshot.textures else None,
                 priority=priority,
             )
             entries.append(entry)
-            if obj.get('module_group_ref'):
-                module_group_ids.append((entry, ref_to_id(obj['module_group_ref'])))
+            if obj.get("module_group_ref"):
+                module_group_ids.append((entry, ref_to_id(obj["module_group_ref"])))
             if _is_robot_torso(obj):
-                torsos_by_robot_id[ref_to_id(obj['virtual_bot_ref'])] = entry
-    groups_by_id = {e.object_id: e for e in entries if e.object_type.name == 'ModuleGroup'}
+                torsos_by_robot_id[ref_to_id(obj["virtual_bot_ref"])] = entry
+    groups_by_id = {e.object_id: e for e in entries if e.object_type.name == "ModuleGroup"}
     for entry, group_id in module_group_ids:
         entry.module_group = groups_by_id.get(group_id)
     for entry in entries:
-        if entry.object_type.name == 'VirtualBot':
+        if entry.object_type.name == "VirtualBot":
             entry.torso = torsos_by_robot_id.get(entry.object_id)
             if entry.torso and entry.torso.description:
                 entry.stats_level = entry.torso.stats_level
@@ -265,17 +265,17 @@ def _stats_level(object_type: ObjectType, obj: dict, description: str, stat_fiel
     """The level a module's shown stats are at: its top level (its level count), which the
     Site fills them in at. None unless it shows stat fields or a description the Site
     filled in (its own text has `{placeholders}`)."""
-    if object_type.name != 'Module':
+    if object_type.name != "Module":
         return None
-    if not stat_fields and not (description and '{' in object_description(object_type, obj)):
+    if not stat_fields and not (description and "{" in object_description(object_type, obj)):
         return None
-    levels = ((obj.get('module_scalars') or {}).get('levels') or {}).get('variables') or []
+    levels = ((obj.get("module_scalars") or {}).get("levels") or {}).get("variables") or []
     return len(levels) or None
 
 
 def _is_robot_torso(obj: dict) -> bool:
     """`DA_ModuleType_Torso` and the titans' `DA_ModuleType_Titan<Name>Torso`."""
-    return bool(obj.get('virtual_bot_ref')) and ref_to_id(obj.get('module_type_ref', '')).endswith('Torso.0')
+    return bool(obj.get("virtual_bot_ref")) and ref_to_id(obj.get("module_type_ref", "")).endswith("Torso.0")
 
 
 def _entry_description(
@@ -297,10 +297,10 @@ def _clean_description(text: str) -> str:
     Game markup (`<Orange>Gear</>`) is the Site's job too: its meta descriptions
     come without it.
     """
-    if not text or '{' in text:
-        return ''
-    lines = (' '.join(line.split()) for line in text.splitlines())
-    text = '\n'.join(line for line in lines if line)
+    if not text or "{" in text:
+        return ""
+    lines = (" ".join(line.split()) for line in text.splitlines())
+    text = "\n".join(line for line in lines if line)
     if len(text) > MAX_DESCRIPTION_LENGTH:
-        text = text[: MAX_DESCRIPTION_LENGTH - 3].rstrip() + '...'
+        text = text[: MAX_DESCRIPTION_LENGTH - 3].rstrip() + "..."
     return text

@@ -14,7 +14,7 @@ OPTIONS_SCHEMA = {
         "type": Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
         "default": "DEBUG",
         "section": "Logging",
-        "help": "Logging level. Must be one of: DEBUG, INFO, WARNING, ERROR, CRITICAL."
+        "help": "Logging level. Must be one of: DEBUG, INFO, WARNING, ERROR, CRITICAL.",
     },
     "SHOULD_DOWNLOAD_DEPENDENCIES": {
         "env": "SHOULD_DOWNLOAD_DEPENDENCIES",
@@ -31,7 +31,7 @@ OPTIONS_SCHEMA = {
         "default": False,
         "section": "Dependencies",
         "help": "Re-download dependencies even if they are already present.",
-        "depends_on": ["SHOULD_DOWNLOAD_DEPENDENCIES"]
+        "depends_on": ["SHOULD_DOWNLOAD_DEPENDENCIES"],
     },
     "BATCH_EXPORT_RELEASE": {
         "env": "BATCH_EXPORT_RELEASE",
@@ -42,7 +42,7 @@ OPTIONS_SCHEMA = {
         "help": "WRFrontiersDB-CUE4Parse release tag to install. If 'latest', the latest stable release is used (pre-releases skipped). Set to a specific tag (e.g. 'v2.0.0-test.1') to pin a version; roll back by setting this to 'latest' again and re-running with dependency download enabled.",
         "links": {"Releases": "https://github.com/Surxe/WRFrontiersDB-CUE4Parse/releases"},
         "depends_on": ["SHOULD_DOWNLOAD_DEPENDENCIES"],
-        "example": "v2.0.0-test.1"
+        "example": "v2.0.0-test.1",
     },
     "SHOULD_DOWNLOAD_STEAM_GAME": {
         "env": "SHOULD_DOWNLOAD_STEAM_GAME",
@@ -59,7 +59,7 @@ OPTIONS_SCHEMA = {
         "default": False,
         "help": "Re-download/update Steam game files even if they are already present.",
         "section": "Steam Download",
-        "depends_on": ["SHOULD_DOWNLOAD_STEAM_GAME"]
+        "depends_on": ["SHOULD_DOWNLOAD_STEAM_GAME"],
     },
     "MANIFEST_ID": {
         "env": "MANIFEST_ID",
@@ -69,7 +69,7 @@ OPTIONS_SCHEMA = {
         "help": "Steam manifest ID to download. If 'latest', the latest manifest ID will be used.",
         "links": {"SteamDB": "https://steamdb.info/app/1491000/depot/1491005/manifests/"},
         "section": "Steam Download",
-        "depends_on": ["SHOULD_DOWNLOAD_STEAM_GAME"]
+        "depends_on": ["SHOULD_DOWNLOAD_STEAM_GAME"],
     },
     "STEAM_USERNAME": {
         "env": "STEAM_USERNAME",
@@ -79,7 +79,7 @@ OPTIONS_SCHEMA = {
         "help": "Steam username for authentication.",
         "section": "Steam Download",
         "depends_on": ["SHOULD_DOWNLOAD_STEAM_GAME"],
-        "example": "example_user"
+        "example": "example_user",
     },
     "STEAM_PASSWORD": {
         "env": "STEAM_PASSWORD",
@@ -90,7 +90,7 @@ OPTIONS_SCHEMA = {
         "help": "Steam password for authentication.",
         "section": "Steam Download",
         "depends_on": ["SHOULD_DOWNLOAD_STEAM_GAME"],
-        "example": "example_password"
+        "example": "example_password",
     },
     "STEAM_GAME_DOWNLOAD_DIR": {
         "env": "STEAM_GAME_DOWNLOAD_DIR",
@@ -100,7 +100,7 @@ OPTIONS_SCHEMA = {
         "help": "Path to the local Steam game installation directory.",
         "section": "Steam Download",
         "depends_on": ["SHOULD_DOWNLOAD_STEAM_GAME"],
-        "example": Path("/srv/dev/wrf/data/SteamDownload")
+        "example": Path("/srv/dev/wrf/data/SteamDownload"),
     },
     "SHOULD_GET_MAPPER": {
         "env": "SHOULD_GET_MAPPER",
@@ -117,7 +117,7 @@ OPTIONS_SCHEMA = {
         "default": False,
         "help": "Re-generate the mapping file even if it already exists.",
         "section": "Mapping",
-        "depends_on": ["SHOULD_GET_MAPPER"]
+        "depends_on": ["SHOULD_GET_MAPPER"],
     },
     "OUTPUT_MAPPER_FILE": {
         "env": "OUTPUT_MAPPER_FILE",
@@ -127,7 +127,7 @@ OPTIONS_SCHEMA = {
         "help": "Path to save the generated mapping file (.usmap) at. Should end in .usmap",
         "section": "Mapping",
         "depends_on": ["SHOULD_GET_MAPPER", "SHOULD_BATCH_EXPORT"],
-        "example": Path("/srv/dev/wrf/data/Mappings/2025-09-30.usmap")
+        "example": Path("/srv/dev/wrf/data/Mappings/2025-09-30.usmap"),
     },
     "SHOULD_BATCH_EXPORT": {
         "env": "SHOULD_BATCH_EXPORT",
@@ -144,7 +144,7 @@ OPTIONS_SCHEMA = {
         "default": False,
         "help": "Re-run the export even if the output directory is not empty.",
         "section": "Batch Export",
-        "depends_on": ["SHOULD_BATCH_EXPORT"]
+        "depends_on": ["SHOULD_BATCH_EXPORT"],
     },
     "OUTPUT_DATA_DIR": {
         "env": "OUTPUT_DATA_DIR",
@@ -154,7 +154,7 @@ OPTIONS_SCHEMA = {
         "help": "Path to save the exported assets to.",
         "section": "Batch Export",
         "depends_on": ["SHOULD_BATCH_EXPORT"],
-        "example": Path("/srv/dev/wrf/data/ExportedData")
+        "example": Path("/srv/dev/wrf/data/ExportedData"),
     },
     "BATCH_EXPORT_MEMORY_MAX": {
         "env": "BATCH_EXPORT_MEMORY_MAX",
@@ -164,7 +164,7 @@ OPTIONS_SCHEMA = {
         "help": "Memory cap for the export, as a systemd size (e.g. 1536M, 2G). The export sizes its workers from it. It runs in a systemd user scope with MemoryMax set and no swap (see BATCH_EXPORT_MEMORY_SCOPE); without one, the .NET GC heap limit is set to 75% of it. Exit 3 or a kill means the cap is too small.",
         "section": "Batch Export",
         "depends_on": ["SHOULD_BATCH_EXPORT"],
-        "example": "2G"
+        "example": "2G",
     },
     "BATCH_EXPORT_MEMORY_SCOPE": {
         "env": "BATCH_EXPORT_MEMORY_SCOPE",
@@ -173,7 +173,7 @@ OPTIONS_SCHEMA = {
         "default": "auto",
         "help": "How BATCH_EXPORT_MEMORY_MAX is enforced. 'systemd': run the export in a systemd user scope (systemd-run --user --scope) with MemoryMax set and no swap; fails at start if systemd-run is not available. 'none': no scope, only the .NET GC heap limit (75% of the cap); use it in a container, which has no user session bus, and let the container's own memory limit be the hard cap. 'auto': 'systemd' when systemd-run is on the PATH, otherwise 'none'.",
         "section": "Batch Export",
-        "depends_on": ["SHOULD_BATCH_EXPORT"]
+        "depends_on": ["SHOULD_BATCH_EXPORT"],
     },
     "WINE_PREFIX": {
         "env": "WINE_PREFIX",
@@ -182,7 +182,7 @@ OPTIONS_SCHEMA = {
         "default": None,
         "help": "Path to the Wine prefix directory (WINEPREFIX). Required to create a mapping file; checked when that starts, because a run that finds its mapping file does not need it.",
         "section": "Mapping",
-        "example": Path("/srv/dev/wrf/prefix")
+        "example": Path("/srv/dev/wrf/prefix"),
     },
     "PROTON_PATH": {
         "env": "PROTON_PATH",
@@ -191,7 +191,7 @@ OPTIONS_SCHEMA = {
         "default": None,
         "help": "Path to the Proton installation directory (PROTONPATH). Must be the WRF-TLS custom build. Required to create a mapping file; checked when that starts, because a run that finds its mapping file does not need it.",
         "section": "Mapping",
-        "example": Path("/srv/dev/wrf/proton/GE-Proton10-34-WRF-TLS")
+        "example": Path("/srv/dev/wrf/proton/GE-Proton10-34-WRF-TLS"),
     },
     "HEADLESS": {
         "env": "HEADLESS",
@@ -200,5 +200,5 @@ OPTIONS_SCHEMA = {
         "default": True,
         "help": "Launch the game under gamescope's headless backend ('gamescope --backend headless') during the mapper step so no window appears on screen and no interactive desktop session is required. The GPU still renders offscreen; only the visible window is suppressed. Requires the 'gamescope' package. Set to false to launch on the current DISPLAY (useful for debugging the launch visually).",
         "section": "Mapping",
-    }
+    },
 }

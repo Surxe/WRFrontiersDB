@@ -2,9 +2,9 @@ import os
 import unittest
 from unittest import mock
 
-os.environ['SHOULD_PARSE'] = 'false'
-os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')
-os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')
+os.environ["SHOULD_PARSE"] = "false"
+os.environ.setdefault("EXPORT_DIR", "/tmp/test_export")
+os.environ.setdefault("OUTPUT_DIR", "/tmp/test_output")
 
 
 from wrfdb_parser import utils  # noqa: E402
@@ -18,9 +18,17 @@ def external(name):
 
 
 def key(time, value, tangent=0.0):
-    return {"InterpMode": "RCIM_Cubic", "TangentMode": "RCTM_User", "TangentWeightMode": "RCTWM_WeightedNone",
-            "Time": time, "Value": value, "ArriveTangent": tangent, "ArriveTangentWeight": 0.0,
-            "LeaveTangent": tangent, "LeaveTangentWeight": 0.0}
+    return {
+        "InterpMode": "RCIM_Cubic",
+        "TangentMode": "RCTM_User",
+        "TangentWeightMode": "RCTWM_WeightedNone",
+        "Time": time,
+        "Value": value,
+        "ArriveTangent": tangent,
+        "ArriveTangentWeight": 0.0,
+        "LeaveTangent": tangent,
+        "LeaveTangentWeight": 0.0,
+    }
 
 
 # Shaped like the 2026-11-05 export: BP_Module_Kernel_Torso's (Decker) CameraParameters and
@@ -28,8 +36,14 @@ def key(time, value, tangent=0.0):
 ARM = "Curve_CameraArm3P_ArmLengthPitchModifier_Float"
 SOCKET_Z = "Curve_CameraArm3P_ArmSocketOffsetZPitchModifier_Float"
 CURVE_ASSETS = {
-    f"{CURVES}/{ARM}.0": {"Type": "CurveFloat", "Properties": {"FloatCurve": {"Keys": [key(-75.0, -1600.0), key(0.0, 0.0, 18.995806)]}}},
-    f"{CURVES}/{SOCKET_Z}.0": {"Type": "CurveFloat", "Properties": {"FloatCurve": {"Keys": [key(-85.0, 450.0), key(0.0, 0.0, 9.5299)]}}},
+    f"{CURVES}/{ARM}.0": {
+        "Type": "CurveFloat",
+        "Properties": {"FloatCurve": {"Keys": [key(-75.0, -1600.0), key(0.0, 0.0, 18.995806)]}},
+    },
+    f"{CURVES}/{SOCKET_Z}.0": {
+        "Type": "CurveFloat",
+        "Properties": {"FloatCurve": {"Keys": [key(-85.0, 450.0), key(0.0, 0.0, 9.5299)]}},
+    },
 }
 KERNEL = {
     "Camera3PSide": {

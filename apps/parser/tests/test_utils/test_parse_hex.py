@@ -2,14 +2,15 @@ import unittest
 import os
 
 # Set required environment variables before importing utils to prevent OPTIONS validation errors
-os.environ['SHOULD_PARSE'] = 'false'  # Disable parsing to avoid requiring EXPORT_DIR and OUTPUT_DIR
-os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')  # Fallback if SHOULD_PARSE somehow becomes true
-os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')  # Fallback if SHOULD_PARSE somehow becomes true
+os.environ["SHOULD_PARSE"] = "false"  # Disable parsing to avoid requiring EXPORT_DIR and OUTPUT_DIR
+os.environ.setdefault("EXPORT_DIR", "/tmp/test_export")  # Fallback if SHOULD_PARSE somehow becomes true
+os.environ.setdefault("OUTPUT_DIR", "/tmp/test_output")  # Fallback if SHOULD_PARSE somehow becomes true
 
 
 from wrfdb_parser import utils as src_utils
 
 parse_hex = src_utils.parse_hex
+
 
 class TestParseHex(unittest.TestCase):
     """Test cases for parse_hex, which returns both the RGBA channels and the Hex string."""
@@ -17,23 +18,21 @@ class TestParseHex(unittest.TestCase):
     def test_direct_structure(self):
         data = {"R": 255, "G": 0, "B": 0, "A": 255, "Hex": "FF0000FF"}
         result = parse_hex(data)
-        self.assertEqual(result, {
-            "RGBA": {"R": 255, "G": 0, "B": 0, "A": 255},
-            "Hex": "FF0000FF"
-        })
+        self.assertEqual(result, {"RGBA": {"R": 255, "G": 0, "B": 0, "A": 255}, "Hex": "FF0000FF"})
 
     def test_specified_color_structure(self):
         data = {"SpecifiedColor": {"R": 0, "G": 255, "B": 0, "A": 128, "Hex": "00FF0080"}}
         result = parse_hex(data)
-        self.assertEqual(result, {
-            "RGBA": {"R": 0, "G": 255, "B": 0, "A": 128},
-            "Hex": "00FF0080"
-        })
+        self.assertEqual(result, {"RGBA": {"R": 0, "G": 255, "B": 0, "A": 128}, "Hex": "00FF0080"})
 
     def test_prefers_specified_color(self):
         data = {
-            "R": 1, "G": 1, "B": 1, "A": 1, "Hex": "01010101",
-            "SpecifiedColor": {"R": 2, "G": 2, "B": 2, "A": 2, "Hex": "02020202"}
+            "R": 1,
+            "G": 1,
+            "B": 1,
+            "A": 1,
+            "Hex": "01010101",
+            "SpecifiedColor": {"R": 2, "G": 2, "B": 2, "A": 2, "Hex": "02020202"},
         }
         result = parse_hex(data)
         self.assertEqual(result["Hex"], "02020202")
@@ -67,5 +66,5 @@ class TestParseHex(unittest.TestCase):
             parse_hex({"SpecifiedColor": {}})
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

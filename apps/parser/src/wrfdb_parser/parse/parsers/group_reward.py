@@ -2,6 +2,7 @@ from wrfdb_parser.parse.parsers.object import ParseObject
 
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 
+
 class GroupReward(ParseObject):
     objects = dict()  # Dictionary to hold all GroupReward instances
 

@@ -24,8 +24,7 @@ def flat(patterns):
             yield p
 
 
-FILTERS = {name: set(flat(p)) for name, p in
-           yaml.safe_load((ROOT / ".github/path-filters.yaml").read_text()).items()}
+FILTERS = {name: set(flat(p)) for name, p in yaml.safe_load((ROOT / ".github/path-filters.yaml").read_text()).items()}
 APPS = {p.name for p in (ROOT / "apps").iterdir() if p.is_dir()}
 
 
@@ -37,7 +36,8 @@ def python_packages() -> dict[str, tuple[str, set[str]]]:
         for folder in ROOT.glob(pattern):
             project = tomllib.loads((folder / "pyproject.toml").read_text())["project"]
             requirements = project.get("dependencies", []) + [
-                r for extra in project.get("optional-dependencies", {}).values() for r in extra]
+                r for extra in project.get("optional-dependencies", {}).values() for r in extra
+            ]
             names = {re.match(r"[\w.-]+", r)[0].lower() for r in requirements}
             projects[project["name"]] = (folder.relative_to(ROOT).as_posix(), names)
     return {name: (folder, names & set(projects)) for name, (folder, names) in projects.items()}
@@ -48,8 +48,10 @@ def npm_packages() -> dict[str, tuple[str, set[str]]]:
     projects = {}
     for file in [*ROOT.glob("apps/*/package.json"), *ROOT.glob("packages/*/package.json")]:
         data = json.loads(file.read_text())
-        projects[data["name"]] = (file.parent.relative_to(ROOT).as_posix(),
-                                  set(data.get("dependencies", {})) | set(data.get("devDependencies", {})))
+        projects[data["name"]] = (
+            file.parent.relative_to(ROOT).as_posix(),
+            set(data.get("dependencies", {})) | set(data.get("devDependencies", {})),
+        )
     return {name: (folder, names & set(projects)) for name, (folder, names) in projects.items()}
 
 

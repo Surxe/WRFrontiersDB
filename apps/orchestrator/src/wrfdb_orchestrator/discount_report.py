@@ -14,8 +14,7 @@ from wrfdb_orchestrator.report import RunReport
 class DiscountReport(RunReport):
     title = "WRFrontiersDB-Orchestrator discount run report"
     track_unknown = False
-    approx_note = ("scrape/watch counts are a text scan of the News-Scraper "
-                   "scripts' output, not loguru levels.")
+    approx_note = "scrape/watch counts are a text scan of the News-Scraper scripts' output, not loguru levels."
 
     def __init__(self, runlog) -> None:
         super().__init__(runlog)

@@ -3,9 +3,10 @@ from wrfdb_parser.parse.parsers.module_category import ModuleCategory
 from wrfdb_parser.utils import parse_hex, parse_colon_colon
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 
+
 class ModuleType(ParseObject):
     objects = dict()  # Dictionary to hold all ModuleType instances
-    
+
     def _parse(self):
         props = self.source_data["Properties"]
 

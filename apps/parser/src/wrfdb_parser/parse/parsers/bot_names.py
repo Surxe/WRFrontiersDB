@@ -1,8 +1,9 @@
 from wrfdb_parser.parse.parsers.object import ParseObject
 
+
 class BotNames(ParseObject):
     objects = dict()  # Dictionary to hold all ModuleStat instances
-    
+
     def _parse(self):
         bot_names = self.source_data["Properties"]["BotNames"]
 

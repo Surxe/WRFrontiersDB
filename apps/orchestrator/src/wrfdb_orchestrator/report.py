@@ -68,10 +68,10 @@ class StepCount:
     stage: str
     warnings: int
     errors: int
-    approx: bool          # counts are a text heuristic (npm/gh), not loguru levels
+    approx: bool  # counts are a text heuristic (npm/gh), not loguru levels
     lines: tuple[str, ...]  # the actual warning/error lines (capped to _MAX_LINES)
-    truncated: bool       # there were more matching lines than are shown
-    unknown: int = 0      # UNKNOWN_PROPERTY lines (loguru stages only; not inline)
+    truncated: bool  # there were more matching lines than are shown
+    unknown: int = 0  # UNKNOWN_PROPERTY lines (loguru stages only; not inline)
 
 
 def _count_file(stage: str, path: Path) -> StepCount:
@@ -82,9 +82,7 @@ def _count_file(stage: str, path: Path) -> StepCount:
         return StepCount(stage, 0, 0, False, (), False)
 
     loguru = stage in _LOGURU_STAGES
-    warn_re, err_re = (
-        (_LOGURU_WARN, _LOGURU_ERROR) if loguru else (_TEXT_WARN, _TEXT_ERROR)
-    )
+    warn_re, err_re = (_LOGURU_WARN, _LOGURU_ERROR) if loguru else (_TEXT_WARN, _TEXT_ERROR)
     warnings = errors = unknown = 0
     collected: list[str] = []
     inline = stage not in _NO_INLINE_STAGES
@@ -119,8 +117,7 @@ class RunReport:
     title = "WRFrontiersDB-Orchestrator run report"
     # Whether the run has UNKNOWN_PROPERTY lines worth a column (parser runs).
     track_unknown = True
-    approx_note = ("SITE/SITE-DEPLOY counts are a text scan of npm/astro/gh "
-                   "output, not loguru levels.")
+    approx_note = "SITE/SITE-DEPLOY counts are a text scan of npm/astro/gh output, not loguru levels."
 
     def __init__(self, runlog, *, game_version: str | None = None) -> None:
         self._runlog = runlog
@@ -142,8 +139,7 @@ class RunReport:
     def totals(self) -> tuple[int, int, int]:
         """(warnings, errors, unknown properties) across every step reached."""
         counts = self.counts()
-        return (sum(c.warnings for c in counts), sum(c.errors for c in counts),
-                sum(c.unknown for c in counts))
+        return (sum(c.warnings for c in counts), sum(c.errors for c in counts), sum(c.unknown for c in counts))
 
     def log_files(self) -> list[Path]:
         """Every log file this run wrote (stage logs in order, then run.log)."""
@@ -172,8 +168,7 @@ class RunReport:
         text = f"WRFrontiersDB {version} - {self.result}: {self._totals_text()}"
         pw = self.parse_warnings
         if pw is not None:
-            text += f" ({len(pw.groups)} groups" + (
-                f", {pw.new_count} NEW)" if pw.baseline else ")")
+            text += f" ({len(pw.groups)} groups" + (f", {pw.new_count} NEW)" if pw.baseline else ")")
         return text
 
     def facts(self) -> list[tuple[str, str]]:
@@ -190,11 +185,9 @@ class RunReport:
             return []
         pw = self.parse_warnings
         if pw is None:
-            return [("Parse warning groups",
-                     ["unavailable: the grouping failed (see run.log)"])]
+            return [("Parse warning groups", ["unavailable: the grouping failed (see run.log)"])]
         heading = f"Parse warning groups ({len(pw.groups)}"
-        heading += (f"; {pw.new_count} NEW vs {pw.baseline})" if pw.baseline
-                    else "; no baseline for NEW)")
+        heading += f"; {pw.new_count} NEW vs {pw.baseline})" if pw.baseline else "; no baseline for NEW)"
         if not pw.groups:
             return [(heading, ["none - clean parse"])]
         kind_w = max(len(g.kind) for g in pw.groups)
@@ -227,8 +220,7 @@ class RunReport:
 
         out = [self.title]
         out += [f"{label + ':':<{label_w}} {value}" for label, value in facts]
-        out += ["", "Steps reached (warnings / errors"
-                + (" / unknown properties):" if self.track_unknown else "):")]
+        out += ["", "Steps reached (warnings / errors" + (" / unknown properties):" if self.track_unknown else "):")]
         if counts:
             width = max(len(c.stage) for c in counts)
             for c in counts:
@@ -266,30 +258,34 @@ class RunReport:
         counts = self.counts()
         warns, errs, unknown = self.totals()
 
-        p = ['<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;'
-             'font-size:14px;line-height:1.5">']
+        p = ['<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.5">']
         p.append(f"<h2 style='margin:0 0 8px'>{html.escape(self.title)}</h2>")
         totals = f"<b>{warns}</b> warnings, <b>{errs}</b> errors"
         if self.track_unknown:
             totals += f", <b>{unknown}</b> unknown properties"
-        facts = [f"{html.escape(label)}: <b>{html.escape(value)}</b>"
-                 for label, value in self.facts() + [("Result", self.result)]]
+        facts = [
+            f"{html.escape(label)}: <b>{html.escape(value)}</b>"
+            for label, value in self.facts() + [("Result", self.result)]
+        ]
         facts.append(f"Totals: {totals}")
         p.append(f"<p style='margin:0 0 12px'>{'<br>'.join(facts)}</p>")
 
         p.append("<h3 style='margin:12px 0 4px'>Steps reached</h3>")
         if counts:
             p.append("<table cellpadding='4' style='border-collapse:collapse'>")
-            p.append("<tr><th align='left'>step</th><th align='right'>warnings</th>"
-                     "<th align='right'>errors</th>"
-                     + ("<th align='right'>unknown properties</th>"
-                        if self.track_unknown else "") + "</tr>")
+            p.append(
+                "<tr><th align='left'>step</th><th align='right'>warnings</th>"
+                "<th align='right'>errors</th>"
+                + ("<th align='right'>unknown properties</th>" if self.track_unknown else "")
+                + "</tr>"
+            )
             for c in counts:
                 stage = html.escape(c.stage) + (" <i>~approx</i>" if c.approx else "")
-                unknown = (f"<td align='right'>{c.unknown}</td>"
-                           if self.track_unknown else "")
-                p.append(f"<tr><td>{stage}</td><td align='right'>{c.warnings}</td>"
-                         f"<td align='right'>{c.errors}</td>{unknown}</tr>")
+                unknown = f"<td align='right'>{c.unknown}</td>" if self.track_unknown else ""
+                p.append(
+                    f"<tr><td>{stage}</td><td align='right'>{c.warnings}</td>"
+                    f"<td align='right'>{c.errors}</td>{unknown}</tr>"
+                )
             p.append("</table>")
         else:
             p.append("<p>(no steps ran)</p>")
@@ -297,10 +293,12 @@ class RunReport:
         for heading, lines in self.details():
             p.append(f"<h3 style='margin:12px 0 4px'>{html.escape(heading)}</h3>")
             # Monospace + preserved spaces: detail lines may be column-aligned.
-            p.append("<ul style='margin:0;font-family:ui-monospace,Menlo,Consolas,"
-                     "monospace;font-size:13px;white-space:pre-wrap'>"
-                     + "".join(f"<li>{html.escape(ln)}</li>" for ln in lines)
-                     + "</ul>")
+            p.append(
+                "<ul style='margin:0;font-family:ui-monospace,Menlo,Consolas,"
+                "monospace;font-size:13px;white-space:pre-wrap'>"
+                + "".join(f"<li>{html.escape(ln)}</li>" for ln in lines)
+                + "</ul>"
+            )
 
         detailed = [c for c in counts if c.lines]
         if detailed:
@@ -310,20 +308,23 @@ class RunReport:
                 body = "\n".join(html.escape(ln) for ln in c.lines)
                 if c.truncated:
                     body += f"\n... (more in the log; showing first {_MAX_LINES})"
-                p.append("<pre style='margin:0;padding:8px;background:#f4f4f4;"
-                         "border-radius:4px;overflow-x:auto;white-space:pre-wrap'>"
-                         f"{body}</pre>")
+                p.append(
+                    "<pre style='margin:0;padding:8px;background:#f4f4f4;"
+                    "border-radius:4px;overflow-x:auto;white-space:pre-wrap'>"
+                    f"{body}</pre>"
+                )
 
         p.append("<h3 style='margin:12px 0 4px'>Open the logs on the home-server</h3>")
         # white-space:pre (not pre-wrap): keep the command on one line so a copy
         # never picks up a soft-wrap newline; scroll horizontally if it's long.
-        p.append("<pre style='margin:0 0 8px;padding:8px;background:#f4f4f4;"
-                 "border-radius:4px;overflow-x:auto;white-space:pre'>"
-                 f"{html.escape(self.hs_command())}</pre>")
+        p.append(
+            "<pre style='margin:0 0 8px;padding:8px;background:#f4f4f4;"
+            "border-radius:4px;overflow-x:auto;white-space:pre'>"
+            f"{html.escape(self.hs_command())}</pre>"
+        )
 
         p.append("<h3 style='margin:12px 0 4px'>Logs</h3>")
-        p.append("<ul style='margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;"
-                 "font-size:13px'>")
+        p.append("<ul style='margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px'>")
         p.append(f"<li>{_link(self._runlog.run_dir)}</li>")
         for _stage, path in self._runlog.stage_logs:
             p.append(f"<li>{_link(path)}</li>")
@@ -331,8 +332,7 @@ class RunReport:
         p.append("</ul>")
 
         if any(c.approx for c in counts):
-            p.append("<p style='color:#666;font-size:12px'>~approx: "
-                     f"{html.escape(self.approx_note)}</p>")
+            p.append(f"<p style='color:#666;font-size:12px'>~approx: {html.escape(self.approx_note)}</p>")
         p.append("</div>")
         return "\n".join(p)
 

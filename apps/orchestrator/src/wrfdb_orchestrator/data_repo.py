@@ -52,6 +52,7 @@ def import_tools(data_dir: Path):
     import wrfdb_data.robot_parts  # noqa: F401
     import wrfdb_data.slug_map  # noqa: F401
     import wrfdb_data
+
     return wrfdb_data
 
 
@@ -73,16 +74,22 @@ def _git_auth_env(pat: str) -> dict[str, str]:
     }
 
 
-def _git(args: list[str], cwd: Path, pat: str | None = None, *,
-         ok_codes: tuple[int, ...] = (0,)) -> subprocess.CompletedProcess:
+def _git(
+    args: list[str], cwd: Path, pat: str | None = None, *, ok_codes: tuple[int, ...] = (0,)
+) -> subprocess.CompletedProcess:
     env = os.environ.copy()
     env.update({"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"})
     env.update(GIT_IDENTITY)
     if pat:
         env.update(_git_auth_env(pat))
     proc = subprocess.run(
-        ["git", *args], cwd=str(cwd), env=env,
-        capture_output=True, text=True, encoding="utf-8", errors="ignore",
+        ["git", *args],
+        cwd=str(cwd),
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="ignore",
     )
     if proc.returncode not in ok_codes:
         out = (proc.stdout or "") + (proc.stderr or "")

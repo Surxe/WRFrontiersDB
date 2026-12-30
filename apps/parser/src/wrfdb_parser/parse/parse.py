@@ -67,7 +67,7 @@ def main():
     clear_dir(OPTIONS.output_dir)
 
     parse_localizations()
-    parse_modules() #module relies on english localization being added to each key just as a helpful Ctrl+F reference
+    parse_modules()  # module relies on english localization being added to each key just as a helpful Ctrl+F reference
     parse_armor_zones()  # roles for the zones module meshes link; after parse_modules() so unnamed zones are reported
     parse_pilots()  # Pilot parser relies on module data being parsed first
     parse_progression_table()
@@ -82,7 +82,6 @@ def main():
         parse_maps()  # 3D maps; relies on localizations and game modes
     enrich()
     analyze()
-
 
     ProgressionTable.to_file()
     Currency.to_file()

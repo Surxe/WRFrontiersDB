@@ -2,9 +2,9 @@ import os
 import unittest
 from unittest import mock
 
-os.environ['SHOULD_PARSE'] = 'false'
-os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')
-os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')
+os.environ["SHOULD_PARSE"] = "false"
+os.environ.setdefault("EXPORT_DIR", "/tmp/test_export")
+os.environ.setdefault("OUTPUT_DIR", "/tmp/test_output")
 
 
 from wrfdb_parser.parse.parsers import ability as ability_parser  # noqa: E402
@@ -24,25 +24,32 @@ class TestAbilityWeaponHoist(unittest.TestCase):
         return ability
 
     def test_emptied_containers_are_dropped(self):
-        ability = self._parse({
-            "EffectType": "Support",
-            "spawn_actor_action": {"ActorClass": {"WeaponInfos": WEAPON_REF}},
-        })
+        ability = self._parse(
+            {
+                "EffectType": "Support",
+                "spawn_actor_action": {"ActorClass": {"WeaponInfos": WEAPON_REF}},
+            }
+        )
         self.assertEqual(ability.weapon_char_module_ref, WEAPON_REF)
         self.assertEqual(ability.misc, {"EffectType": "Support"})
 
     def test_remaining_data_is_kept(self):
-        ability = self._parse({
-            "spawn_actor_action": {
-                "ActorClass": {"WeaponInfos": WEAPON_REF, "LifeTime": 10.0},
-                "FlyTime": 1.0,
-            },
-        })
+        ability = self._parse(
+            {
+                "spawn_actor_action": {
+                    "ActorClass": {"WeaponInfos": WEAPON_REF, "LifeTime": 10.0},
+                    "FlyTime": 1.0,
+                },
+            }
+        )
         self.assertEqual(ability.weapon_char_module_ref, WEAPON_REF)
-        self.assertEqual(ability.misc, {
-            "spawn_actor_action": {"ActorClass": {"LifeTime": 10.0}, "FlyTime": 1.0},
-        })
+        self.assertEqual(
+            ability.misc,
+            {
+                "spawn_actor_action": {"ActorClass": {"LifeTime": 10.0}, "FlyTime": 1.0},
+            },
+        )
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

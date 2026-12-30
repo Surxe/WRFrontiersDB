@@ -4,36 +4,45 @@ import platform
 import subprocess
 from loguru import logger
 from typing import Union, List, Optional
+
 load_dotenv()
 
 ###############################
 #           PLATFORM          #
 ###############################
 
+
 def get_platform_key() -> str:
     """The release-asset name of this machine, e.g. "linux-x64" or "linux-arm64" (DepotDownloader's
     and WRFrontiersDB-CUE4Parse's releases are named this way). The Exporter runs on Linux only."""
     machine = platform.machine().lower()
-    if machine in ('arm64', 'aarch64'):
-        return 'linux-arm64'
-    if machine.startswith('arm'):
-        return 'linux-arm'
-    return 'linux-x64'
+    if machine in ("arm64", "aarch64"):
+        return "linux-arm64"
+    if machine.startswith("arm"):
+        return "linux-arm"
+    return "linux-x64"
 
 
 ###############################
 #           Process           #
 ###############################
 
+
 class ProcessExitError(Exception):
     """A process run by run_process exited non-zero. Carries the exit code (negative: killed by that signal)."""
 
     def __init__(self, name: str, exit_code: int):
-        super().__init__(f'Process {name} exited with code {exit_code}')
+        super().__init__(f"Process {name} exited with code {exit_code}")
         self.exit_code = exit_code
 
 
-def run_process(options: Union[List[str], str], name: str = '', timeout: int = 60*60, background: bool = False, env: Optional[dict] = None) -> Optional[subprocess.Popen]: #times out after 1hr
+def run_process(
+    options: Union[List[str], str],
+    name: str = "",
+    timeout: int = 60 * 60,
+    background: bool = False,
+    env: Optional[dict] = None,
+) -> Optional[subprocess.Popen]:  # times out after 1hr
     """Runs a subprocess with the given options and logs its output line by line
 
     Args:
@@ -58,11 +67,11 @@ def run_process(options: Union[List[str], str], name: str = '', timeout: int = 6
 
         # If background mode, return the process object immediately
         if background:
-            logger.info(f'Started background process {name} with PID {process.pid}')
+            logger.info(f"Started background process {name} with PID {process.pid}")
             return process
 
         start_time = time.time()
-        
+
         # Read output line by line with timeout protection
         with process.stdout:
             while True:
@@ -72,9 +81,9 @@ def run_process(options: Union[List[str], str], name: str = '', timeout: int = 6
                     remaining_output = process.stdout.read()
                     if remaining_output:
                         for line in remaining_output.splitlines():
-                            logger.debug(f'[process: {name}] {line.strip()}')
+                            logger.debug(f"[process: {name}] {line.strip()}")
                     break
-                
+
                 # Check timeout
                 if time.time() - start_time > timeout:
                     process.terminate()
@@ -82,14 +91,14 @@ def run_process(options: Union[List[str], str], name: str = '', timeout: int = 6
                         process.wait(timeout=5)  # Give it 5 seconds to terminate gracefully
                     except subprocess.TimeoutExpired:
                         process.kill()  # Force kill if it doesn't terminate
-                    raise Exception(f'Process {name} timed out after {timeout} seconds')
-                
+                    raise Exception(f"Process {name} timed out after {timeout} seconds")
+
                 # Wait for output, but not for long, so the timeout is checked
                 ready, _, _ = select.select([process.stdout], [], [], 0.1)
                 if ready:
                     line = process.stdout.readline()
                     if line:
-                        logger.debug(f'[process: {name}] {line.strip()}')
+                        logger.debug(f"[process: {name}] {line.strip()}")
                     elif process.poll() is not None:
                         # Process finished and no more output
                         break
@@ -105,7 +114,7 @@ def run_process(options: Union[List[str], str], name: str = '', timeout: int = 6
                     process.kill()
                 except Exception:
                     pass
-        raise Exception(f'Failed to run {name} process', e) from e
+        raise Exception(f"Failed to run {name} process", e) from e
 
     # Wait for process to complete and get exit code
     exit_code = process.wait()

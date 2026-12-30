@@ -94,8 +94,9 @@ class SiteDeployUnitTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.state_file = Path(tmp.name) / "data" / "site_deploy_state.json"
         for patcher in (
-            mock.patch.object(site_deploy_stage, "FRONTEND",
-                              dataclasses.replace(deploy_record.SITE, state_file=self.state_file)),
+            mock.patch.object(
+                site_deploy_stage, "FRONTEND", dataclasses.replace(deploy_record.SITE, state_file=self.state_file)
+            ),
             mock.patch.object(deploy_record, "download", side_effect=fake_download),
         ):
             self.download = patcher.start()
@@ -103,8 +104,10 @@ class SiteDeployUnitTests(unittest.TestCase):
 
     def _deploy(self, rec, conclusion="success"):
         follow = FakeFollow(conclusion)
-        with mock.patch.object(site_deploy_stage, "run_streamed", rec), \
-             mock.patch.object(site_deploy_stage, "follow", follow):
+        with (
+            mock.patch.object(site_deploy_stage, "run_streamed", rec),
+            mock.patch.object(site_deploy_stage, "follow", follow),
+        ):
             rc = site_deploy_stage.run(SimpleNamespace(), _fake_repos(), "2026-08-22", _fake_runlog())
         return rc, follow
 
@@ -146,8 +149,7 @@ class SiteDeployUnitTests(unittest.TestCase):
         self.assertEqual(rec.stages, ["site-deploy"])
         self.assertEqual(
             rec.calls[0][1],
-            ["gh", "workflow", "run", "site.yaml", "-R",
-             "Surxe/WRFrontiersDB", "--ref", "main"],
+            ["gh", "workflow", "run", "site.yaml", "-R", "Surxe/WRFrontiersDB", "--ref", "main"],
         )
         self.assertEqual(follow.calls, [("Surxe/WRFrontiersDB", "site.yaml")])
 
@@ -194,25 +196,41 @@ class RunWiringTests(unittest.TestCase):
             # lets optionsconfig's "all-unset -> all-on" rule turn on EXPORT/PARSE,
             # which would run the real sub-repos. The stages under test are enabled
             # by extra_argv.
-            argv = [
-                "--should-export", "false",
-                "--should-parse", "false",
-                "--should-push-data", "false",
-                "--should-build-index", "false",
-            ] + extra_argv + [
-                "--game-version", "2026-08-22",
-                "--assume-manifest-confirmed", "true",
-                "--log-dir", tmp,
-            ]
+            argv = (
+                [
+                    "--should-export",
+                    "false",
+                    "--should-parse",
+                    "false",
+                    "--should-push-data",
+                    "false",
+                    "--should-build-index",
+                    "false",
+                ]
+                + extra_argv
+                + [
+                    "--game-version",
+                    "2026-08-22",
+                    "--assume-manifest-confirmed",
+                    "true",
+                    "--log-dir",
+                    tmp,
+                ]
+            )
             args = _parse(argv)
-            with mock.patch.object(run.preflight, "validate", lambda *a, **k: None), \
-                 mock.patch.object(run.Repos, "prune_old_versions", lambda *a, **k: None), \
-                 mock.patch.object(site_stage, "run_streamed", rec), \
-                 mock.patch.object(site_deploy_stage, "run_streamed", rec), \
-                 mock.patch.object(site_deploy_stage, "follow", FakeFollow("success")), \
-                 mock.patch.object(site_deploy_stage, "FRONTEND", dataclasses.replace(
-                     deploy_record.SITE, state_file=Path(tmp) / "deploy_state.json")), \
-                 mock.patch.object(deploy_record, "download", side_effect=fake_download):
+            with (
+                mock.patch.object(run.preflight, "validate", lambda *a, **k: None),
+                mock.patch.object(run.Repos, "prune_old_versions", lambda *a, **k: None),
+                mock.patch.object(site_stage, "run_streamed", rec),
+                mock.patch.object(site_deploy_stage, "run_streamed", rec),
+                mock.patch.object(site_deploy_stage, "follow", FakeFollow("success")),
+                mock.patch.object(
+                    site_deploy_stage,
+                    "FRONTEND",
+                    dataclasses.replace(deploy_record.SITE, state_file=Path(tmp) / "deploy_state.json"),
+                ),
+                mock.patch.object(deploy_record, "download", side_effect=fake_download),
+            ):
                 rc = run.main(args)
         self.assertEqual(rc, expect_rc)
         return rec
@@ -221,9 +239,14 @@ class RunWiringTests(unittest.TestCase):
 class PreflightDeployGateTests(unittest.TestCase):
     def _opts(self, **over):
         base = dict(
-            should_export=False, should_get_mapper=False, should_download_steam_game=False,
-            should_parse=False, should_push_data=False, should_build_site=False,
-            should_deploy_site=False, should_batch_export=False,
+            should_export=False,
+            should_get_mapper=False,
+            should_download_steam_game=False,
+            should_parse=False,
+            should_push_data=False,
+            should_build_site=False,
+            should_deploy_site=False,
+            should_batch_export=False,
         )
         base.update(over)
         return SimpleNamespace(**base)
@@ -233,16 +256,14 @@ class PreflightDeployGateTests(unittest.TestCase):
             repos = Repos(wrf_root=Path(tmp), repos_dir=Path(tmp))
             with mock.patch.object(preflight.shutil, "which", return_value=None):
                 with self.assertRaises(preflight.PreflightError) as ctx:
-                    preflight.validate(self._opts(should_deploy_site=True), repos,
-                                       game_version="2026-08-22")
+                    preflight.validate(self._opts(should_deploy_site=True), repos, game_version="2026-08-22")
         self.assertIn("gh", str(ctx.exception))
 
     def test_present_gh_passes(self):
         with tempfile.TemporaryDirectory() as tmp:
             repos = Repos(wrf_root=Path(tmp), repos_dir=Path(tmp))
             with mock.patch.object(preflight.shutil, "which", return_value="/usr/bin/gh"):
-                preflight.validate(self._opts(should_deploy_site=True), repos,
-                                   game_version="2026-08-22")  # no raise
+                preflight.validate(self._opts(should_deploy_site=True), repos, game_version="2026-08-22")  # no raise
 
 
 # --- small fakes ---------------------------------------------------------
@@ -255,14 +276,20 @@ class FakeFollow:
 
     def __call__(self, repo, workflow, since, **kwargs):
         self.calls.append((repo, workflow))
-        return gh_runs.WorkflowRun(url="https://example.invalid/run/1", run_id="1",
-                                   status="completed", conclusion=self.conclusion)
+        return gh_runs.WorkflowRun(
+            url="https://example.invalid/run/1", run_id="1", status="completed", conclusion=self.conclusion
+        )
 
 
 def fake_download(repo: str, run_id: str) -> dict:
     """Stand-in for deploy_record.download: the record a run's artifact holds."""
-    return {"app": repo.split("/")[1], "run_id": run_id, "data_commit": "abc1234def",
-            "data_version": "2026-08-22", "built_at_utc": "2026-08-22T10:00:00Z"}
+    return {
+        "app": repo.split("/")[1],
+        "run_id": run_id,
+        "data_commit": "abc1234def",
+        "data_version": "2026-08-22",
+        "built_at_utc": "2026-08-22T10:00:00Z",
+    }
 
 
 def _fake_repos() -> Repos:
@@ -270,8 +297,10 @@ def _fake_repos() -> Repos:
 
 
 def _fake_runlog():
-    return SimpleNamespace(stage_log_path=lambda stage: Path("/tmp") / f"{stage}.log",
-                           stage_sink=lambda stage: contextlib.nullcontext(Path("/tmp") / f"{stage}.log"))
+    return SimpleNamespace(
+        stage_log_path=lambda stage: Path("/tmp") / f"{stage}.log",
+        stage_sink=lambda stage: contextlib.nullcontext(Path("/tmp") / f"{stage}.log"),
+    )
 
 
 if __name__ == "__main__":

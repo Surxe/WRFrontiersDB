@@ -19,6 +19,7 @@ Usage:
 Then open the printed URL. Paste a warning line, an ObjectPath, or a file path
 and follow the chain. Nothing is written; it only reads the export tree.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -36,6 +37,7 @@ EXPORTS_ROOT = Path("/srv/dev/wrf/data/exports")
 # init points it at the current patch), without overriding the real environment.
 try:
     from dotenv import load_dotenv
+
     load_dotenv(HERE.parent.parent / ".env", override=False)
 except ImportError:
     pass
@@ -72,7 +74,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_error(500, f"viewer.html unreadable: {exc}")
             return
         html = html.replace(
-            "window.__GAME_NAME__ || \"WRFrontiers\"",
+            'window.__GAME_NAME__ || "WRFrontiers"',
             f'"{self.game_name}"',
         )
         body = html.encode("utf-8")
@@ -94,11 +96,17 @@ class Server(socketserver.ThreadingTCPServer):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--export-dir", default=default_export_dir(),
-                    help="Root of one patch's exported JSON tree, the dir holding <game>/Content "
-                         "(default: EXPORT_DIR from env/.env, else the newest /srv/dev/wrf/data/exports/<version>).")
-    ap.add_argument("--game-name", default=os.environ.get("GAME_NAME", "WRFrontiers"),
-                    help="Game name used in the /Game/ -> <game>/Content/ mapping (default: WRFrontiers).")
+    ap.add_argument(
+        "--export-dir",
+        default=default_export_dir(),
+        help="Root of one patch's exported JSON tree, the dir holding <game>/Content "
+        "(default: EXPORT_DIR from env/.env, else the newest /srv/dev/wrf/data/exports/<version>).",
+    )
+    ap.add_argument(
+        "--game-name",
+        default=os.environ.get("GAME_NAME", "WRFrontiers"),
+        help="Game name used in the /Game/ -> <game>/Content/ mapping (default: WRFrontiers).",
+    )
     ap.add_argument("--port", type=int, default=8765, help="Port to serve on (default: 8765).")
     ap.add_argument("--host", default="127.0.0.1", help="Host/interface (default: 127.0.0.1).")
     args = ap.parse_args()

@@ -32,15 +32,21 @@ class TestExportCommand(unittest.TestCase):
             return BatchExporter(self.options, self.mapper_file)
 
     def _export_args(self, command):
-        return command[command.index(str(self._exporter().executable_path)):]
+        return command[command.index(str(self._exporter().executable_path)) :]
 
     def test_export_arguments(self):
         args = self._export_args(self._exporter().command)
-        self.assertEqual(args[1:], [
-            "--pak-files-directory", self.options.steam_game_download_dir,
-            "--export-output-path", self.options.output_data_dir,
-            "--mapping-file-path", self.mapper_file,
-        ])
+        self.assertEqual(
+            args[1:],
+            [
+                "--pak-files-directory",
+                self.options.steam_game_download_dir,
+                "--export-output-path",
+                self.options.output_data_dir,
+                "--mapping-file-path",
+                self.mapper_file,
+            ],
+        )
 
     def test_runs_in_a_capped_scope(self):
         exporter = self._exporter()
@@ -97,10 +103,9 @@ class TestExportCommand(unittest.TestCase):
 
 
 class TestParseMemorySize(unittest.TestCase):
-
     def test_sizes(self):
-        self.assertEqual(parse_memory_size("1536M"), 1536 * 1024 ** 2)
-        self.assertEqual(parse_memory_size("2g"), 2 * 1024 ** 3)
+        self.assertEqual(parse_memory_size("1536M"), 1536 * 1024**2)
+        self.assertEqual(parse_memory_size("2g"), 2 * 1024**3)
         self.assertEqual(parse_memory_size("512K"), 512 * 1024)
         self.assertEqual(parse_memory_size("805306368"), 805306368)
 

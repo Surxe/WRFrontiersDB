@@ -50,6 +50,7 @@ Usage:
 
 Exit code: 0 = no groups, 1 = at least one group, 2 = bad input.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -99,6 +100,7 @@ MAX_DETAIL_LINES = 12
 
 
 # ---------------------------------------------------------------- log reading
+
 
 def resolve_log(arg: str | None) -> Path:
     """A log file, a pipeline run dir (-> its NN-parse.log), or None (-> latest run).
@@ -167,6 +169,7 @@ def read_records(log: Path):
 
 
 # ------------------------------------------------------------------- grouping
+
 
 def normalize(msg: str) -> str:
     """Collapse the varying parts of a message so repeats group together."""
@@ -245,6 +248,7 @@ def group_records(log: Path, max_examples: int) -> "OrderedDict[tuple, dict]":
 
 # ------------------------------------------------------- export file lookups
 
+
 class ExportIndex:
     """Resolve object ids and /Game/ object paths to files in an export tree."""
 
@@ -315,6 +319,7 @@ def default_export_dir(log: Path) -> Path | None:
 
 
 # ------------------------------------------------------------------ decisions
+
 
 def _hash_id(kind: str, parts: tuple) -> str:
     text = "\x1f".join("" if p is None else str(p) for p in parts)
@@ -402,8 +407,7 @@ def sync_decisions(path: Path, version: str, groups, log: Path) -> dict:
     present = {g["id"] for g in groups.values()}
     if completed:
         for gid, entry in entries.items():
-            if (gid not in present and entry.get("status") == "approved"
-                    and log_time > entry.get("last_seen", "")):
+            if gid not in present and entry.get("status") == "approved" and log_time > entry.get("last_seen", ""):
                 entry["status"] = "done"
                 entry["done_at"] = log_time
                 changed = True
@@ -417,6 +421,7 @@ def sync_decisions(path: Path, version: str, groups, log: Path) -> dict:
 
 
 # -------------------------------------------------------------------- output
+
 
 def _clip(text: str, width: int) -> str:
     text = text.replace("\n", " ").replace("`", "'")
@@ -477,42 +482,63 @@ class Linker:
         return self._modules.get(module.rpartition(".")[2])
 
 
-def render_markdown(log: Path, baseline: Path | None, export_dir: Path | None, groups, total: int,
-                    linker: Linker, decisions: dict | None = None, decisions_path: Path | None = None) -> str:
+def render_markdown(
+    log: Path,
+    baseline: Path | None,
+    export_dir: Path | None,
+    groups,
+    total: int,
+    linker: Linker,
+    decisions: dict | None = None,
+    decisions_path: Path | None = None,
+) -> str:
     ordered = sorted(groups.values(), key=lambda g: (KIND_ORDER[g["kind"]], -g["count"]))
     by_kind = {k: [g for g in ordered if g["kind"] == k] for k in KIND_ORDER}
     for n, g in enumerate(ordered, 1):
         g["n"] = n
     new_count = sum(1 for g in ordered if g.get("new"))
 
-    out = ["# Parse warning report", "",
-           f"**{total}** WARNING+ lines -> **{len(groups)}** groups: "
-           + ", ".join(f"{len(by_kind[k])} {k}" for k in KIND_ORDER)
-           + (f"; **{new_count} NEW** vs baseline" if baseline else ""), "",
-           f"- log: {linker.file(log.name, log)} (`{log}`)",
-           f"- baseline: {linker.file(baseline.name, baseline)} (`{baseline}`)" if baseline
-           else "- baseline: none (NEW markers unavailable)",
-           f"- export dir: `{export_dir}`" if export_dir else "- export dir: none (files not resolved)",
-           f"- generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"]
+    out = [
+        "# Parse warning report",
+        "",
+        f"**{total}** WARNING+ lines -> **{len(groups)}** groups: "
+        + ", ".join(f"{len(by_kind[k])} {k}" for k in KIND_ORDER)
+        + (f"; **{new_count} NEW** vs baseline" if baseline else ""),
+        "",
+        f"- log: {linker.file(log.name, log)} (`{log}`)",
+        f"- baseline: {linker.file(baseline.name, baseline)} (`{baseline}`)"
+        if baseline
+        else "- baseline: none (NEW markers unavailable)",
+        f"- export dir: `{export_dir}`" if export_dir else "- export dir: none (files not resolved)",
+        f"- generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+    ]
     entries = (decisions or {}).get("groups", {})
     if decisions is not None and decisions_path is not None:
         by_status = {st: sum(1 for e in entries.values() if e.get("status") == st) for st in STATUSES}
-        out.append(f"- decisions: {linker.file(decisions_path.name, decisions_path)} - "
-                   + ", ".join(f"{n} {st}" for st, n in by_status.items() if n))
+        out.append(
+            f"- decisions: {linker.file(decisions_path.name, decisions_path)} - "
+            + ", ".join(f"{n} {st}" for st, n in by_status.items() if n)
+        )
     out.append("")
     if not groups:
         out += ["**Clean: no warnings or errors.**", ""]
     elif decisions is not None:
-        out += ["| # | id | kind | group | count | status | proposal | |",
-                "| ---: | --- | --- | --- | ---: | --- | --- | --- |"]
+        out += [
+            "| # | id | kind | group | count | status | proposal | |",
+            "| ---: | --- | --- | --- | ---: | --- | --- | --- |",
+        ]
         for g in ordered:
             d = g.get("decision", {})
-            out.append(f"| {g['n']} | `{g['id']}` | {g['kind']} | {_cell(g['title'], 90)} | {g['count']} "
-                       f"| {d.get('status', '')} | {_cell(d.get('proposal', ''), 60)} | {'NEW' if g.get('new') else ''} |")
+            out.append(
+                f"| {g['n']} | `{g['id']}` | {g['kind']} | {_cell(g['title'], 90)} | {g['count']} "
+                f"| {d.get('status', '')} | {_cell(d.get('proposal', ''), 60)} | {'NEW' if g.get('new') else ''} |"
+            )
     else:
         out += ["| # | kind | group | count | |", "| ---: | --- | --- | ---: | --- |"]
         for g in ordered:
-            out.append(f"| {g['n']} | {g['kind']} | {_cell(g['title'], 110)} | {g['count']} | {'NEW' if g.get('new') else ''} |")
+            out.append(
+                f"| {g['n']} | {g['kind']} | {_cell(g['title'], 110)} | {g['count']} | {'NEW' if g.get('new') else ''} |"
+            )
     out.append("")
 
     for kind in KIND_ORDER:
@@ -535,8 +561,10 @@ def render_markdown(log: Path, baseline: Path | None, export_dir: Path | None, g
                     out.append(f"- notes: {_clip(d['notes'], 300)}")
                 prev = d.get("previous")
                 if prev:
-                    out.append(f"- previously ({prev['version']}): {prev.get('status', '')}"
-                               + (f" - {_clip(prev['proposal'], 160)}" if prev.get("proposal") else ""))
+                    out.append(
+                        f"- previously ({prev['version']}): {prev.get('status', '')}"
+                        + (f" - {_clip(prev['proposal'], 160)}" if prev.get("proposal") else "")
+                    )
             if kind == "unknown-property":
                 if g.get("parser"):
                     out.append(f"- parser: {linker.parser_location(g['parser'])}")
@@ -561,15 +589,22 @@ def render_markdown(log: Path, baseline: Path | None, export_dir: Path | None, g
     present = {g["id"] for g in ordered}
     absent = [(gid, e) for gid, e in entries.items() if gid not in present]
     if absent:
-        out += ["## Not in this log", "",
-                "Decided groups this parse no longer produces (done = fixed and confirmed by a newer completed parse).", "",
-                "| id | group | status | proposal | checkpoint |", "| --- | --- | --- | --- | --- |"]
+        out += [
+            "## Not in this log",
+            "",
+            "Decided groups this parse no longer produces (done = fixed and confirmed by a newer completed parse).",
+            "",
+            "| id | group | status | proposal | checkpoint |",
+            "| --- | --- | --- | --- | --- |",
+        ]
         for gid, e in absent:
             checkpoint = e.get("checkpoint", "")
             if checkpoint:
                 checkpoint = f"`{checkpoint}`" + (f" (code `{e['commit']}`)" if e.get("commit") else "")
-            out.append(f"| `{gid}` | {_cell(e.get('title', ''), 90)} | {e.get('status', '')} "
-                       f"| {_cell(e.get('proposal', ''), 60)} | {checkpoint} |")
+            out.append(
+                f"| `{gid}` | {_cell(e.get('title', ''), 90)} | {e.get('status', '')} "
+                f"| {_cell(e.get('proposal', ''), 60)} | {checkpoint} |"
+            )
         out.append("")
     return "\n".join(out) + "\n"
 
@@ -577,7 +612,9 @@ def render_markdown(log: Path, baseline: Path | None, export_dir: Path | None, g
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("log", nargs="?", help="parse log file or pipeline run dir (default: latest pipeline run)")
-    ap.add_argument("--baseline", help="log to compare against for NEW markers (default: newest earlier completed pipeline parse)")
+    ap.add_argument(
+        "--baseline", help="log to compare against for NEW markers (default: newest earlier completed pipeline parse)"
+    )
     ap.add_argument("--no-baseline", action="store_true", help="skip NEW detection")
     ap.add_argument("--export-dir", help="export tree to resolve files in (default: exports/<version> for the log)")
     ap.add_argument("--no-resolve", action="store_true", help="don't index the export tree")
@@ -610,9 +647,12 @@ def main() -> int:
     counts = {k: sum(1 for g in groups.values() if g["kind"] == k) for k in KIND_ORDER}
     if args.summary:
         new = sum(1 for g in groups.values() if g.get("new"))
-        print(f"{total} WARNING+ lines -> {len(groups)} groups ("
-              + ", ".join(f"{v} {k}" for k, v in counts.items())
-              + (f"; {new} NEW vs baseline" if baseline else "") + ")")
+        print(
+            f"{total} WARNING+ lines -> {len(groups)} groups ("
+            + ", ".join(f"{v} {k}" for k, v in counts.items())
+            + (f"; {new} NEW vs baseline" if baseline else "")
+            + ")"
+        )
         return 1 if groups else 0
 
     decisions = decisions_path = None
@@ -634,22 +674,32 @@ def main() -> int:
     attach_files(groups, index)
 
     if args.json:
-        print(json.dumps({
-            "log": str(log),
-            "baseline": str(baseline) if baseline else None,
-            "export_dir": str(export_dir) if index else None,
-            "total_lines": total,
-            "counts": counts,
-            "groups": sorted(groups.values(), key=lambda g: (KIND_ORDER[g["kind"]], -g["count"])),
-        }, indent=2))
+        print(
+            json.dumps(
+                {
+                    "log": str(log),
+                    "baseline": str(baseline) if baseline else None,
+                    "export_dir": str(export_dir) if index else None,
+                    "total_lines": total,
+                    "counts": counts,
+                    "groups": sorted(groups.values(), key=lambda g: (KIND_ORDER[g["kind"]], -g["count"])),
+                },
+                indent=2,
+            )
+        )
     elif args.stdout:
-        print(render_markdown(log, baseline, export_dir if index else None, groups, total, Linker(None),
-                              decisions, decisions_path), end="")
+        print(
+            render_markdown(
+                log, baseline, export_dir if index else None, groups, total, Linker(None), decisions, decisions_path
+            ),
+            end="",
+        )
     else:
         out = Path(args.out).resolve() if args.out else report_path(log)
         out.parent.mkdir(parents=True, exist_ok=True)
-        text = render_markdown(log, baseline, export_dir if index else None, groups, total, Linker(out.parent),
-                               decisions, decisions_path)
+        text = render_markdown(
+            log, baseline, export_dir if index else None, groups, total, Linker(out.parent), decisions, decisions_path
+        )
         out.write_text(text, encoding="utf-8")
         if not args.out:
             (REPORTS_DIR / "latest.md").write_text(text, encoding="utf-8")

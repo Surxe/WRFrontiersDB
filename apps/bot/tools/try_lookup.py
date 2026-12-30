@@ -22,22 +22,22 @@ def main(queries: list[str]) -> None:
     for query in queries:
         result = index.resolve(query)
         if result.entry is None:
-            suggestions = ', '.join(f'{e.name} ({e.object_type.label})' for e in result.suggestions) or '-'
-            print(f'[[{query}]] -> no match; suggestions: {suggestions}')
+            suggestions = ", ".join(f"{e.name} ({e.object_type.label})" for e in result.suggestions) or "-"
+            print(f"[[{query}]] -> no match; suggestions: {suggestions}")
             continue
         entry = result.entry
-        fuzzy = ' (closest match)' if result.is_fuzzy else ''
-        print(f'[[{query}]] -> {entry.object_type.label}: {entry.display_name} [{entry.object_id}]{fuzzy}')
-        print(f'    url: {entry.url}')
+        fuzzy = " (closest match)" if result.is_fuzzy else ""
+        print(f"[[{query}]] -> {entry.object_type.label}: {entry.display_name} [{entry.object_id}]{fuzzy}")
+        print(f"    url: {entry.url}")
         if entry.icon_url:
-            print(f'    icon: {entry.icon_url}')
+            print(f"    icon: {entry.icon_url}")
         if entry.description:
-            print(f'    {entry.description}')
+            print(f"    {entry.description}")
         for name, value in entry.stat_fields:
-            print(f'    field: {name} = {value}')
+            print(f"    field: {name} = {value}")
         for other in result.other_matches:
-            print(f'    also: {other.object_type.label}: {other.display_name} -> [[{other.hint}]]')
+            print(f"    also: {other.object_type.label}: {other.display_name} -> [[{other.hint}]]")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main(sys.argv[1:])

@@ -3,6 +3,7 @@ from wrfdb_parser.parse.parsers.image import parse_image_asset_path
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 from wrfdb_parser.parse.parsers.customization_rarity import CustomizationRarity
 
+
 class Skin(ParseObject):
     objects = dict()  # Dictionary to hold all Skin instances
 
@@ -13,7 +14,7 @@ class Skin(ParseObject):
             "SkinName": (parse_localization, "name"),
             "SkinDescription": (parse_localization, "description"),
             "SkinIcon": (parse_image_asset_path, "icon_path"),
-            "Skin": None, #lists decals, materials, weathering etc.. Not worth parsing
+            "Skin": None,  # lists decals, materials, weathering etc.. Not worth parsing
             "Rarity": (self._p_customization_rarity, "customization_rarity_ref"),
             "ID": None,
         }

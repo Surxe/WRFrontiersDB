@@ -76,8 +76,10 @@ def _collect_builds(manifest_id: str | None, game_version: str) -> dict[str, dic
     if manifest_id:
         build = builds.setdefault(manifest_id, {"version": game_version})
         if build["version"] != game_version:
-            logger.warning(f"manifest {manifest_id} is {build['version']} in the probe registry "
-                           f"but this run is {game_version}; recording the registry version")
+            logger.warning(
+                f"manifest {manifest_id} is {build['version']} in the probe registry "
+                f"but this run is {game_version}; recording the registry version"
+            )
 
     state = probe.load_state(probe.DEFAULT_STATE)
     latest = builds.get(state.get("last_gid"))
@@ -115,15 +117,24 @@ def _run(options, repos: Repos, game_version: str) -> int:
         logger.info("index/ unchanged; nothing to publish.")
         return 0
     if not (options.should_push_data and options.gh_data_repo_pat):
-        logger.info("index/ updated locally; not pushed (push_data off or no PAT). "
-                    "It will be discarded on the next reclone.")
+        logger.info(
+            "index/ updated locally; not pushed (push_data off or no PAT). It will be discarded on the next reclone."
+        )
         return 0
 
-    message = (f"Update index for {game_version}: " + ", ".join(changes)
-               + "\n\nindex/ rebuilt by the orchestrator INDEX stage (tools/wrfdb_data).")
+    message = (
+        f"Update index for {game_version}: "
+        + ", ".join(changes)
+        + "\n\nindex/ rebuilt by the orchestrator INDEX stage (tools/wrfdb_data)."
+    )
     try:
-        data_repo.publish(repos.data_dir, [tools.paths.INDEX_REL], pat=options.gh_data_repo_pat,
-                          branch=options.target_branch, message=message)
+        data_repo.publish(
+            repos.data_dir,
+            [tools.paths.INDEX_REL],
+            pat=options.gh_data_repo_pat,
+            branch=options.target_branch,
+            message=message,
+        )
     except data_repo.DataRepoGitError as exc:
         logger.error(f"push of index/ failed: {exc}")
         return 1
@@ -146,8 +157,7 @@ def _build_slug_map(repos: Repos, tools) -> list[str] | None:
     if result.collisions:
         return None
 
-    logger.info(f"slug map: {len(result.slug_map)} slugs, "
-                + ("changed" if result.changed else "unchanged"))
+    logger.info(f"slug map: {len(result.slug_map)} slugs, " + ("changed" if result.changed else "unchanged"))
     return ["update slug map"] if result.changed else []
 
 
@@ -162,13 +172,16 @@ def _build_build_codes(repos: Repos, tools) -> list[str] | None:
     for error in result.errors:
         logger.error(f"build codes: {error}")
     if result.errors:
-        logger.error("build codes: not written; this data change would change what published "
-                     "codes mean. See the data repo's docs/build-codes.md.")
+        logger.error(
+            "build codes: not written; this data change would change what published "
+            "codes mean. See the data repo's docs/build-codes.md."
+        )
         return None
     for addition in result.appended:
         logger.info(f"build codes: appended {addition}")
-    logger.info(f"build codes: {len(result.registry['modules'])} modules, "
-                + ("changed" if result.changed else "unchanged"))
+    logger.info(
+        f"build codes: {len(result.registry['modules'])} modules, " + ("changed" if result.changed else "unchanged")
+    )
     return ["update build codes"] if result.changed else []
 
 
@@ -181,8 +194,10 @@ def _build_nicknames(repos: Repos, tools) -> list[str]:
         return []
 
     for nickname, ids in result.conflicts:
-        logger.error(f"nickname conflict: premium pilots share '{nickname}' ({', '.join(ids)}); "
-                     "none of them gets it. Add a rule in the data repo's tools/wrfdb_data/nicknames.py")
+        logger.error(
+            f"nickname conflict: premium pilots share '{nickname}' ({', '.join(ids)}); "
+            "none of them gets it. Add a rule in the data repo's tools/wrfdb_data/nicknames.py"
+        )
     for nickname, ids in result.ambiguous:
         logger.info(f"nickname '{nickname}' is shared by common pilots only ({', '.join(ids)}); skipped")
     logger.info(f"nicknames: {len(result.nicknames)}, " + ("changed" if result.changed else "unchanged"))
@@ -208,10 +223,11 @@ def _build_abbreviations(repos: Repos, tools) -> list[str]:
         logger.error(f"abbreviations failed (non-fatal): {exc}")
         return []
     for short, full in result.unused:
-        logger.warning(f"abbreviation '{short}' -> '{full}': no published name has it any more; "
-                       "update the data repo's tools/wrfdb_data/abbreviations.py")
-    logger.info(f"abbreviations: {len(result.abbreviations)}, "
-                + ("changed" if result.changed else "unchanged"))
+        logger.warning(
+            f"abbreviation '{short}' -> '{full}': no published name has it any more; "
+            "update the data repo's tools/wrfdb_data/abbreviations.py"
+        )
+    logger.info(f"abbreviations: {len(result.abbreviations)}, " + ("changed" if result.changed else "unchanged"))
     return ["update abbreviations"] if result.changed else []
 
 
@@ -236,14 +252,15 @@ def _record_releases(repos: Repos, game_version: str, tools) -> list[str]:
     for b in result.backfilled:
         logger.info(f"settled pending {b['name']} ({b['id']}): {b['filled']}")
     for gid, key, recorded, offered in patches.conflicts:
-        logger.warning(f"patch {gid} {key}: recorded {recorded!r}, build says {offered!r}; "
-                       "keeping recorded")
+        logger.warning(f"patch {gid} {key}: recorded {recorded!r}, build says {offered!r}; keeping recorded")
     if patches.changed:
         logger.info(f"patch manifests: added {patches.added}, filled {patches.filled}")
 
     if result.new_bots:
-        logger.info(f"NEW ROBOT(S) RELEASED in {game_version}"
-                    + (" [SUSPECTED RENAME - verify]" if result.suspected_rename else ""))
+        logger.info(
+            f"NEW ROBOT(S) RELEASED in {game_version}"
+            + (" [SUSPECTED RENAME - verify]" if result.suspected_rename else "")
+        )
         for b in result.new_bots:
             logger.info(f"  - {b['name']} ({b['id']}, {b['character_type']})")
     elif not result.changed:

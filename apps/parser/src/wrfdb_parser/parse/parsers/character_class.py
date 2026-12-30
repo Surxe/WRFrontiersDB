@@ -3,6 +3,7 @@ from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.image import parse_badge_visual_info, parse_image_asset_path
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 
+
 class CharacterClass(ParseObject):
     objects = dict()  # Dictionary to hold all Class instances
 

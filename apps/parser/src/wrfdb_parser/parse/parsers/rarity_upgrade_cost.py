@@ -1,5 +1,6 @@
 from wrfdb_parser.parse.parsers.object import ParseObject
 
+
 class RarityUpgradeCost(ParseObject):
     objects = dict()
 
@@ -7,7 +8,7 @@ class RarityUpgradeCost(ParseObject):
         self.id = id
         self.rarity_ref = rarity_ref
         self.costs = costs
-        
+
         self.objects[id] = self
 
     def _parse(self):

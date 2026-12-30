@@ -2,6 +2,7 @@ from wrfdb_parser.parse.parsers.object import ParseObject
 
 from wrfdb_parser.utils import parse_colon_colon, asset_to_data
 
+
 class MovementType(ParseObject):
     objects = dict()  # Dictionary to hold all GroupReward instances
 
@@ -12,12 +13,12 @@ class MovementType(ParseObject):
             "MaxMobility": "value",
             "ChassisType": parse_colon_colon,
             "Flying_Z_Friction": "value",
-            "PerchRadiusThreshold": "value", # monowheel perch physics scalar
+            "PerchRadiusThreshold": "value",  # monowheel perch physics scalar
             "MovementProperties": self._p_movement_properties,
         }
 
         self._process_key_to_parser_function(key_to_parser_function, props, log_descriptor="MovementType")
-    
+
     def _p_movement_properties(self, list):
         parsed_props = []
         for entry in list:

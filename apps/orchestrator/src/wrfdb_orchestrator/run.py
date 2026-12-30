@@ -160,18 +160,18 @@ def cli() -> None:
         "--patch-day",
         action="store_true",
         help="Shorthand for a full patch day: enables every stage and every "
-             "export sub-step (export, parse, push, build site, plus all the "
-             "Exporter sub-steps). Same as passing no --should-* flags, but "
-             "explicit. Explicit --should-* flags still override the preset.",
+        "export sub-step (export, parse, push, build site, plus all the "
+        "Exporter sub-steps). Same as passing no --should-* flags, but "
+        "explicit. Explicit --should-* flags still override the preset.",
     )
     parser.add_argument(
         "--force-patch-day",
         action="store_true",
         help="Like --patch-day, but also forces every stage to re-do work whose "
-             "output already exists (--force-download-dependencies, "
-             "--force-steam-download, --force-get-mapper, --force-export, "
-             "--force-export-maps). "
-             "Explicit --should-*/--force-* flags still override the preset.",
+        "output already exists (--force-download-dependencies, "
+        "--force-steam-download, --force-get-mapper, --force-export, "
+        "--force-export-maps). "
+        "Explicit --should-*/--force-* flags still override the preset.",
     )
     ArgumentWriter().add_arguments(parser)
     sys.exit(main(parser.parse_args()))

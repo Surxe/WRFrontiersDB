@@ -17,5 +17,5 @@ def main() -> None:
     WrfBot(options).run(options.discord_bot_token)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

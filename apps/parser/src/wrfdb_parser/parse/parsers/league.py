@@ -2,9 +2,10 @@ from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 from wrfdb_parser.parse.parsers.image import parse_image_asset_path
 
+
 class League(ParseObject):
     objects = dict()  # Dictionary to hold all League instances
-    
+
     def _parse(self):
         props = self.source_data["Properties"]
 

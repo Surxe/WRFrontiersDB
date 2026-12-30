@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 class BuildsCog(commands.Cog):
-    def __init__(self, bot: 'WrfBot'):
+    def __init__(self, bot: "WrfBot"):
         self.bot = bot
 
     @commands.Cog.listener()
@@ -31,8 +31,8 @@ class BuildsCog(commands.Cog):
         links = [read_link(snapshot, snapshot.build_codes, a, b) for a, b in found]
         await message.reply(mention_author=False, **reply_kwargs(links, snapshot.version))
 
-    @app_commands.command(name='wrf-build', description='Show the parts of a War Robots: Frontiers build code')
-    @app_commands.describe(build='A build code, two codes to compare (A B), or a wrf-db.info /models link')
+    @app_commands.command(name="wrf-build", description="Show the parts of a War Robots: Frontiers build code")
+    @app_commands.describe(build="A build code, two codes to compare (A B), or a wrf-db.info /models link")
     async def wrf_build(self, interaction: discord.Interaction, build: str) -> None:
         site_url = self.bot.data_store.site_url
         snapshot = self.bot.data_store.snapshot
@@ -42,7 +42,7 @@ class BuildsCog(commands.Cog):
             return
         if codes is None:
             await interaction.response.send_message(
-                'Give one build code, two codes separated by a space (A B), or a /models link.', ephemeral=True
+                "Give one build code, two codes separated by a space (A B), or a /models link.", ephemeral=True
             )
             return
         link = read_link(snapshot, snapshot.build_codes, *codes)
@@ -52,5 +52,5 @@ class BuildsCog(commands.Cog):
         )
 
 
-async def setup(bot: 'WrfBot') -> None:
+async def setup(bot: "WrfBot") -> None:
     await bot.add_cog(BuildsCog(bot))

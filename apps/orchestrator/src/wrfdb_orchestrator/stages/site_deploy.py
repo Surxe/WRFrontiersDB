@@ -57,8 +57,7 @@ def run(options, repos: Repos, game_version: str, runlog: RunLogger) -> int:
         return rc
 
     with runlog.stage_sink("site-ci"):
-        result = follow(SITE_REPO, SITE_WORKFLOW, dispatched_since, label="Site CI run",
-                        timeout=CI_TIMEOUT_SECONDS)
+        result = follow(SITE_REPO, SITE_WORKFLOW, dispatched_since, label="Site CI run", timeout=CI_TIMEOUT_SECONDS)
         if not result.ok:
             return 1
         return deploy_record.record(FRONTEND, result)

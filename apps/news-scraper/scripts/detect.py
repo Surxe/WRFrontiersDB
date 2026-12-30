@@ -45,16 +45,27 @@ from datetime import date, datetime, timezone
 
 _MONTHS = {}
 for _i, _names in enumerate(
-    [("January", "Jan"), ("February", "Feb"), ("March", "Mar"), ("April", "Apr"),
-     ("May", "May"), ("June", "Jun"), ("July", "Jul"), ("August", "Aug"),
-     ("September", "Sep", "Sept"), ("October", "Oct"), ("November", "Nov"),
-     ("December", "Dec")], start=1):
+    [
+        ("January", "Jan"),
+        ("February", "Feb"),
+        ("March", "Mar"),
+        ("April", "Apr"),
+        ("May", "May"),
+        ("June", "Jun"),
+        ("July", "Jul"),
+        ("August", "Aug"),
+        ("September", "Sep", "Sept"),
+        ("October", "Oct"),
+        ("November", "Nov"),
+        ("December", "Dec"),
+    ],
+    start=1,
+):
     for _n in _names:
         _MONTHS[_n.lower()] = _i
 
 # The left side of a range, e.g. "September 15" or "Sept 1", possibly "15 September".
-_DAYMON_RE = re.compile(
-    r"(?:(?P<m1>[A-Za-z]+)\s+(?P<d1>\d{1,2})|(?P<d2>\d{1,2})\s+(?P<m2>[A-Za-z]+))")
+_DAYMON_RE = re.compile(r"(?:(?P<m1>[A-Za-z]+)\s+(?P<d1>\d{1,2})|(?P<d2>\d{1,2})\s+(?P<m2>[A-Za-z]+))")
 # Dash variants used between the two dates.
 _DASH_RE = re.compile(r"\s*[‒–—―\-–—]\s*")
 
@@ -137,8 +148,7 @@ def week_id_from_range(rng: str, published_at=None):
     if md is None:
         return None
     month, day = md
-    ref = (datetime.fromtimestamp(published_at, timezone.utc).date()
-           if published_at else date.today())
+    ref = datetime.fromtimestamp(published_at, timezone.utc).date() if published_at else date.today()
     try:
         cand = date(ref.year, month, day)
     except ValueError:
@@ -256,8 +266,10 @@ def _verify() -> int:
         # Parse every historical block's range to a canonical id, checking coverage.
         ids = [week_id_from_range(rng) for rng, _ in blocks]
         bad = [rng for (rng, _), wid in zip(blocks, ids, strict=True) if wid is None]
-        print(f"    week-ids parsed: {len(ids) - len(bad)}/{len(ids)}"
-              + (f"  UNPARSED: {bad}" if bad else "  (all ranges parsed)"))
+        print(
+            f"    week-ids parsed: {len(ids) - len(bad)}/{len(ids)}"
+            + (f"  UNPARSED: {bad}" if bad else "  (all ranges parsed)")
+        )
         top = blocks[0][1] if blocks else {}
         for label, names in top.items():
             print(f"      {label}: {', '.join(names)}")
@@ -267,6 +279,7 @@ def _verify() -> int:
 
 if __name__ == "__main__":
     import sys
+
     if "--verify" in sys.argv:
         raise SystemExit(_verify())
     print(__doc__)

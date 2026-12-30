@@ -10,16 +10,19 @@
 [tool.uv.workspace]
 members = ["apps/bot", "apps/exporter", "apps/orchestrator", "apps/parser"]
 
-# The one lint configuration for the repository's Python (ADR-0003, decision 11). CI runs
+# The one lint and format configuration for the repository's Python (ADR-0003, decision 11).
+# From the root:
 #
-#   uvx ruff@0.17.8 check
-#
-# from the root. Only rules that find bugs, so far. The code is not formatted yet.
+#   uvx ruff@0.17.8 check      # lint: only rules that find bugs, so far; CI checks it
+#   uvx ruff@0.17.8 format     # format in place; CI runs it with --check
 [tool.ruff]
 required-version = "==0.17.8"   # the same version as in .github/workflows/ci.yaml
 target-version = "py313"
 line-length = 120
 extend-exclude = ["docs/research"]   # scripts kept as they were run
+
+[tool.ruff.format]
+exclude = ["*.md"]   # else it also formats the Python examples in them
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "B"]

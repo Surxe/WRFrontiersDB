@@ -69,27 +69,24 @@ def main(args: argparse.Namespace) -> int:
 
     rc = 1
     try:
-        rc = _run_discount(repos, runlog, report, args.latest,
-                           args.visualizer_timeout)
+        rc = _run_discount(repos, runlog, report, args.latest, args.visualizer_timeout)
         return rc
     finally:
         warns, errs, _unknown = report.totals()
-        if (report.result in _QUIET_RESULTS and rc == 0
-                and warns == 0 and errs == 0):
+        if report.result in _QUIET_RESULTS and rc == 0 and warns == 0 and errs == 0:
             _discard_quiet_run(runlog, report.result)
         else:
             alerts.send_report(options, report)
 
 
-def _run_discount(repos: Repos, runlog: RunLogger, report: DiscountReport,
-                  latest: int, visualizer_timeout: float) -> int:
+def _run_discount(
+    repos: Repos, runlog: RunLogger, report: DiscountReport, latest: int, visualizer_timeout: float
+) -> int:
     with runlog.stage_sink("preflight"):
         scripts = repos.news_scraper_dir / "scripts"
-        missing = [p for p in (scripts / "archive.py", scripts / "watch_discount.py")
-                   if not p.is_file()]
+        missing = [p for p in (scripts / "archive.py", scripts / "watch_discount.py") if not p.is_file()]
         if missing:
-            logger.error("News-Scraper scripts not found: "
-                         + ", ".join(str(p) for p in missing))
+            logger.error("News-Scraper scripts not found: " + ", ".join(str(p) for p in missing))
             report.finalize("PREFLIGHT FAILED")
             return 2
 
@@ -105,8 +102,7 @@ def _run_discount(repos: Repos, runlog: RunLogger, report: DiscountReport,
     dispatched_since = time.time()
     rc = discount_stage.watch(repos, runlog, latest)
     events = discount_stage.read_events(runlog.stage_logs[-1][1])
-    report.announced = next(
-        (e for e in events if e["event"] == "discount-announced"), None)
+    report.announced = next((e for e in events if e["event"] == "discount-announced"), None)
     if rc != 0:
         logger.error(f"WATCH FAILED (exit {rc}) — see its stage log")
         report.finalize("FAILED at WATCH")
@@ -115,8 +111,7 @@ def _run_discount(repos: Repos, runlog: RunLogger, report: DiscountReport,
     result, ok = outcome(events)
     if ok and result == "DISPATCHED":
         runlog.banner("VISUALIZER")
-        vis = discount_stage.follow_visualizer(dispatched_since, runlog,
-                                               timeout=visualizer_timeout)
+        vis = discount_stage.follow_visualizer(dispatched_since, runlog, timeout=visualizer_timeout)
         report.visualizer = vis
         if not vis.ok:
             result, ok = f"VISUALIZER {(vis.conclusion or vis.status).upper()}", False
@@ -142,13 +137,17 @@ def cli() -> None:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
-        "--latest", type=int, default=3,
+        "--latest",
+        type=int,
+        default=3,
         help="How many of the newest news posts to scrape and check (default: 3).",
     )
     parser.add_argument(
-        "--visualizer-timeout", type=float, default=1800,
+        "--visualizer-timeout",
+        type=float,
+        default=1800,
         help="Seconds to wait for the dispatched visualizer run to finish "
-             "(default: 1800; runs usually take 2-5 minutes).",
+        "(default: 1800; runs usually take 2-5 minutes).",
     )
     ArgumentWriter().add_arguments(parser)
     sys.exit(main(parser.parse_args()))

@@ -2,12 +2,13 @@ import unittest
 import os
 
 # Set required environment variables before importing utils to prevent OPTIONS validation errors
-os.environ['SHOULD_PARSE'] = 'false'  # Disable parsing to avoid requiring EXPORT_DIR and OUTPUT_DIR
-os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')  # Fallback if SHOULD_PARSE somehow becomes true
-os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')  # Fallback if SHOULD_PARSE somehow becomes true
+os.environ["SHOULD_PARSE"] = "false"  # Disable parsing to avoid requiring EXPORT_DIR and OUTPUT_DIR
+os.environ.setdefault("EXPORT_DIR", "/tmp/test_export")  # Fallback if SHOULD_PARSE somehow becomes true
+os.environ.setdefault("OUTPUT_DIR", "/tmp/test_output")  # Fallback if SHOULD_PARSE somehow becomes true
 
 
 from wrfdb_parser import utils as src_utils
+
 parse_curve = src_utils.parse_curve
 parse_editor_curve_data = src_utils.parse_editor_curve_data
 
@@ -19,11 +20,11 @@ class TestParseEditorCurveData(unittest.TestCase):
         self.curve_data = {
             "Keys": [
                 {"Time": 0.0, "Value": 100.0, "InterpMode": "RCIM_Linear"},
-                {"Time": 1.0, "Value": 50.0, "InterpMode": "RCIM_Linear"}
+                {"Time": 1.0, "Value": 50.0, "InterpMode": "RCIM_Linear"},
             ],
-            "DefaultValue": 3.4028234663852886e+38,
+            "DefaultValue": 3.4028234663852886e38,
             "PreInfinityExtrap": "RCCE_Constant",
-            "PostInfinityExtrap": "RCCE_Constant"
+            "PostInfinityExtrap": "RCCE_Constant",
         }
 
     def test_parse_editor_curve_data_is_identity(self):
@@ -53,5 +54,5 @@ class TestParseEditorCurveData(unittest.TestCase):
         self.assertEqual(parse_curve(data), {"FloatCurve": {"ExternalCurve": "/Game/Curves/C_Thing.C_Thing"}})
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

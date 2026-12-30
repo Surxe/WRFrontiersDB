@@ -2,9 +2,9 @@ import os
 import unittest
 from unittest import mock
 
-os.environ['SHOULD_PARSE'] = 'false'
-os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')
-os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')
+os.environ["SHOULD_PARSE"] = "false"
+os.environ.setdefault("EXPORT_DIR", "/tmp/test_export")
+os.environ.setdefault("OUTPUT_DIR", "/tmp/test_output")
 
 
 from wrfdb_parser import utils  # noqa: E402
@@ -19,12 +19,31 @@ KEYS = {"Keys": [{"Time": 0.0, "Value": 0.0}, {"Time": 1.0, "Value": -0.45}]}
 # Shaped like the 2026-11-05 export: BP_CameraShake_LandingLight.
 ASSETS = {
     "/Game/S/BP_CameraShake_LandingLight.0": {"ClassDefaultObject": ref("/Game/S/BP_CameraShake_LandingLight.1")},
-    "/Game/S/BP_CameraShake_LandingLight.1": {"Properties": {"bSingleInstance": True, "PriorityChangeOverTime": {"EditorCurveData": KEYS},
-                                                           "RootShakePattern": ref("/Game/S/BP_CameraShake_LandingLight.2")}},
-    "/Game/S/BP_CameraShake_LandingLight.2": {"Type": "CompositeCameraShakePattern", "Properties": {"ChildPatterns": [
-        ref("/Game/S/BP_CameraShake_LandingLight.3"), ref("/Game/S/BP_CameraShake_LandingLight.4"), ref("/Game/S/BP_CameraShake_LandingLight.5")]}},
-    "/Game/S/BP_CameraShake_LandingLight.3": {"Type": "WaveOscillatorCameraShakePattern", "Properties": {"Pitch": {"Amplitude": -0.8, "Frequency": 1.6}, "Duration": 0.4}},
-    "/Game/S/BP_CameraShake_LandingLight.4": {"Type": "PerlinNoiseCameraShakePattern", "Properties": {"Roll": {"Amplitude": 5.0}}},
+    "/Game/S/BP_CameraShake_LandingLight.1": {
+        "Properties": {
+            "bSingleInstance": True,
+            "PriorityChangeOverTime": {"EditorCurveData": KEYS},
+            "RootShakePattern": ref("/Game/S/BP_CameraShake_LandingLight.2"),
+        }
+    },
+    "/Game/S/BP_CameraShake_LandingLight.2": {
+        "Type": "CompositeCameraShakePattern",
+        "Properties": {
+            "ChildPatterns": [
+                ref("/Game/S/BP_CameraShake_LandingLight.3"),
+                ref("/Game/S/BP_CameraShake_LandingLight.4"),
+                ref("/Game/S/BP_CameraShake_LandingLight.5"),
+            ]
+        },
+    },
+    "/Game/S/BP_CameraShake_LandingLight.3": {
+        "Type": "WaveOscillatorCameraShakePattern",
+        "Properties": {"Pitch": {"Amplitude": -0.8, "Frequency": 1.6}, "Duration": 0.4},
+    },
+    "/Game/S/BP_CameraShake_LandingLight.4": {
+        "Type": "PerlinNoiseCameraShakePattern",
+        "Properties": {"Roll": {"Amplitude": 5.0}},
+    },
     "/Game/S/BP_CameraShake_LandingLight.5": {"Type": "SequenceCameraShakePattern", "Properties": {}},
 }
 
@@ -44,8 +63,14 @@ class TestCameraShake(WithAssets):
     LIGHT = {"CameraShake1P": ref("/Game/S/Unread.0"), "CameraShake3P": ref("/Game/S/BP_CameraShake_LandingLight.0")}
 
     def test_speeds_and_third_person_shakes(self):
-        parsed = camera_shake.p_speed_camera_shakes({"MinSpeedToStartShake": 2400.0, "MinSpeedToStartLightShake": 600.0,
-                                                      "CameraShake": self.LIGHT, "CameraLightShake": self.LIGHT})
+        parsed = camera_shake.p_speed_camera_shakes(
+            {
+                "MinSpeedToStartShake": 2400.0,
+                "MinSpeedToStartLightShake": 600.0,
+                "CameraShake": self.LIGHT,
+                "CameraLightShake": self.LIGHT,
+            }
+        )
         self.assertEqual((parsed["min_speed"], parsed["min_speed_light"]), (2400.0, 600.0))
         self.assertEqual(parsed["shake"], parsed["light_shake"])
 

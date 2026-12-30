@@ -33,17 +33,17 @@ _TIMEOUT_S = 300
 
 @dataclass(frozen=True)
 class WarningGroup:
-    kind: str     # error | warning | unknown-property
+    kind: str  # error | warning | unknown-property
     title: str
     count: int
-    new: bool     # absent from the baseline (last completed) parse
+    new: bool  # absent from the baseline (last completed) parse
 
 
 @dataclass(frozen=True)
 class ParseWarnings:
     groups: tuple[WarningGroup, ...]
     total_lines: int
-    baseline: str | None   # baseline run dir name, None when there was none
+    baseline: str | None  # baseline run dir name, None when there was none
     report_path: Path | None  # the markdown report, None if it couldn't be written
 
     @property
@@ -67,8 +67,7 @@ def collect(repos: Repos, run_dir: Path, wrf_root: Path) -> ParseWarnings | None
     try:
         parsed = json.loads(data)
         groups = tuple(
-            WarningGroup(g["kind"], g["title"], int(g["count"]), bool(g.get("new")))
-            for g in parsed["groups"]
+            WarningGroup(g["kind"], g["title"], int(g["count"]), bool(g.get("new"))) for g in parsed["groups"]
         )
         baseline = parsed.get("baseline")
         total = int(parsed.get("total_lines", 0))
@@ -82,19 +81,19 @@ def collect(repos: Repos, run_dir: Path, wrf_root: Path) -> ParseWarnings | None
     elif not report_path.is_file():
         report_path = None
 
-    result = ParseWarnings(groups, total,
-                           Path(baseline).parent.name if baseline else None, report_path)
-    logger.info(f"Parse warning report: {total} lines -> {len(groups)} groups"
-                + (f", {result.new_count} NEW" if baseline else "")
-                + (f" -> {report_path}" if report_path else ""))
+    result = ParseWarnings(groups, total, Path(baseline).parent.name if baseline else None, report_path)
+    logger.info(
+        f"Parse warning report: {total} lines -> {len(groups)} groups"
+        + (f", {result.new_count} NEW" if baseline else "")
+        + (f" -> {report_path}" if report_path else "")
+    )
     return result
 
 
 def _run(cmd: list[str], cwd: Path, env: dict[str, str]) -> str | None:
     """stdout of the tool; exit 0 (no groups) and 1 (groups) are both success."""
     try:
-        proc = subprocess.run(cmd, cwd=str(cwd), env=env, capture_output=True,
-                              text=True, timeout=_TIMEOUT_S)
+        proc = subprocess.run(cmd, cwd=str(cwd), env=env, capture_output=True, text=True, timeout=_TIMEOUT_S)
     except (OSError, subprocess.TimeoutExpired) as exc:
         logger.warning(f"Parse warning report failed: {exc}")
         return None

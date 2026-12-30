@@ -5,6 +5,7 @@ from wrfdb_parser.utils import OPTIONS, logger, get_json_data, join_path
 
 from wrfdb_parser.parse.parsers.object import ParseObject
 
+
 class Localization(ParseObject):
     objects = dict()  # Dictionary to hold all Localization instances
 
@@ -17,10 +18,10 @@ class Localization(ParseObject):
         """
         if not isinstance(self.source_data, dict):
             raise ValueError(f"Localization source data is not a dictionary: {type(self.source_data)}")
-        
-        file_path = join_path(OPTIONS.output_dir, f'Localization/{self.id}.json')
+
+        file_path = join_path(OPTIONS.output_dir, f"Localization/{self.id}.json")
         os.makedirs(os.path.dirname(file_path), exist_ok=True)
-        with open(file_path, 'w', encoding='utf-8') as f:
+        with open(file_path, "w", encoding="utf-8") as f:
             json.dump(self.source_data, f, indent=4, ensure_ascii=False)
 
     def localize_from_name(self, name_dict: dict):
@@ -32,7 +33,7 @@ class Localization(ParseObject):
         if not table_namespace or not key:
             logger.warning(f"Invalid name dictionary for localization: {name_dict}")
             return ""
-        return self.localize(table_namespace, key, fallback_str=name_dict.get('en', key))
+        return self.localize(table_namespace, key, fallback_str=name_dict.get("en", key))
 
     def localize(self, table_namespace, key, fallback_str=-1):
         """
@@ -47,11 +48,12 @@ class Localization(ParseObject):
             logger.debug(f"Localization key not found for lang_code {self.id}: {key} in namespace: {table_namespace}")
             return fallback_str
         return self.source_data[table_namespace][key]
-    
+
     @classmethod
     def to_file(cls):
         for localization in cls.objects.values():
             localization._to_file()
+
 
 def parse_localizations():
     localization_source_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Localization\Game")
@@ -62,9 +64,9 @@ def parse_localizations():
 
         lang_code = dir_name
         dir_path = os.path.join(localization_source_path, dir_name)
-        
+
         for file_name in os.listdir(dir_path):
-            if not file_name.endswith('.json'):
+            if not file_name.endswith(".json"):
                 continue
 
             file_path = os.path.join(dir_path, file_name)

@@ -1,4 +1,3 @@
-
 from loguru import logger
 from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.currency import parse_currency
@@ -9,6 +8,7 @@ from wrfdb_parser.parse.parsers.weathering import Weathering
 from wrfdb_parser.parse.parsers.skin import Skin
 from wrfdb_parser.parse.parsers.module import Module
 from wrfdb_parser.parse.parsers.pilot import Pilot
+
 
 class ProgressionTable(ParseObject):
     objects = dict()  # Dictionary to hold all ProgressionTable instances
@@ -27,13 +27,12 @@ class ProgressionTable(ParseObject):
         parsed_levels = dict()
 
         for i, level in enumerate(levels):
-            level_number = i+1
-            key_to_parser_function = {
-                "ReputationCost": "value",
-                "Reward": (self._p_level_reward, "rewards")
-            }
+            level_number = i + 1
+            key_to_parser_function = {"ReputationCost": "value", "Reward": (self._p_level_reward, "rewards")}
 
-            parsed_level = self._process_key_to_parser_function(key_to_parser_function, level, set_attrs=False, log_descriptor='_p_levels()')
+            parsed_level = self._process_key_to_parser_function(
+                key_to_parser_function, level, set_attrs=False, log_descriptor="_p_levels()"
+            )
             parsed_levels[level_number] = parsed_level
 
         return parsed_levels
@@ -43,28 +42,52 @@ class ProgressionTable(ParseObject):
             "ReputationPoints": self._confirm_0,
             "Currencies": (lambda currencies: [parse_currency(currency) for currency in currencies], "currencies"),
             "CharacterModules": (self._p_modules, "modules"),
-            "Blueprints": (lambda blueprints: [Module.create_from_asset(blueprint).to_ref() for blueprint in blueprints], "blueprints_refs"),
+            "Blueprints": (
+                lambda blueprints: [Module.create_from_asset(blueprint).to_ref() for blueprint in blueprints],
+                "blueprints_refs",
+            ),
             "Characters": self._confirm_empty,
-            "ContentUnlocks": (lambda content_unlocks: [ContentUnlock.create_from_asset(content_unlock).to_ref() for content_unlock in content_unlocks], "content_unlocks_refs"),
+            "ContentUnlocks": (
+                lambda content_unlocks: [
+                    ContentUnlock.create_from_asset(content_unlock).to_ref() for content_unlock in content_unlocks
+                ],
+                "content_unlocks_refs",
+            ),
             "Premium": self._confirm_empty,
-            "Decals": (lambda decals: [Decal.create_from_asset(decals["Decal"]).to_ref() for decals in decals], "decals_refs"),
-            "Materials": (lambda materials: [Material.create_from_asset(material["Material"]).to_ref() for material in materials], "materials_refs"),
+            "Decals": (
+                lambda decals: [Decal.create_from_asset(decals["Decal"]).to_ref() for decals in decals],
+                "decals_refs",
+            ),
+            "Materials": (
+                lambda materials: [Material.create_from_asset(material["Material"]).to_ref() for material in materials],
+                "materials_refs",
+            ),
             "GlobalDecals": self._confirm_empty,
-            "Weathering": (lambda weathering: [Weathering.create_from_asset(weather["Weathering"]).to_ref() for weather in weathering], "weatherings_refs"),
-            "CharacterSkins": (lambda skins: [Skin.create_from_asset(skin["Skin"]).to_ref() for skin in skins], "skins_refs"),
+            "Weathering": (
+                lambda weathering: [
+                    Weathering.create_from_asset(weather["Weathering"]).to_ref() for weather in weathering
+                ],
+                "weatherings_refs",
+            ),
+            "CharacterSkins": (
+                lambda skins: [Skin.create_from_asset(skin["Skin"]).to_ref() for skin in skins],
+                "skins_refs",
+            ),
             "CharacterSetups": self._confirm_empty,
             "PilotRewards": (self._p_pilots, "pilots"),
             "ModuleVariantRewards": self._confirm_empty,
             "RobotVariantRewards": self._confirm_empty,
         }
 
-        parsed_reward = self._process_key_to_parser_function(key_to_parser_function, reward, set_attrs=False, log_descriptor='_p_level_reward()')
-        
+        parsed_reward = self._process_key_to_parser_function(
+            key_to_parser_function, reward, set_attrs=False, log_descriptor="_p_level_reward()"
+        )
+
         # Remove empty lists and dicts
         parsed_reward = {k: v for k, v in parsed_reward.items() if v not in ([], {}, None)}
 
         return parsed_reward
-    
+
     def _p_modules(self, data: list):
         parsed_ms = []
         for element in data:
@@ -75,7 +98,7 @@ class ProgressionTable(ParseObject):
             parsed_m["level"] = element["Level"]
             parsed_ms.append(parsed_m)
         return parsed_ms
-    
+
     def _p_pilots(self, data: list):
         parsed_pilots = []
         for element in data:
@@ -86,7 +109,7 @@ class ProgressionTable(ParseObject):
             parsed_p["level"] = element["Level"]
             parsed_pilots.append(parsed_p)
         return parsed_pilots
-    
+
     def _confirm_empty(self, data: list):
         if data != []:
             logger.error(f"Data structure change, ProgressionTable level attribute is no longer always empty. {data}")
@@ -94,6 +117,7 @@ class ProgressionTable(ParseObject):
     def _confirm_0(self, data: int):
         if data != 0:
             logger.error("Data structure change, ProgressionTable level attribute is no longer always 0.")
+
 
 def parse_progression_table():
     progression_table_path = r"WRFrontiers/Content/Sparrow/Mechanics/DA_ProgressionTable.json"

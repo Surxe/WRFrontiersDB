@@ -15,86 +15,87 @@ from wrfdb_parser.parse.parsers.scrap_reward import ScrapReward
 from wrfdb_parser.parse.parsers.character_preset import CharacterPreset
 from wrfdb_parser.parse.parsers.ability import Ability
 
-INTEL_CURRENCY_REF = 'OBJID_Currency::DA_Meta_Currency_Intel.0'
-ALLOY_CURRENCY_REF = 'OBJID_Currency::DA_Meta_Currency_Alloys.0'
+INTEL_CURRENCY_REF = "OBJID_Currency::DA_Meta_Currency_Intel.0"
+ALLOY_CURRENCY_REF = "OBJID_Currency::DA_Meta_Currency_Alloys.0"
 
 # Manually defined discounted upgrade costs per rarity, currency, and level.
 # Only levels that actually have a non-zero upgrade cost for that currency should be listed.
 # Cumulatives are computed automatically by determine_discount_cost.
 DISCOUNT_COST_MAP = {
-    'OBJID_ModuleRarity::DA_ModuleRarity_Common.0': {
+    "OBJID_ModuleRarity::DA_ModuleRarity_Common.0": {
         INTEL_CURRENCY_REF: {
-            3:  6,
-            5:  12,
-            9:  33,
+            3: 6,
+            5: 12,
+            9: 33,
             13: 100,
         },
         ALLOY_CURRENCY_REF: {
-            2:  3_200,
-            4:  6_880,
-            6:  8_960,
-            7:  10_000,
-            8:  10_560,
+            2: 3_200,
+            4: 6_880,
+            6: 8_960,
+            7: 10_000,
+            8: 10_560,
             10: 12_000,
             11: 13_200,
             12: 15_200,
         },
     },
-    'OBJID_ModuleRarity::DA_ModuleRarity_Uncommon.0': {
+    "OBJID_ModuleRarity::DA_ModuleRarity_Uncommon.0": {
         INTEL_CURRENCY_REF: {
-            3:  9,
-            5:  18,
-            9:  50,
+            3: 9,
+            5: 18,
+            9: 50,
             13: 150,
         },
         ALLOY_CURRENCY_REF: {
-            2:  4_800,
-            4:  10_320,
-            6:  13_440,
-            7:  15_000,
-            8:  15_840,
+            2: 4_800,
+            4: 10_320,
+            6: 13_440,
+            7: 15_000,
+            8: 15_840,
             10: 18_000,
             11: 19_800,
             12: 22_800,
         },
     },
-    'OBJID_ModuleRarity::DA_ModuleRarity_Rare.0': {
+    "OBJID_ModuleRarity::DA_ModuleRarity_Rare.0": {
         INTEL_CURRENCY_REF: {
-            3:  12,
-            5:  24,
-            9:  66,
+            3: 12,
+            5: 24,
+            9: 66,
             13: 200,
         },
         ALLOY_CURRENCY_REF: {
-            2:  6_400,
-            4:  13_760,
-            6:  17_920,
-            7:  20_000,
-            8:  21_120,
+            2: 6_400,
+            4: 13_760,
+            6: 17_920,
+            7: 20_000,
+            8: 21_120,
             10: 24_000,
             11: 26_400,
             12: 30_400,
         },
     },
-    'OBJID_ModuleRarity::DA_ModuleRarity_Epic.0': {
+    "OBJID_ModuleRarity::DA_ModuleRarity_Epic.0": {
         INTEL_CURRENCY_REF: {
-            3:  15,
-            5:  30,
-            9:  82,
+            3: 15,
+            5: 30,
+            9: 82,
             13: 250,
         },
         ALLOY_CURRENCY_REF: {
-            2:  8_000,
-            4:  17_200,
-            6:  22_400,
-            7:  25_000,
-            8:  26_400,
+            2: 8_000,
+            4: 17_200,
+            6: 22_400,
+            7: 25_000,
+            8: 26_400,
             10: 30_000,
             11: 33_000,
             12: 38_000,
         },
     },
 }
+
 
 class Analysis:
     def __init__(self):
@@ -105,20 +106,22 @@ class Analysis:
 
         # Level Diffs per module
         res = self.get_level_diffs_per_module()
-        self.level_diffs_by_module = res['level_diffs']
-        distinct_stat_keys = res['distinct_stat_keys']
+        self.level_diffs_by_module = res["level_diffs"]
+        distinct_stat_keys = res["distinct_stat_keys"]
 
         # Ranking of diffs per module, level diff per stat
         stat_ranks = self.get_ranks_per_stat(self.level_diffs_by_module, distinct_stat_keys)
         ranks_per_module = self.get_ranks_per_module(stat_ranks, module_ids=self.level_diffs_by_module.keys())
         for module_id, rank in ranks_per_module.items():
-            self.level_diffs_by_module[module_id]['stats_percentile'] = rank
+            self.level_diffs_by_module[module_id]["stats_percentile"] = rank
         self.level_diffs_by_stat = self.get_level_diffs_per_stat(self.level_diffs_by_module, stat_ranks)
 
         # Determine cost of each module
         self.modules_upgrade_costs = self.get_modules_upgrade_costs(self.standard_cost_and_scrap)
         # Add upgrade cost to lvl diff per module, but not the ranking
-        self.level_diffs_by_module = self.add_upgrade_cost_to_level_diffs(self.level_diffs_by_module, self.modules_upgrade_costs)
+        self.level_diffs_by_module = self.add_upgrade_cost_to_level_diffs(
+            self.level_diffs_by_module, self.modules_upgrade_costs
+        )
 
         # Determine upgrade costs of each factory preset
         self.factory_preset_upgrade_costs = self.calculate_factory_preset_upgrade_costs(self.standard_cost_and_scrap)
@@ -128,7 +131,9 @@ class Analysis:
 
         # Embed "Primary" and "Secondary" in ability descriptions to know which is which
         self.ability_primary_secondary_descriptions = self.analyze_ability_descriptions()
-        self.ability_primary_secondary_descriptions_md = self.generate_ability_descriptions_md(self.ability_primary_secondary_descriptions)
+        self.ability_primary_secondary_descriptions_md = self.generate_ability_descriptions_md(
+            self.ability_primary_secondary_descriptions
+        )
 
         # Analyze shoulder profiles
         self.shoulder_profiles = self.analyze_shoulder_profiles()
@@ -152,13 +157,14 @@ class Analysis:
             }
         }
     """
+
     def get_frequency_map(self):
         frequency_map = {}
         for module_id, module in Module.objects.items():
             logger.debug(f"Analyzing upgrade costs for module: {module_id}")
 
             # Get module scalars
-            module_scalars = getattr(module, 'module_scalars', None)
+            module_scalars = getattr(module, "module_scalars", None)
             if module_scalars is None:
                 continue
             module_scalars = module_scalars.get("levels")
@@ -171,14 +177,14 @@ class Analysis:
                 frequency_map[module_rarity_ref] = {}
 
             # Iterate levels
-            level_variables = module_scalars.get('variables', [])
+            level_variables = module_scalars.get("variables", [])
             for level_index, level_data in enumerate(level_variables):
                 level = level_index + 1
                 # Ensure level is added
                 if level not in frequency_map[module_rarity_ref]:
                     frequency_map[module_rarity_ref][level] = {}
-                
-                def register_amount(_type: Literal['scrap_reward', 'upgrade_cost'], level, currency_ref, amount):
+
+                def register_amount(_type: Literal["scrap_reward", "upgrade_cost"], level, currency_ref, amount):
                     if currency_ref not in frequency_map[module_rarity_ref][level]:
                         frequency_map[module_rarity_ref][level][currency_ref] = {}
                     if _type not in frequency_map[module_rarity_ref][level][currency_ref]:
@@ -188,25 +194,21 @@ class Analysis:
                     frequency_map[module_rarity_ref][level][currency_ref][_type][amount] += 1
 
                 # Register each scrap reward
-                scrap_rewards_refs = level_data.get('scrap_rewards_refs', [])
+                scrap_rewards_refs = level_data.get("scrap_rewards_refs", [])
                 for scrap_reward_ref in scrap_rewards_refs:
                     scrap_reward = ScrapReward.get_from_ref(scrap_reward_ref)
                     if scrap_reward is None:
                         continue
-                    register_amount('scrap_reward', 
-                                    level, 
-                                    scrap_reward.currency_ref, 
-                                    scrap_reward.amount
-                                    )
-                
+                    register_amount("scrap_reward", level, scrap_reward.currency_ref, scrap_reward.amount)
+
                 # Register upgrade cost
-                upgrade_cost_ref = level_data.get('upgrade_cost_ref')
+                upgrade_cost_ref = level_data.get("upgrade_cost_ref")
                 if upgrade_cost_ref is None:
                     continue
                 upgrade_cost = UpgradeCost.get_from_ref(upgrade_cost_ref)
                 currency_ref = upgrade_cost.currency_ref
                 currency_amount = upgrade_cost.amount
-                register_amount('upgrade_cost', level, currency_ref, currency_amount)
+                register_amount("upgrade_cost", level, currency_ref, currency_amount)
 
         def sort_frequency_map(frequency_map):
             """Sort each amount_data by frequency descending
@@ -219,10 +221,14 @@ class Analysis:
             """
             for module_rarity_ref, levels_data in frequency_map.items():
                 for level, currency_data in levels_data.items():
-                    frequency_map[module_rarity_ref][level] = sort_dict(frequency_map[module_rarity_ref][level]) #sort currency_ref level
+                    frequency_map[module_rarity_ref][level] = sort_dict(
+                        frequency_map[module_rarity_ref][level]
+                    )  # sort currency_ref level
                     for currency_ref, type_data in currency_data.items():
                         for _type, amount_data in type_data.items():
-                            sorted_amount_data = dict(sorted(amount_data.items(), key=lambda item: item[1], reverse=True))
+                            sorted_amount_data = dict(
+                                sorted(amount_data.items(), key=lambda item: item[1], reverse=True)
+                            )
                             frequency_map[module_rarity_ref][level][currency_ref][_type] = sorted_amount_data
             return frequency_map
 
@@ -241,15 +247,19 @@ class Analysis:
             N'th most frequent amount (int)
         """
         if n == 0:
-            amount, frequency = next(iter(amount_freq_map.items())) #quicker
+            amount, frequency = next(iter(amount_freq_map.items()))  # quicker
         else:
             amount_freq_list = list(amount_freq_map.items())
             if n > len(amount_freq_list):
-                logger.debug(f"Requested {n}th most frequent amount, but only {len(amount_freq_list)} amounts available. Returning None.")
+                logger.debug(
+                    f"Requested {n}th most frequent amount, but only {len(amount_freq_list)} amounts available. Returning None."
+                )
                 return None
-            amount, frequency = amount_freq_list[n-1] #nth in the dict thats sorted by frequency descending
+            amount, frequency = amount_freq_list[n - 1]  # nth in the dict thats sorted by frequency descending
         if frequency <= 3 and not allow_outliers:
-            logger.debug(f"Most frequent amount {amount} has low frequency {frequency}. Assumed to be an outlier. Defaulting to 0.")
+            logger.debug(
+                f"Most frequent amount {amount} has low frequency {frequency}. Assumed to be an outlier. Defaulting to 0."
+            )
             return 0
         return amount
 
@@ -271,7 +281,6 @@ class Analysis:
             }
         """
 
-
         # Next, determine the most frequent upgrade cost & scrap reward
         standard_cost_and_scrap = {}
         for module_rarity_ref, levels_data in frequency_map.items():
@@ -285,28 +294,32 @@ class Analysis:
                         standard_cost_and_scrap[module_rarity_ref][level][currency_ref] = {}
 
                     # Determine most frequent scrap reward
-                    scrap_rewards_freq = type_data.get('scrap_reward', {})
+                    scrap_rewards_freq = type_data.get("scrap_reward", {})
                     if scrap_rewards_freq:
                         most_frequent_scrap_reward = self.get_most_freq_amount(scrap_rewards_freq)
-                        standard_cost_and_scrap[module_rarity_ref][level][currency_ref]['scrap_reward'] = most_frequent_scrap_reward
-                    
+                        standard_cost_and_scrap[module_rarity_ref][level][currency_ref]["scrap_reward"] = (
+                            most_frequent_scrap_reward
+                        )
+
                     # Determine most frequent upgrade cost
-                    upgrade_costs_freq = type_data.get('upgrade_cost', {})
+                    upgrade_costs_freq = type_data.get("upgrade_cost", {})
                     if upgrade_costs_freq:
                         most_frequent_upgrade_cost = self.get_most_freq_amount(upgrade_costs_freq)
-                        standard_cost_and_scrap[module_rarity_ref][level][currency_ref]['upgrade_cost'] = most_frequent_upgrade_cost
+                        standard_cost_and_scrap[module_rarity_ref][level][currency_ref]["upgrade_cost"] = (
+                            most_frequent_upgrade_cost
+                        )
 
         # Then, ensure upgrade_cost and scrap_reward in each entry, default to 0 otherwise
         for levels_data in standard_cost_and_scrap.values():
             for currency_data in levels_data.values():
                 for cost_and_scrap in currency_data.values():
-                    if 'upgrade_cost' not in cost_and_scrap:
-                        cost_and_scrap['upgrade_cost'] = 0
-                    if 'scrap_reward' not in cost_and_scrap:
-                        cost_and_scrap['scrap_reward'] = 0
+                    if "upgrade_cost" not in cost_and_scrap:
+                        cost_and_scrap["upgrade_cost"] = 0
+                    if "scrap_reward" not in cost_and_scrap:
+                        cost_and_scrap["scrap_reward"] = 0
 
         return standard_cost_and_scrap
-    
+
     def get_relative_cost(self, standard_cost, discounted_cost):
         """
         Returns:
@@ -321,11 +334,10 @@ class Analysis:
         if standard_cost == 0:
             raise ValueError("Standard cost cannot be zero when calculating relative cost.")
         return {
-            'cost': discounted_cost,
-            'difference': discounted_cost - standard_cost,
-            'percent_difference': (discounted_cost - standard_cost) / standard_cost if standard_cost != 0 else 0,
+            "cost": discounted_cost,
+            "difference": discounted_cost - standard_cost,
+            "percent_difference": (discounted_cost - standard_cost) / standard_cost if standard_cost != 0 else 0,
         }
-    
 
     def determine_discount_cost(self, standard_cost_and_scrap):
         """
@@ -358,7 +370,7 @@ class Analysis:
                 cumulative_standard = 0
                 rarity_standard = standard_cost_and_scrap.get(module_rarity_ref, {})
                 for level, standard_level_data in rarity_standard.items():
-                    standard_cost = standard_level_data.get(currency_ref, {}).get('upgrade_cost', 0)
+                    standard_cost = standard_level_data.get(currency_ref, {}).get("upgrade_cost", 0)
                     discounted_price = level_prices.get(level)
                     if discounted_price is not None:
                         # Only count this level in the cumulative if it has a discount entry,
@@ -374,7 +386,6 @@ class Analysis:
                 }
         return discount_cost
 
-
     ####################################################
     #      Level Diffs, per module and per stat        #
     ####################################################
@@ -384,16 +395,16 @@ class Analysis:
             level_max = {}
 
             # Extract level data from both attrs
-            level_data_attrs = ['module_scalars', 'abilities_scalars']
+            level_data_attrs = ["module_scalars", "abilities_scalars"]
             for attr in level_data_attrs:
                 attr_data = getattr(module, attr, None)
 
                 def process_attr(attr_data):
                     if attr_data is None:
                         return
-                    if 'levels' not in attr_data:
+                    if "levels" not in attr_data:
                         return
-                    attr_data = attr_data['levels']
+                    attr_data = attr_data["levels"]
 
                     # Add to level base and max for each one
                     def add_category(data):
@@ -408,7 +419,10 @@ class Analysis:
                                     target_dict[key] = value
                                 else:
                                     if target_dict[key] != value:
-                                        logger.error(f"Structure change: Conflict detected for module {module.id} key {key}: existing value {target_dict[key]}, new value {value}. Keeping existing value.")
+                                        logger.error(
+                                            f"Structure change: Conflict detected for module {module.id} key {key}: existing value {target_dict[key]}, new value {value}. Keeping existing value."
+                                        )
+
                         update_no_conflict(level_base, this_lvl_base)
                         update_no_conflict(level_max, this_lvl_max)
 
@@ -421,12 +435,12 @@ class Analysis:
                     process_attr(attr_data)
 
             return level_base, level_max
-        
+
         def calc_diff(val1, val2, module_ref):
             if not isinstance(val1, (int, float)) or not isinstance(val2, (int, float)):
                 raise TypeError(f"Invalid type for value in module {module_ref}, val1 {val1} val2 {val2}")
             if val1 == 0 and val2 == 0:
-                diff_value = 0 #no div by 0 necessary to deem this true
+                diff_value = 0  # no div by 0 necessary to deem this true
             elif val1 != 0:
                 diff_value = (val2 - val1) / val1
             else:
@@ -443,14 +457,25 @@ class Analysis:
                 distinct_stat_keys.add(stat)
 
         superficial_keys = {
-            'Health', 'Level', 'Def', 'Atk', 'Mob', 'AbilityPower',
-            'ModuleClass_1', 'ModuleClass_2', 'ModuleTag_1', 'ModuleTag_2',
-            'ModuleFaction', 'FirePower', 'bIsPerk',
-            'ArmorDPS', 'ShieldDPS' #for now. these are UI numbers and are often wrong. will do real dps calcs later.
+            "Health",
+            "Level",
+            "Def",
+            "Atk",
+            "Mob",
+            "AbilityPower",
+            "ModuleClass_1",
+            "ModuleClass_2",
+            "ModuleTag_1",
+            "ModuleTag_2",
+            "ModuleFaction",
+            "FirePower",
+            "bIsPerk",
+            "ArmorDPS",
+            "ShieldDPS",  # for now. these are UI numbers and are often wrong. will do real dps calcs later.
         }
 
         for module_id, module in Module.objects.items():
-            if getattr(module, 'production_status', None) != 'Ready':
+            if getattr(module, "production_status", None) != "Ready":
                 continue
             logger.debug(f"Analyzing level differences for module: {module_id}")
             level_base, level_max = extract_base_and_max(module)
@@ -464,21 +489,16 @@ class Analysis:
             module_ref = Module.id_to_ref(module_id)
             for key in level_base.keys():
                 logger.debug(f"Calculating diff for key: {key} in module: {module_id}")
-                if key in superficial_keys or key in {'scrap_rewards_refs', 'upgrade_cost_ref'}:
+                if key in superficial_keys or key in {"scrap_rewards_refs", "upgrade_cost_ref"}:
                     continue
                 add_diff(key, calc_diff(level_base[key], level_max[key], module_ref))
 
-            level_diffs[module_ref] = {
-                'stats_percent_increase': dict(sorted(diff.items()))
-            }
+            level_diffs[module_ref] = {"stats_percent_increase": dict(sorted(diff.items()))}
 
-        return {
-            'level_diffs': level_diffs,
-            'distinct_stat_keys': distinct_stat_keys
-        }
+        return {"level_diffs": level_diffs, "distinct_stat_keys": distinct_stat_keys}
 
     def get_ranks_per_stat(self, level_diffs_by_module, distinct_stat_keys):
-        stat_keys_to_not_rank = {'PrimaryParameter', 'SecondaryParameter'}
+        stat_keys_to_not_rank = {"PrimaryParameter", "SecondaryParameter"}
         stat_keys_to_rank = [key for key in distinct_stat_keys if key not in stat_keys_to_not_rank]
 
         from wrfdb_parser.parse.parsers.stat import Stat
@@ -488,23 +508,26 @@ class Analysis:
             for stat_key in stat_ranks:
                 module_increases = []
                 for module_id, module_diff_data in level_diffs_by_module.items():
-                    percent_increase = module_diff_data['stats_percent_increase'].get(stat_key)
+                    percent_increase = module_diff_data["stats_percent_increase"].get(stat_key)
                     if percent_increase is not None:
                         module_increases.append((module_id, percent_increase))
-                
+
                 stat_obj = Stat.objects.get(stat_key)
                 if stat_obj is not None:
                     module_stat = ModuleStat.get_from_ref(stat_obj.module_stat_ref)
-                    more_is_better = getattr(module_stat, 'more_is_better', True)
+                    more_is_better = getattr(module_stat, "more_is_better", True)
                 else:
                     logger.warning(f"Stat {stat_key} not found in Stat.objects. Defaulting to more_is_better = True")
                     more_is_better = True
 
                 should_reverse = not more_is_better
-                module_increases.sort(key=lambda x: (float('-inf') if isinstance(x[1], str) else x[1]), reverse=should_reverse)
+                module_increases.sort(
+                    key=lambda x: float("-inf") if isinstance(x[1], str) else x[1], reverse=should_reverse
+                )
                 for rank, (module_id, _) in enumerate(module_increases[::-1]):
                     stat_ranks[stat_key][module_id] = rank
             return stat_ranks
+
         return rank_stats(level_diffs_by_module, stat_keys_to_rank)
 
     @staticmethod
@@ -512,8 +535,11 @@ class Analysis:
         per_module_ranks = {}
         for module_id in module_ids:
             my_module_ranks = {
-                stat: stat_ranks[stat].get(module_id, 0) / len(stat_ranks[stat]) if stat in stat_ranks and len(stat_ranks[stat]) > 0 else 0
-                for stat in stat_ranks if module_id in stat_ranks[stat]
+                stat: stat_ranks[stat].get(module_id, 0) / len(stat_ranks[stat])
+                if stat in stat_ranks and len(stat_ranks[stat]) > 0
+                else 0
+                for stat in stat_ranks
+                if module_id in stat_ranks[stat]
             }
             per_module_ranks[module_id] = dict(sorted(my_module_ranks.items()))
         return per_module_ranks
@@ -522,13 +548,13 @@ class Analysis:
     def get_level_diffs_per_stat(level_diffs_by_module, stat_ranks):
         verbose_stat_ranks = {
             stat_key: {
-                module_id: level_diffs_by_module[module_id]['stats_percent_increase'][stat_key]
+                module_id: level_diffs_by_module[module_id]["stats_percent_increase"][stat_key]
                 for module_id in stat_rank
             }
             for stat_key, stat_rank in stat_ranks.items()
         }
         return verbose_stat_ranks
-    
+
     ############################
     #   Module Upgrade Costs   #
     ############################
@@ -541,7 +567,7 @@ class Analysis:
             upgrade_costs_dict = {
                 <currency_ref>: <total_upgrade_cost_amount>,
             }
-            
+
         """
         module_upgrade_costs = {}
 
@@ -563,7 +589,7 @@ class Analysis:
 
             found_nonzero_pairs = []
             for currency_ref, cost_and_scrap in cost_scrap_data.items():
-                upgrade_cost = cost_and_scrap.get('upgrade_cost', 0)
+                upgrade_cost = cost_and_scrap.get("upgrade_cost", 0)
                 if upgrade_cost > 0:
                     found_nonzero_pairs.append((currency_ref, upgrade_cost))
             if len(found_nonzero_pairs) == 0:
@@ -573,13 +599,13 @@ class Analysis:
             else:
                 logger.error(f"Structure change: multiple non-zero upgrade costs found: {found_nonzero_pairs}")
                 return None
-        
+
         logger.debug(f"Getting upgrade costs for module: {module_ref}")
         module = Module.get_from_ref(module_ref)
-        if getattr(module, 'production_status', None) != 'Ready':
+        if getattr(module, "production_status", None) != "Ready":
             return None
         module_rarity_ref = module.module_rarity_ref
-        module_type_ref = getattr(module, 'module_type_ref', '')
+        module_type_ref = getattr(module, "module_type_ref", "")
         module_type = ModuleType.get_from_ref(module_type_ref)
         module_category_ref = module_type.module_category_ref
 
@@ -598,7 +624,7 @@ class Analysis:
                 module_upgrade_costs[currency_ref] += upgrade_cost_amount
 
         return module_upgrade_costs, module_category_ref
-    
+
     def get_modules_upgrade_costs(self, standard_cost_and_scrap):
         """
         Returns:
@@ -621,7 +647,7 @@ class Analysis:
             upgrade_costs, module_category_ref = result
             modules_upgrade_costs[module_id] = {
                 "module_category_ref": module_category_ref,
-                "upgrade_costs": upgrade_costs
+                "upgrade_costs": upgrade_costs,
             }
         return modules_upgrade_costs
 
@@ -639,12 +665,12 @@ class Analysis:
                 continue
             this_module_upgrade_costs = this_module_upgrade["upgrade_costs"]
             for currency_ref, upgrade_cost_amount in this_module_upgrade_costs.items():
-                if 'total_upgrade_cost' not in level_diffs_by_module[module_id]:
-                    level_diffs_by_module[module_id]['total_upgrade_cost'] = {}
-                level_diffs_by_module[module_id]['total_upgrade_cost'][f'{currency_ref}'] = upgrade_cost_amount
+                if "total_upgrade_cost" not in level_diffs_by_module[module_id]:
+                    level_diffs_by_module[module_id]["total_upgrade_cost"] = {}
+                level_diffs_by_module[module_id]["total_upgrade_cost"][f"{currency_ref}"] = upgrade_cost_amount
 
         return level_diffs_by_module
-    
+
     ################################
     # Factory preset upgrade costs #
     ################################
@@ -670,15 +696,16 @@ class Analysis:
         """
         # category_name: [module_category_ref]
         category_map = {
-            "weapons": ['OBJID_ModuleCategory::DA_ModuleCategory_Weapon.0'],
+            "weapons": ["OBJID_ModuleCategory::DA_ModuleCategory_Weapon.0"],
             "frame": [
-                'OBJID_ModuleCategory::DA_ModuleCategory_Torso.0',
-                'OBJID_ModuleCategory::DA_ModuleCategory_Chassis.0',
-                'OBJID_ModuleCategory::DA_ModuleCategory_Shoulder.0',
+                "OBJID_ModuleCategory::DA_ModuleCategory_Torso.0",
+                "OBJID_ModuleCategory::DA_ModuleCategory_Chassis.0",
+                "OBJID_ModuleCategory::DA_ModuleCategory_Shoulder.0",
             ],
-            "gears": ['OBJID_ModuleCategory::DA_ModuleCategory_Ability.0'],
-            "total": [] #special case to sum all
+            "gears": ["OBJID_ModuleCategory::DA_ModuleCategory_Ability.0"],
+            "total": [],  # special case to sum all
         }
+
         def register_upgrade_costs_to_category(module_category_ref, upgrade_costs, preset_costs):
             for category_name, category_module_refs in category_map.items():
                 if category_name == "total" or module_category_ref in category_module_refs:
@@ -692,19 +719,24 @@ class Analysis:
         character_preset_costs = {}
         for _, fpreset in CharacterPreset.objects.items():
             fpreset_ref = fpreset.to_ref()
-            if not hasattr(fpreset, 'is_factory_preset') or not fpreset.is_factory_preset: #only look at factory presets, as character presets includes ai bots
+            if (
+                not hasattr(fpreset, "is_factory_preset") or not fpreset.is_factory_preset
+            ):  # only look at factory presets, as character presets includes ai bots
                 continue
             for module_data in fpreset.modules:
-                module_ref = module_data['module_ref']
-                this_module_upgrade_costs, module_category_ref = self.get_module_upgrade_costs(module_ref, standard_cost_and_scrap)
+                module_ref = module_data["module_ref"]
+                this_module_upgrade_costs, module_category_ref = self.get_module_upgrade_costs(
+                    module_ref, standard_cost_and_scrap
+                )
 
                 # For each currency_ref, add to the fpreset's total
                 if fpreset_ref not in character_preset_costs:
                     character_preset_costs[fpreset_ref] = {}
-                register_upgrade_costs_to_category(module_category_ref, this_module_upgrade_costs, character_preset_costs[fpreset_ref])
+                register_upgrade_costs_to_category(
+                    module_category_ref, this_module_upgrade_costs, character_preset_costs[fpreset_ref]
+                )
 
         return character_preset_costs
-    
 
     ############################
     # Grand total upgrade cost #
@@ -713,14 +745,14 @@ class Analysis:
         total_upgrade_costs = {}  # <currency_ref>: <total_upgrade_cost_amount>
         for module_id, module in Module.objects.items():
             # Ensure its production ready module
-            if getattr(module, 'production_status', None) != 'Ready':
+            if getattr(module, "production_status", None) != "Ready":
                 continue
 
             # Determine the non-zero upgrade cost for this module
             this_module_upgrade = modules_upgrade_costs[module_id]
             this_module_upgrade_costs = this_module_upgrade["upgrade_costs"]
             module_category_ref = this_module_upgrade["module_category_ref"]
-            is_shoulder = module_category_ref == 'DA_ModuleCategory_Shoulder.0'
+            is_shoulder = module_category_ref == "DA_ModuleCategory_Shoulder.0"
             quantity = 2 if is_shoulder else 1
 
             # Add to grand total
@@ -730,12 +762,11 @@ class Analysis:
                 total_upgrade_costs[currency_ref] += upgrade_cost_amount * quantity
 
         return total_upgrade_costs
-    
 
     #####################################
     # Primary & SecondaryParameter Gear #
     #####################################
-    def get_pattern_string(self, module_stat, stat_type: Literal['primary', 'secondary'], localization):
+    def get_pattern_string(self, module_stat, stat_type: Literal["primary", "secondary"], localization):
         """
         Example:
             unit_pattern: {Amount}{Unit}
@@ -745,30 +776,33 @@ class Analysis:
             {Primary-}%
         """
         stat_type_to_localization_key = {
-            'primary': 'ModuleInfo_Primary',
-            'secondary': 'ModuleInfo_Secondary',
+            "primary": "ModuleInfo_Primary",
+            "secondary": "ModuleInfo_Secondary",
         }
-        stat_type_localized = localization.localize(table_namespace='ModuleStatKeys',
-                                                    key=stat_type_to_localization_key[stat_type])
+        stat_type_localized = localization.localize(
+            table_namespace="ModuleStatKeys", key=stat_type_to_localization_key[stat_type]
+        )
 
-        unit_name = getattr(module_stat, 'unit_name', None)
+        unit_name = getattr(module_stat, "unit_name", None)
         if unit_name:
-            unit_name_str = localization.localize_from_name(unit_name) # "%"
+            unit_name_str = localization.localize_from_name(unit_name)  # "%"
         else:
             unit_name_str = ""
 
-        unit_pattern = getattr(module_stat, 'unit_pattern', None)
+        unit_pattern = getattr(module_stat, "unit_pattern", None)
         if unit_pattern:
             unit_pattern_str = localization.localize_from_name(unit_pattern)
         else:
-            unit_pattern_str = "" # "{Amount}{Unit}"
+            unit_pattern_str = ""  # "{Amount}{Unit}"
 
-        more_is_better = getattr(module_stat, 'more_is_better', True) # True or False(None means true)
+        more_is_better = getattr(module_stat, "more_is_better", True)  # True or False(None means true)
         if not more_is_better:
             logger.debug(f"Stat {module_stat.id} is used in ability and is more_is_better == False. Update handling.")
 
         value_modifier_indicator = module_stat.get_ui_value_format_indicator()
-        stat_type_exp_str = "{**" + stat_type_localized + '.' + value_modifier_indicator + "**}" # 'primary' or 'secondary'
+        stat_type_exp_str = (
+            "{**" + stat_type_localized + "." + value_modifier_indicator + "**}"
+        )  # 'primary' or 'secondary'
 
         if unit_pattern_str:
             pattern_string = unit_pattern_str.replace("{Amount}", stat_type_exp_str)
@@ -788,22 +822,24 @@ class Analysis:
             pattern_string: example "
         """
 
-        primary_short_key = primary_module_stat.short_key # "Resist"
-        secondary_short_key = secondary_module_stat.short_key # "Duration"
-        primary_pattern = self.get_pattern_string(primary_module_stat, 'primary', localization)
-        secondary_pattern = self.get_pattern_string(secondary_module_stat, 'secondary', localization)
+        primary_short_key = primary_module_stat.short_key  # "Resist"
+        secondary_short_key = secondary_module_stat.short_key  # "Duration"
+        primary_pattern = self.get_pattern_string(primary_module_stat, "primary", localization)
+        secondary_pattern = self.get_pattern_string(secondary_module_stat, "secondary", localization)
         desc = desc.replace(f"{{{primary_short_key}}}", primary_pattern)
         desc = desc.replace(f"{{{secondary_short_key}}}", secondary_pattern)
         return desc
-    
+
     # For a given ability scalar index, get the primary or secondary stat object
-    def get_ability_stat(self, module, i, stat_type: Literal['primary', 'secondary']):
+    def get_ability_stat(self, module, i, stat_type: Literal["primary", "secondary"]):
         ability_scalars = module.abilities_scalars
         if i >= len(ability_scalars):
-            logger.error(f"Module {module.id}: ability index {i} out of range for {len(ability_scalars)} scalers; skipping")
+            logger.error(
+                f"Module {module.id}: ability index {i} out of range for {len(ability_scalars)} scalers; skipping"
+            )
             return None
         scalars = ability_scalars[i]
-        stat_ref_key = f'{stat_type}_stat_ref'
+        stat_ref_key = f"{stat_type}_stat_ref"
         stat_ref = scalars.get(stat_ref_key)
         if stat_ref is None:
             return None
@@ -825,24 +861,24 @@ class Analysis:
         """
         logger.debug("Analyzing Primary & SecondaryParameter gear modules")
         result = {}
-        
+
         for lang_code, localization in Localization.objects.items():
             result[lang_code] = {}
 
             for module_id, module in Module.objects.items():
                 # Skip if missing critical attributes
-                if not hasattr(module, 'production_status') or module.production_status != 'Ready':
+                if not hasattr(module, "production_status") or module.production_status != "Ready":
                     continue
-                if not hasattr(module, 'module_type_ref'):
+                if not hasattr(module, "module_type_ref"):
                     continue
 
                 # Determine module category
                 module_type = ModuleType.get_from_ref(module.module_type_ref)
                 module_type_ref = module_type.id
                 category = localization.localize_from_name(module_type.name)
-                module_type_character_type = getattr(module_type, 'character_type', "Robot")
+                module_type_character_type = getattr(module_type, "character_type", "Robot")
                 if module_type_character_type != "Robot":
-                    continue # skip Titan abilities as theres presently no param buffs for them
+                    continue  # skip Titan abilities as theres presently no param buffs for them
 
                 def add_category_if_missing():
                     if category not in result[lang_code]:
@@ -853,27 +889,31 @@ class Analysis:
                     if primary_stat is None and secondary_stat is None:
                         return False
                     if primary_stat is None or secondary_stat is None:
-                        logger.error(f"Structure change: Ability has only one of Primary or SecondaryParameter set in module {module_id}.")
+                        logger.error(
+                            f"Structure change: Ability has only one of Primary or SecondaryParameter set in module {module_id}."
+                        )
                         return False
                     return True
-                
+
                 module_name_str = localization.localize_from_name(module.name)
 
                 # Determine from abilities_scalars and character_module_mounts
-                if hasattr(module, 'abilities_scalars') and hasattr(module, 'character_module_mounts'):
+                if hasattr(module, "abilities_scalars") and hasattr(module, "character_module_mounts"):
                     # Get ability ids from character module. Verify only one character module mount
                     character_module_mounts = module.character_module_mounts
                     if len(character_module_mounts) > 1 and not mounts_are_mirrored(character_module_mounts):
-                        logger.error(f"Structure change: Module {module_id} with abilities_scalars has multiple character module mounts.")
-                    character_module_ref = character_module_mounts[0]['character_module_ref']
+                        logger.error(
+                            f"Structure change: Module {module_id} with abilities_scalars has multiple character module mounts."
+                        )
+                    character_module_ref = character_module_mounts[0]["character_module_ref"]
                     character_module = CharacterModule.get_from_ref(character_module_ref)
                     abilities_refs = character_module.abilities_refs
 
                     # Add each ability's formatted description
                     for i, ability_ref in enumerate(abilities_refs):
                         ability = Ability.get_from_ref(ability_ref)
-                        ability_name = getattr(ability, 'name', None)
-                        ability_description = getattr(ability, 'description', None)
+                        ability_name = getattr(ability, "name", None)
+                        ability_description = getattr(ability, "description", None)
                         if ability_name is None:
                             abi_name_localized = f"Unnamed Ability {ability_ref}"
                         else:
@@ -881,24 +921,30 @@ class Analysis:
                         if ability_description is None:
                             abi_desc_localized = f"No Description for Ability {ability_ref}"
                         else:
-                            abi_desc_localized = localization.localize_from_name(ability_description) # "Deploys a device that reduces damage by {Resist} for {Duration}"
-                        
+                            abi_desc_localized = localization.localize_from_name(
+                                ability_description
+                            )  # "Deploys a device that reduces damage by {Resist} for {Duration}"
+
                         # Get primary and secondary stat's short key, which is whats referenced in the description
-                        primary_stat = self.get_ability_stat(module, i, 'primary')
-                        secondary_stat = self.get_ability_stat(module, i, 'secondary')
+                        primary_stat = self.get_ability_stat(module, i, "primary")
+                        secondary_stat = self.get_ability_stat(module, i, "secondary")
                         if not validate_param_presence(primary_stat, secondary_stat):
                             continue
 
                         abi_name_str = f"{module_name_str}'s {abi_name_localized}"
-                        
-                        logger.debug(f"Creating parameterized description for ability {ability_ref} for module {module_id} from abilities_scalars")
+
+                        logger.debug(
+                            f"Creating parameterized description for ability {ability_ref} for module {module_id} from abilities_scalars"
+                        )
                         add_category_if_missing()
-                        result[lang_code][category][abi_name_str] = self.format_description(abi_desc_localized, primary_stat, secondary_stat, localization)
+                        result[lang_code][category][abi_name_str] = self.format_description(
+                            abi_desc_localized, primary_stat, secondary_stat, localization
+                        )
                 # Determine from module alone
-                elif module_type_ref in ['DA_ModuleType_Ability3.0', 'DA_ModuleType_Ability4.0']: #skip shoulder type
+                elif module_type_ref in ["DA_ModuleType_Ability3.0", "DA_ModuleType_Ability4.0"]:  # skip shoulder type
                     abi_name = module_name_str
                     abi_desc = localization.localize_from_name(module.description)
-                    
+
                     module_scalars = module.module_scalars
                     primary_stat = ModuleStat.get_from_ref(module_scalars["primary_stat_ref"])
                     secondary_stat = ModuleStat.get_from_ref(module_scalars["secondary_stat_ref"])
@@ -907,10 +953,12 @@ class Analysis:
 
                     logger.debug(f"Creating parameterized description for ability module {module_id} from module alone")
                     add_category_if_missing()
-                    result[lang_code][category][abi_name] = self.format_description(abi_desc, primary_stat, secondary_stat, localization)
+                    result[lang_code][category][abi_name] = self.format_description(
+                        abi_desc, primary_stat, secondary_stat, localization
+                    )
 
         return result
-    
+
     def generate_ability_descriptions_md(self, ability_descriptions):
         """
         ability_descriptions = {
@@ -931,86 +979,81 @@ class Analysis:
                 md_lines.append(f"## {category_name}\n")
                 for ability_name, description in abilities.items():
                     md_lines.append(f"* {ability_name}: {description}")
-                md_lines.append("") #blank line between categories
-            result += "\n".join(md_lines)+"\n\n"
-        return result.rstrip() #trim trailing newlines
+                md_lines.append("")  # blank line between categories
+            result += "\n".join(md_lines) + "\n\n"
+        return result.rstrip()  # trim trailing newlines
 
-    
-    
     def analyze_shoulder_profiles(self):
         profiles = {}
         for module in Module.objects.values():
-            if 'Shoulder' not in module.id:
+            if "Shoulder" not in module.id:
                 continue
-                
-            if getattr(module, 'production_status', None) != 'Ready':
+
+            if getattr(module, "production_status", None) != "Ready":
                 continue
-                
-            scalars = getattr(module, 'module_scalars', {})
-            levels = scalars.get('levels', {})
-            variables = levels.get('variables', [])
-            constants = levels.get('constants', {})
-            
-            weight_drain = constants.get('WeightDrain', 0.0)
+
+            scalars = getattr(module, "module_scalars", {})
+            levels = scalars.get("levels", {})
+            variables = levels.get("variables", [])
+            constants = levels.get("constants", {})
+
+            weight_drain = constants.get("WeightDrain", 0.0)
             if weight_drain == 0.0:
                 continue
-            
+
             light_slots = 0
             heavy_slots = 0
-            
-            for socket_type_ref in getattr(module, 'module_socket_type_refs', []):
+
+            for socket_type_ref in getattr(module, "module_socket_type_refs", []):
                 id = ModuleSocketType.get_from_ref(socket_type_ref).id
-                if id == 'DA_ModuleSocketType_WeaponHeavy.0':
+                if id == "DA_ModuleSocketType_WeaponHeavy.0":
                     heavy_slots += 1
-                elif id == 'DA_ModuleSocketType_Weapon.0':
+                elif id == "DA_ModuleSocketType_Weapon.0":
                     light_slots += 1
-                    
+
             group_key = (weight_drain, light_slots, heavy_slots)
-            
+
             if group_key not in profiles:
                 profiles[group_key] = {
-                    'weight_drain': weight_drain,
-                    'light_slots': light_slots,
-                    'heavy_slots': heavy_slots,
-                    'shoulders': []
+                    "weight_drain": weight_drain,
+                    "light_slots": light_slots,
+                    "heavy_slots": heavy_slots,
+                    "shoulders": [],
                 }
-                
+
             def get_stat(lvl_index, stat_name):
                 if lvl_index < len(variables) and stat_name in variables[lvl_index]:
                     return variables[lvl_index][stat_name]
                 return constants.get(stat_name, 0.0)
-                
-            shoulder_data = {
-                'shoulder_module_ref': module.to_ref(),
-                'levels': {}
-            }
-            
+
+            shoulder_data = {"shoulder_module_ref": module.to_ref(), "levels": {}}
+
             for lvl in range(1, 14):
                 lvl_index = lvl - 1
-                armor = get_stat(lvl_index, 'Armor')
-                shield = get_stat(lvl_index, 'ShieldAmount')
-                regen_per_second = get_stat(lvl_index, 'ShieldRegeneration')
-                cooldown_red = get_stat(lvl_index, 'ShieldDelayReduction')
-                
-                rech_delay = get_stat(lvl_index, 'RechargeDelay')
-                rech_time = get_stat(lvl_index, 'RechargeTime')
-                total = get_stat(lvl_index, 'DelayAndRechargeTotal')
-                
-                shoulder_data['levels'][str(lvl)] = {
-                    'Armor': armor,
-                    'ShieldAmount': shield,
-                    'ShieldDelayReduction': cooldown_red,
-                    'ShieldRegeneration': regen_per_second,
-                    'RechargeDelay': rech_delay,
-                    'RechargeTime': rech_time,
-                    'DelayAndRechargeTotal': total
+                armor = get_stat(lvl_index, "Armor")
+                shield = get_stat(lvl_index, "ShieldAmount")
+                regen_per_second = get_stat(lvl_index, "ShieldRegeneration")
+                cooldown_red = get_stat(lvl_index, "ShieldDelayReduction")
+
+                rech_delay = get_stat(lvl_index, "RechargeDelay")
+                rech_time = get_stat(lvl_index, "RechargeTime")
+                total = get_stat(lvl_index, "DelayAndRechargeTotal")
+
+                shoulder_data["levels"][str(lvl)] = {
+                    "Armor": armor,
+                    "ShieldAmount": shield,
+                    "ShieldDelayReduction": cooldown_red,
+                    "ShieldRegeneration": regen_per_second,
+                    "RechargeDelay": rech_delay,
+                    "RechargeTime": rech_time,
+                    "DelayAndRechargeTotal": total,
                 }
-                
-            profiles[group_key]['shoulders'].append(shoulder_data)
-            
+
+            profiles[group_key]["shoulders"].append(shoulder_data)
+
         sorted_profiles = list(profiles.values())
-        sorted_profiles.sort(key=lambda x: (x['weight_drain'], x['heavy_slots'], x['light_slots']))
-            
+        sorted_profiles.sort(key=lambda x: (x["weight_drain"], x["heavy_slots"], x["light_slots"]))
+
         return sorted_profiles
 
     ##########################
@@ -1020,20 +1063,25 @@ class Analysis:
         """Return self as one dictionary, keyed by the future file name."""
         res = {}
 
-        res["json"] =sort_dict(round_dict_values({
-            'level_diffs_by_module': self.level_diffs_by_module,
-            'level_diffs_by_stat': self.level_diffs_by_stat,
-            'cost_scrap_frequency_map': self.cost_scrap_frequency_map,
-            'standard_cost_and_scrap': self.standard_cost_and_scrap,
-            'discount_cost': self.discount_cost,
-            'total_upgrade_costs': self.total_upgrade_costs,
-            'factory_preset_upgrade_costs': self.factory_preset_upgrade_costs,
-            'ability_primary_secondary_descriptions': self.ability_primary_secondary_descriptions,
-            'shoulder_profiles': self.shoulder_profiles,
-        }), 2)
+        res["json"] = sort_dict(
+            round_dict_values(
+                {
+                    "level_diffs_by_module": self.level_diffs_by_module,
+                    "level_diffs_by_stat": self.level_diffs_by_stat,
+                    "cost_scrap_frequency_map": self.cost_scrap_frequency_map,
+                    "standard_cost_and_scrap": self.standard_cost_and_scrap,
+                    "discount_cost": self.discount_cost,
+                    "total_upgrade_costs": self.total_upgrade_costs,
+                    "factory_preset_upgrade_costs": self.factory_preset_upgrade_costs,
+                    "ability_primary_secondary_descriptions": self.ability_primary_secondary_descriptions,
+                    "shoulder_profiles": self.shoulder_profiles,
+                }
+            ),
+            2,
+        )
 
         res["md"] = {
-            'ability_primary_secondary_descriptions': self.ability_primary_secondary_descriptions_md,
+            "ability_primary_secondary_descriptions": self.ability_primary_secondary_descriptions_md,
         }
 
         return res
@@ -1041,19 +1089,20 @@ class Analysis:
     def to_file(self):
         """Write analysis data to output file."""
         # Create Analysis folder if it doesn't exist
-        analysis_dir = os.path.join(OPTIONS.output_dir, f'{self.__class__.__name__}')
+        analysis_dir = os.path.join(OPTIONS.output_dir, f"{self.__class__.__name__}")
         os.makedirs(analysis_dir, exist_ok=True)
         bundle = self._bundle_self()
         for file_name, data in bundle["json"].items():
-            file_path = os.path.join(analysis_dir, f'{file_name}.json')
+            file_path = os.path.join(analysis_dir, f"{file_name}.json")
             logger.debug(f"Writing analysis data to {file_path}")
-            with open(file_path, 'w', encoding='utf-8') as f:
+            with open(file_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=4)
         for file_name, data in bundle["md"].items():
-            file_path = os.path.join(analysis_dir, f'{file_name}.md')
+            file_path = os.path.join(analysis_dir, f"{file_name}.md")
             logger.debug(f"Writing analysis data to {file_path}")
-            with open(file_path, 'w', encoding='utf-8') as f:
+            with open(file_path, "w", encoding="utf-8") as f:
                 f.write(data)
+
 
 def mounts_are_mirrored(character_module_mounts: list) -> bool:
     """
@@ -1061,13 +1110,15 @@ def mounts_are_mirrored(character_module_mounts: list) -> bool:
     e.g. a paired shoulder (Cerberus Mk. II) whose Left and Right character modules each hold
     a copy of one ability. Its abilities_scalars then describe all mounts equally.
     """
+
     def ability_name_keys(mount):
-        character_module = CharacterModule.get_from_ref(mount['character_module_ref'])
-        names = [getattr(Ability.get_from_ref(ref), 'name', None) for ref in character_module.abilities_refs]
-        return [name.get('Key') if isinstance(name, dict) else name for name in names]
+        character_module = CharacterModule.get_from_ref(mount["character_module_ref"])
+        names = [getattr(Ability.get_from_ref(ref), "name", None) for ref in character_module.abilities_refs]
+        return [name.get("Key") if isinstance(name, dict) else name for name in names]
 
     first_keys = ability_name_keys(character_module_mounts[0])
     return all(ability_name_keys(mount) == first_keys for mount in character_module_mounts[1:])
+
 
 def round_dict_values(d):
     if isinstance(d, dict):
@@ -1077,12 +1128,14 @@ def round_dict_values(d):
     else:
         return round_val(d)
 
+
 def round_val(value):
     if isinstance(value, str):
         return value
     if value is None:
         return value
-    return round(value, 5) #decimal places
+    return round(value, 5)  # decimal places
+
 
 def analyze():
     analysis = Analysis()

@@ -36,7 +36,14 @@ import json
 import re
 
 from loguru import logger
-from wrfdb_parser.utils import OPTIONS, asset_to_asset_path, asset_to_data, asset_path_to_file_path, get_json_data, path_to_file_name
+from wrfdb_parser.utils import (
+    OPTIONS,
+    asset_to_asset_path,
+    asset_to_data,
+    asset_path_to_file_path,
+    get_json_data,
+    path_to_file_name,
+)
 
 RIG_FILE_VERSION = 1
 
@@ -44,7 +51,8 @@ EXECUTE, ZERO, COPY, JUMP_FORWARD, JUMP_BACKWARD = 101, 65, 68, 74, 75
 EXIT, BEGIN_BLOCK, END_BLOCK, JUMP_TO_BRANCH, RUN_INSTRUCTIONS = 80, 81, 82, 100, 102
 
 # What the Site's interpreter implements (src/scripts/movement/rules/mesh_pose/rig), without "::Execute".
-KNOWN_FUNCTIONS = frozenset("""
+KNOWN_FUNCTIONS = frozenset(
+    """
 DISPATCH_RigVMDispatch_ArrayAppend DISPATCH_RigVMDispatch_ArrayGetAtIndex DISPATCH_RigVMDispatch_ArrayGetNum
 DISPATCH_RigVMDispatch_ArrayIterator DISPATCH_RigVMDispatch_BreakStruct DISPATCH_RigVMDispatch_Constant
 DISPATCH_RigVMDispatch_CoreEquals DISPATCH_RigVMDispatch_If
@@ -70,12 +78,20 @@ FRigVMFunction_MathTransformTransformVector FRigVMFunction_MathVectorAdd FRigVMF
 FRigVMFunction_MathVectorDistance FRigVMFunction_MathVectorFloor FRigVMFunction_MathVectorLength
 FRigVMFunction_MathVectorLengthSquared FRigVMFunction_MathVectorMake FRigVMFunction_MathVectorScale
 FRigVMFunction_MathVectorSub FRigVMFunction_MathVectorUnit FRigVMFunction_Sequence FRigVMFunction_TimeOffsetFloat
-""".split())
+""".split()
+)
 
 ELEMENT_TYPES = {1: "bone", 2: "null", 4: "control"}
 CONTROL_TYPES = {1: "float", 4: "position", 6: "rotator", 7: "transform", 9: "euler_transform"}
 # UE's ERigElementType names; First is an alias of Bone, and Null was called Space.
-ELEMENT_TYPE_NAMES = {"None": "none", "First": "bone", "Bone": "bone", "Null": "null", "Space": "null", "Control": "control"}
+ELEMENT_TYPE_NAMES = {
+    "None": "none",
+    "First": "bone",
+    "Bone": "bone",
+    "Null": "null",
+    "Space": "null",
+    "Control": "control",
+}
 # State the VM fills itself, so only its type matters.
 STATE_STRUCTS = ("CachedRigElement", "RigVMInstructionSetExecuteState")
 # The struct type of the variable the native animation instance fills.
@@ -110,7 +126,9 @@ def parse_rigs() -> int:
         try:
             program = rig_program(rig_id, path, get_json_data(asset_path_to_file_path(path)))
         except (RigError, KeyError) as e:
-            logger.error(f"Control Rig {rig_id} could not be parsed, so its chassis has no leg animation: {type(e).__name__}: {e}")
+            logger.error(
+                f"Control Rig {rig_id} could not be parsed, so its chassis has no leg animation: {type(e).__name__}: {e}"
+            )
             continue
         unknown = sorted(set(program["functions"]) - KNOWN_FUNCTIONS)
         if unknown:
@@ -145,13 +163,16 @@ def rig_program(rig_id: str, path: str, exports: list) -> dict:
         "variable_paths": [p["SegmentPath"] for p in vm["ExternalPropertyPathDescriptions"]],
         "functions": [name.split("::")[0] for name in vm["FunctionNamesStorage"]],
         "instructions": [_instruction(i) for i in byte_code["Instructions"]],
-        "branches": [[b["Label"], b["InstructionIndex"], b["ArgumentIndex"], b["FirstInstruction"], b["LastInstruction"]]
-                     for b in byte_code["BranchInfos"]],
+        "branches": [
+            [b["Label"], b["InstructionIndex"], b["ArgumentIndex"], b["FirstInstruction"], b["LastInstruction"]]
+            for b in byte_code["BranchInfos"]
+        ],
         "entries": dict(_entry(e) for e in byte_code["Entries"]),
     }
 
 
 # ---------------- the hierarchy ----------------
+
 
 def _elements(hierarchy: dict) -> list:
     """Every element with its initial pose. The stored current pose is checked to be the same: a run starts from it."""
@@ -211,6 +232,7 @@ def _control(name: str, control: dict) -> dict:
 
 # ---------------- the memory ----------------
 
+
 def _variables(properties: list, defaults: dict) -> list:
     variables = []
     for prop in properties:
@@ -255,7 +277,7 @@ def _memory(storage: dict, values: dict, keep_zero: bool) -> list:
 
 
 def _object_name(ref: dict) -> str:
-    """"Class'RigElementKey'" -> RigElementKey"""
+    """ "Class'RigElementKey'" -> RigElementKey"""
     return ref["ObjectName"].split("'")[1]
 
 
@@ -277,7 +299,7 @@ def _value(value):
     if keys == {"Pitch", "Yaw", "Roll"}:
         return [value["Pitch"], value["Yaw"], value["Roll"]]
     if keys == {"Type", "Name"}:
-        return f'{ELEMENT_TYPE_NAMES[value["Type"].split("::")[-1]]}:{value["Name"]}'
+        return f"{ELEMENT_TYPE_NAMES[value['Type'].split('::')[-1]]}:{value['Name']}"
     return {key: _value(v) for key, v in value.items()}
 
 
@@ -288,10 +310,15 @@ def _is_zero(value) -> bool:
 
 
 def _transform(t: dict) -> list:
-    return [*(t["Translation"][k] for k in "XYZ"), *(t["Rotation"][k] for k in "XYZW"), *(t["Scale3D"][k] for k in "XYZ")]
+    return [
+        *(t["Translation"][k] for k in "XYZ"),
+        *(t["Rotation"][k] for k in "XYZW"),
+        *(t["Scale3D"][k] for k in "XYZ"),
+    ]
 
 
 # ---------------- the program ----------------
+
 
 def _operand(operand: dict) -> list:
     memory, register, path = operand["MemoryType"], operand["RegisterIndex"], operand["RegisterOffset"]

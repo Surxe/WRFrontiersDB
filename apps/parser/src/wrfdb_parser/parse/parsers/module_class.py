@@ -1,9 +1,10 @@
 from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.character_class import CharacterClass
 
+
 class ModuleClass(ParseObject):
     objects = dict()  # Dictionary to hold all ModuleClass instances
-    
+
     def _parse(self):
         props = self.source_data["Properties"]
 

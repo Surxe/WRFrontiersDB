@@ -52,18 +52,18 @@ class MetaDescriptions:
     stat_summaries: dict = field(default_factory=dict)
     """Module id -> language -> {lead, rows: [[{name, value}]]}, as the Site publishes it."""
 
-    def stat_summary(self, object_id: str, lang: str = 'en') -> StatSummary | None:
+    def stat_summary(self, object_id: str, lang: str = "en") -> StatSummary | None:
         raw = self.stat_summaries.get(object_id, {}).get(lang)
         if not raw:
             return None
         rows = tuple(
-            tuple((f['name'], f['value']) for f in row if f.get('name') and f.get('value'))
-            for row in raw.get('rows', [])
+            tuple((f["name"], f["value"]) for f in row if f.get("name") and f.get("value"))
+            for row in raw.get("rows", [])
         )
-        return StatSummary(raw.get('lead', ''), tuple(row for row in rows if row))
+        return StatSummary(raw.get("lead", ""), tuple(row for row in rows if row))
 
-    def get(self, object_type_name: str, object_id: str, lang: str = 'en') -> str:
-        return self.descriptions.get(object_type_name, {}).get(object_id, {}).get(lang, '')
+    def get(self, object_type_name: str, object_id: str, lang: str = "en") -> str:
+        return self.descriptions.get(object_type_name, {}).get(object_id, {}).get(lang, "")
 
     def is_older_than(self, run_id: str) -> bool:
         """Whether a deploy by `run_id` is newer than these (run ids only grow)."""
@@ -72,20 +72,20 @@ class MetaDescriptions:
 
 def fetch(site_url: str, run_id: str | None) -> MetaDescriptions:
     """Fetch the Site's meta descriptions; `run_id` also busts the CDN cache."""
-    url = f'{site_url.rstrip("/")}/meta_descriptions.json'
+    url = f"{site_url.rstrip('/')}/meta_descriptions.json"
     if run_id:
-        url += f'?build={run_id}'
+        url += f"?build={run_id}"
     try:
         with urllib.request.urlopen(url, timeout=FETCH_TIMEOUT_SECONDS) as response:
             doc = json.load(response)
     except (OSError, ValueError) as e:
-        raise MetaDescriptionsError(f'Could not fetch {url}: {e}') from e
-    if not isinstance(doc, dict) or not isinstance(doc.get('descriptions'), dict):
-        raise MetaDescriptionsError(f'{url} has no descriptions object')
-    build_id = doc.get('build_id')
+        raise MetaDescriptionsError(f"Could not fetch {url}: {e}") from e
+    if not isinstance(doc, dict) or not isinstance(doc.get("descriptions"), dict):
+        raise MetaDescriptionsError(f"{url} has no descriptions object")
+    build_id = doc.get("build_id")
     return MetaDescriptions(
         build_id=str(build_id) if build_id is not None else None,
-        version=doc.get('version'),
-        descriptions=doc['descriptions'],
-        stat_summaries=doc.get('stat_summaries') or {},
+        version=doc.get("version"),
+        descriptions=doc["descriptions"],
+        stat_summaries=doc.get("stat_summaries") or {},
     )

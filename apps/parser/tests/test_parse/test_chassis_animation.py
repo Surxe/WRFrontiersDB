@@ -2,9 +2,9 @@ import os
 import unittest
 from unittest import mock
 
-os.environ['SHOULD_PARSE'] = 'false'
-os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')
-os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')
+os.environ["SHOULD_PARSE"] = "false"
+os.environ.setdefault("EXPORT_DIR", "/tmp/test_export")
+os.environ.setdefault("OUTPUT_DIR", "/tmp/test_output")
 
 
 from wrfdb_parser import utils  # noqa: E402
@@ -29,8 +29,13 @@ def keys(*values):
 
 JUMP_CURVE = "/Game/TechAnim/Curve_Jump_Animation_Float.0"
 FOOT_CURVE = "/Game/Curves/Curve_Foot_Vector.0"
-JUMP = {"JumpDuration": 1.2, "PelvisJumpAddition": 350.0, "JetpackFXTurnOffTime": 1.75, "JumpEngineFXTimeRatio": 0.65,
-        "JumpingZPelvisTrajectory": {"ExternalCurve": ref(JUMP_CURVE)}}
+JUMP = {
+    "JumpDuration": 1.2,
+    "PelvisJumpAddition": 350.0,
+    "JetpackFXTurnOffTime": 1.75,
+    "JumpEngineFXTimeRatio": 0.65,
+    "JumpingZPelvisTrajectory": {"ExternalCurve": ref(JUMP_CURVE)},
+}
 
 
 def drift(x):
@@ -40,19 +45,40 @@ def drift(x):
 # Shaped like the 2026-11-05 export: BP_Module_Siren_Chassis's Pelvis component, its animation class and the
 # master class it derives from (every two-legged chassis).
 MASTER = {
-    "GroundJumpSettings": JUMP, "InAirJumpSettings": JUMP, "MaxFootSpeed": 5000.0,
-    "JetpackEngineForcesBurstTime": 0.75, "JetpackEngineForcesPower": 550.0,
+    "GroundJumpSettings": JUMP,
+    "InAirJumpSettings": JUMP,
+    "MaxFootSpeed": 5000.0,
+    "JetpackEngineForcesBurstTime": 0.75,
+    "JetpackEngineForcesPower": 550.0,
     "SpreadValueOverStepPhase": {"EditorCurveData": keys(0, 0.05)},
     "ImpactStepEndData": {"ImpactScale": 1.5, "ImpactSpreadScale": 0.25},
-    "AnimGraphNode_Root": {}, "AnimBlueprintExtension_Base": {}, "UberGraphFrame": {}, "__CustomProperty_AnimProperties_83": {},
-    "WalkingPelvisMovementCounterOffsetSettings": {"PelvisSpringStiffness": {"X": 6.0, "Y": 6.0, "Z": 2.0}, "PelvisSpringMass": {"X": 1.0, "Y": 1.0, "Z": 1.0}},
-    "WalkingCurrentFootAdditionalTrajectory": {"VectorCurves": keys(1, 2), "VectorCurves[1]": keys(3), "VectorCurves[2]": keys(4)},
+    "AnimGraphNode_Root": {},
+    "AnimBlueprintExtension_Base": {},
+    "UberGraphFrame": {},
+    "__CustomProperty_AnimProperties_83": {},
+    "WalkingPelvisMovementCounterOffsetSettings": {
+        "PelvisSpringStiffness": {"X": 6.0, "Y": 6.0, "Z": 2.0},
+        "PelvisSpringMass": {"X": 1.0, "Y": 1.0, "Z": 1.0},
+    },
+    "WalkingCurrentFootAdditionalTrajectory": {
+        "VectorCurves": keys(1, 2),
+        "VectorCurves[1]": keys(3),
+        "VectorCurves[2]": keys(4),
+    },
     "RunningCurrentFootAdditionalTrajectory": {"VectorCurves": keys(5), "VectorCurves[2]": keys(6)},
-    "FootPairs": [{"Left": {"FootSocketName": "FootY_L", "KneePitchRefBone": "ThigY_L", "KneeRollRefBone": "ThigX_L"},
-                   "Right": {"FootSocketName": "FootY_R", "KneePitchRefBone": "ThigY_R", "KneeRollRefBone": "ThigX_R"}}],
-    "DriftingData": {"DriftingRatioTheshold": 0.55, "SurfaceDriftingMultipliers": [
-        {"Key": "PhysicalMaterial'/Engine/PhysMat_Ice.PhysMat_Ice'", "Value": drift(0.5)},
-        {"Key": "PhysicalMaterial'/Game/PM_Snow.PM_Snow'", "Value": drift(0.5)}]},
+    "FootPairs": [
+        {
+            "Left": {"FootSocketName": "FootY_L", "KneePitchRefBone": "ThigY_L", "KneeRollRefBone": "ThigX_L"},
+            "Right": {"FootSocketName": "FootY_R", "KneePitchRefBone": "ThigY_R", "KneeRollRefBone": "ThigX_R"},
+        }
+    ],
+    "DriftingData": {
+        "DriftingRatioTheshold": 0.55,
+        "SurfaceDriftingMultipliers": [
+            {"Key": "PhysicalMaterial'/Engine/PhysMat_Ice.PhysMat_Ice'", "Value": drift(0.5)},
+            {"Key": "PhysicalMaterial'/Game/PM_Snow.PM_Snow'", "Value": drift(0.5)},
+        ],
+    },
 }
 SIREN = {
     "InAirJumpSettings": {"PelvisJumpAddition": 400.0},
@@ -60,8 +86,10 @@ SIREN = {
     "WalkingCurrentFootAdditionalTrajectory": {"VectorCurves[2]": keys(7, 8)},
     "RunningCurrentFootAdditionalTrajectory": {"VectorCurves[2]": {"Keys": []}},
     "RunningOtherFootAdditionalTrajectory": {"VectorCurves": keys(9), "ExternalCurve": ref(FOOT_CURVE)},
-    "DriftingData": {"DriftingRatioTheshold": 0.25, "SurfaceDriftingMultipliers": [
-        {"Key": "PhysicalMaterial'/Game/PM_Snow.PM_Snow'", "Value": drift(0.75)}]},
+    "DriftingData": {
+        "DriftingRatioTheshold": 0.25,
+        "SurfaceDriftingMultipliers": [{"Key": "PhysicalMaterial'/Game/PM_Snow.PM_Snow'", "Value": drift(0.75)}],
+    },
 }
 ASSETS = {
     "/Game/M/BP_Module_Siren_Chassis.5": {"Properties": {"AnimClass": ref("/Game/R/ABP_Siren_Chassis.1")}},
@@ -71,8 +99,10 @@ ASSETS = {
     "/Game/R/ABP_Siren_Chassis.1": {"ClassDefaultObject": ref("/Game/R/ABP_Siren_Chassis.0")},
     "/Game/R/ABP_Siren_Chassis.0": {"Template": ref("/Game/R/ABP_Master_Chassis.0"), "Properties": SIREN},
     "/Game/R/ABP_Master_Chassis.0": {"Properties": MASTER},
-    "/Game/R/ABP_Helios_Chassis.1": {"SuperStruct": {"ObjectName": "Class'SMonowheelChassisAnimInstance'"},
-                                     "ClassDefaultObject": ref("/Game/R/ABP_Helios_Chassis.0")},
+    "/Game/R/ABP_Helios_Chassis.1": {
+        "SuperStruct": {"ObjectName": "Class'SMonowheelChassisAnimInstance'"},
+        "ClassDefaultObject": ref("/Game/R/ABP_Helios_Chassis.0"),
+    },
     JUMP_CURVE: {"Type": "CurveFloat", "Properties": {"FloatCurve": keys(0, -0.45)}},
     FOOT_CURVE: {"Type": "CurveVector", "Properties": {"FloatCurves[1]": keys(10)}},
 }
@@ -102,14 +132,24 @@ class TestChassisAnimation(unittest.TestCase):
     def test_own_values_over_the_master(self):
         parsed = self.siren()
         self.assertEqual(parsed["max_foot_speed"], 5000.0)
-        self.assertEqual(parsed["walking_pelvis_spring"], {"stiffness": {"X": 5.0, "Y": 5.0, "Z": 5.0}, "mass": {"X": 1.0, "Y": 1.0, "Z": 1.0}})
+        self.assertEqual(
+            parsed["walking_pelvis_spring"],
+            {"stiffness": {"X": 5.0, "Y": 5.0, "Z": 5.0}, "mass": {"X": 1.0, "Y": 1.0, "Z": 1.0}},
+        )
         self.assertFalse([name for name in parsed if "node" in name or "custom" in name or "uber" in name])
 
     def test_jump_settings(self):
         parsed = self.siren()
-        self.assertEqual(parsed["ground_jump"], {"duration": 1.2, "pelvis_addition": 350.0, "jets_turn_off_time": 1.75,
-                                                 "jets_burst_ratio": 0.65, "z_trajectory": {
-            "curve_ref": "Curve_Jump_Animation_Float.0", "EditorCurveData": keys(0, -0.45)}})
+        self.assertEqual(
+            parsed["ground_jump"],
+            {
+                "duration": 1.2,
+                "pelvis_addition": 350.0,
+                "jets_turn_off_time": 1.75,
+                "jets_burst_ratio": 0.65,
+                "z_trajectory": {"curve_ref": "Curve_Jump_Animation_Float.0", "EditorCurveData": keys(0, -0.45)},
+            },
+        )
         self.assertEqual(parsed["in_air_jump"], {**parsed["ground_jump"], "pelvis_addition": 400.0})
 
     def test_leg_stepping_settings(self):
@@ -120,32 +160,46 @@ class TestChassisAnimation(unittest.TestCase):
         self.assertEqual(parsed["step_end_impact"], {"scale": 1.5, "spread_scale": 0.25})
 
     def test_vector_curves_merge_per_axis(self):
-        self.assertEqual(self.siren()["walking_current_foot_trajectory"], {"x": curve(1, 2), "y": curve(3), "z": curve(7, 8)})
+        self.assertEqual(
+            self.siren()["walking_current_foot_trajectory"], {"x": curve(1, 2), "y": curve(3), "z": curve(7, 8)}
+        )
 
     def test_a_curve_the_chassis_empties_does_not_keep_the_masters_keys(self):
         self.assertEqual(self.siren()["running_current_foot_trajectory"], {"x": curve(5)})
 
     def test_external_vector_curve_replaces_the_inline_one(self):
-        self.assertEqual(self.siren()["running_other_foot_trajectory"], {"curve_ref": "Curve_Foot_Vector.0", "y": curve(10)})
+        self.assertEqual(
+            self.siren()["running_other_foot_trajectory"], {"curve_ref": "Curve_Foot_Vector.0", "y": curve(10)}
+        )
 
     def test_foot_pairs(self):
-        self.assertEqual(self.siren()["foot_pairs"][0]["left"],
-                         {"foot_bone": "FootY_L", "knee_pitch_ref_bone": "ThigY_L", "knee_roll_ref_bone": "ThigX_L"})
+        self.assertEqual(
+            self.siren()["foot_pairs"][0]["left"],
+            {"foot_bone": "FootY_L", "knee_pitch_ref_bone": "ThigY_L", "knee_roll_ref_bone": "ThigX_L"},
+        )
 
     def test_rig_of_a_two_legged_chassis_only(self):
         abp = {"ABP": ref("/Game/R/ABP_Siren.1")}
-        with mock.patch.dict(SIREN, abp), mock.patch.object(chassis_animation, "p_rig", return_value="CR_Siren_Chassis"):
+        with (
+            mock.patch.dict(SIREN, abp),
+            mock.patch.object(chassis_animation, "p_rig", return_value="CR_Siren_Chassis"),
+        ):
             self.assertEqual(self.siren()["rig_id"], "CR_Siren_Chassis")
             with mock.patch.dict(SIREN, {"FootPairs": MASTER["FootPairs"] * 2}):
                 self.assertNotIn("rig_id", self.siren())
 
     def test_map_entries_merge_by_key(self):
         half, most = {"current_foot": {"X": 0.5, "Y": 0.5}}, {"current_foot": {"X": 0.75, "Y": 0.75}}
-        self.assertEqual(self.siren()["drifting"], {"ratio_threshold": 0.25, "surface_multipliers": {"PhysMat_Ice": half, "PM_Snow": most}})
+        self.assertEqual(
+            self.siren()["drifting"],
+            {"ratio_threshold": 0.25, "surface_multipliers": {"PhysMat_Ice": half, "PM_Snow": most}},
+        )
 
     def test_unknown_property_is_logged(self):
         with mock.patch.dict(SIREN, {"NewSetting": 1.0}), mock.patch.object(utils.logger, "log") as log:
-            chassis_animation.ChassisAnimation("ABP_Siren_Chassis.1", {"ClassDefaultObject": ref("/Game/R/ABP_Siren_Chassis.0")})
+            chassis_animation.ChassisAnimation(
+                "ABP_Siren_Chassis.1", {"ClassDefaultObject": ref("/Game/R/ABP_Siren_Chassis.0")}
+            )
         self.assertIn("NewSetting", log.call_args.args[1])
 
 

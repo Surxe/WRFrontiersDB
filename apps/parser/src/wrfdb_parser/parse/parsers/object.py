@@ -1,9 +1,22 @@
 import os
-from wrfdb_parser.utils import OPTIONS, asset_to_asset_path, path_to_id, asset_path_to_file_path_and_index, get_json_data, logger, merge_dicts, asset_path_to_data, process_key_to_parser_function, sort_dict, parse_context
+from wrfdb_parser.utils import (
+    OPTIONS,
+    asset_to_asset_path,
+    path_to_id,
+    asset_path_to_file_path_and_index,
+    get_json_data,
+    logger,
+    merge_dicts,
+    asset_path_to_data,
+    process_key_to_parser_function,
+    sort_dict,
+    parse_context,
+)
 
 import json
 
-class ParseObject: #generic object that all classes extend
+
+class ParseObject:  # generic object that all classes extend
     objects = dict()  # Dictionary to hold all object instances
 
     def __init__(self, id: str = "", source_data: dict = {}):  # noqa: B006 (compared, never changed)
@@ -11,7 +24,7 @@ class ParseObject: #generic object that all classes extend
         self.id = id
         if id == "" and source_data == {}:
             return
-        if id.startswith('OBJID_'):
+        if id.startswith("OBJID_"):
             raise ValueError(f"Object ID should be just the ID, not the full reference: {id}")
         with parse_context(self):
             self._parse()
@@ -24,7 +37,9 @@ class ParseObject: #generic object that all classes extend
         """
         raise NotImplementedError("Subclasses must implement this method.")
 
-    def _process_key_to_parser_function(self, key_to_parser_function_map, data, log_descriptor="", set_attrs=True, default_configuration=None):
+    def _process_key_to_parser_function(
+        self, key_to_parser_function_map, data, log_descriptor="", set_attrs=True, default_configuration=None
+    ):
         """
         Wrapper method that calls the utility function with self as the object.
         """
@@ -34,7 +49,7 @@ class ParseObject: #generic object that all classes extend
             obj=self,
             log_descriptor=log_descriptor,
             set_attrs=set_attrs,
-            default_configuration=default_configuration
+            default_configuration=default_configuration,
         )
 
     def _parse_from_data(source_data: dict):
@@ -57,8 +72,8 @@ class ParseObject: #generic object that all classes extend
         Returns a dictionary representation of the object, excluding source_data.
         """
         obj_as_dict = self.__dict__
-   
-        keys_to_remove = ['source_data']
+
+        keys_to_remove = ["source_data"]
         for key in keys_to_remove:
             if key in obj_as_dict:
                 del obj_as_dict[key]
@@ -112,7 +127,7 @@ class ParseObject: #generic object that all classes extend
             if not sub_index:
                 index = None
             obj_data = get_json_data(file_path, index)
-            
+
             obj = cls(obj_id, obj_data)
 
         return obj
@@ -130,7 +145,7 @@ class ParseObject: #generic object that all classes extend
         """OBJID_Module::DA_Module_AmmoGen -> DA_Module_AmmoGen"""
         if ref is None:
             raise ValueError(f"Reference string for class {cls.__name__} is None")
-        parts = ref.split('::')
+        parts = ref.split("::")
         if len(parts) != 2:
             raise ValueError(f"Invalid reference string for class {cls.__name__}: {ref}")
         id = parts[1]
@@ -147,27 +162,29 @@ class ParseObject: #generic object that all classes extend
     def get_from_ref(cls, ref: str):
         """Get an object from it's reference string (see to_ref())"""
         return cls.objects[(cls.ref_to_id(ref))]
-    
+
     @classmethod
     def objects_to_dict(cls):
         """
         Returns a dictionary representation of all objects
         """
 
-        new_dict = sort_dict({obj_id: obj.to_dict() for obj_id, obj in cls.objects.items()}, 1) #sort the root layer only
+        new_dict = sort_dict(
+            {obj_id: obj.to_dict() for obj_id, obj in cls.objects.items()}, 1
+        )  # sort the root layer only
 
         return new_dict
-    
+
     @classmethod
     def to_json(cls):
         """
         Returns a JSON string representation of all objects.
         """
         return json.dumps(cls.objects_to_dict(), indent=4, ensure_ascii=False)
-    
+
     @classmethod
     def to_file(cls):
-        os.makedirs(os.path.join(OPTIONS.output_dir, 'Objects'), exist_ok=True)
-        file_path = os.path.join(OPTIONS.output_dir, 'Objects', f'{cls.__name__}.json')
-        with open(file_path, 'w', encoding='utf-8') as f:
+        os.makedirs(os.path.join(OPTIONS.output_dir, "Objects"), exist_ok=True)
+        file_path = os.path.join(OPTIONS.output_dir, "Objects", f"{cls.__name__}.json")
+        with open(file_path, "w", encoding="utf-8") as f:
             f.write(cls.to_json())

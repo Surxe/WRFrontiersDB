@@ -21,14 +21,14 @@ MAX_LABEL_LENGTH = 80
 
 class LookupButton(
     discord.ui.DynamicItem[discord.ui.Button],
-    template=r'wrf:lookup:(?P<type_name>[A-Za-z]+):(?P<object_id>.+)',
+    template=r"wrf:lookup:(?P<type_name>[A-Za-z]+):(?P<object_id>.+)",
 ):
-    def __init__(self, type_name: str, object_id: str, label: str = '?'):
+    def __init__(self, type_name: str, object_id: str, label: str = "?"):
         super().__init__(
             discord.ui.Button(
                 label=label[:MAX_LABEL_LENGTH],
                 style=discord.ButtonStyle.secondary,
-                custom_id=f'wrf:lookup:{type_name}:{object_id}',
+                custom_id=f"wrf:lookup:{type_name}:{object_id}",
             )
         )
         self.type_name = type_name
@@ -37,13 +37,13 @@ class LookupButton(
     @classmethod
     async def from_custom_id(
         cls, interaction: discord.Interaction, item: discord.ui.Button, match: re.Match[str]
-    ) -> 'LookupButton':
-        return cls(match['type_name'], match['object_id'], item.label or '?')
+    ) -> "LookupButton":
+        return cls(match["type_name"], match["object_id"], item.label or "?")
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        cog: 'LookupCog | None' = interaction.client.get_cog('LookupCog')  # type: ignore[attr-defined]
+        cog: "LookupCog | None" = interaction.client.get_cog("LookupCog")  # type: ignore[attr-defined]
         if cog is None:
-            await interaction.response.send_message('Lookups are disabled.', ephemeral=True)
+            await interaction.response.send_message("Lookups are disabled.", ephemeral=True)
             return
         await cog.answer_click(interaction, self.type_name, self.object_id)
 
@@ -64,6 +64,6 @@ def lookup_view(results: list[LookupResult]) -> discord.ui.View | None:
     for entry in entries:
         label = entry.display_name
         if names.count(label) > 1:
-            label += f' ({entry.object_type.label})'
+            label += f" ({entry.object_type.label})"
         view.add_item(LookupButton(entry.object_type.name, entry.object_id, label))
     return view

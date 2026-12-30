@@ -36,8 +36,7 @@ _STAGE_LOG = re.compile(r"^\d{2}-(?P<stage>.+)\.log$")
 
 def latest_run_dir(log_dir: Path) -> Path | None:
     """The newest run dir under log_dir (names are sortable timestamps)."""
-    runs = sorted(p for p in Path(log_dir).iterdir() if p.is_dir()) \
-        if Path(log_dir).is_dir() else []
+    runs = sorted(p for p in Path(log_dir).iterdir() if p.is_dir()) if Path(log_dir).is_dir() else []
     return runs[-1] if runs else None
 
 
@@ -48,8 +47,7 @@ def report_from_run_dir(run_dir: Path) -> RunReport:
         m = _STAGE_LOG.match(path.name)
         if m:
             stage_logs.append((m["stage"], path))
-    runlog = SimpleNamespace(run_dir=run_dir, run_log=run_dir / "run.log",
-                             stage_logs=stage_logs)
+    runlog = SimpleNamespace(run_dir=run_dir, run_log=run_dir / "run.log", stage_logs=stage_logs)
     report = RunReport(runlog, game_version="TEST")
     report.finalize(f"TEST (from {run_dir.name})")
     return report
@@ -78,9 +76,9 @@ def cli() -> None:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
-        "run_dir", nargs="?",
-        help="Run dir to build the report from. Default: the newest run under "
-             "--log-dir.",
+        "run_dir",
+        nargs="?",
+        help="Run dir to build the report from. Default: the newest run under --log-dir.",
     )
     ArgumentWriter().add_arguments(parser)
     sys.exit(main(parser.parse_args()))

@@ -70,7 +70,7 @@ class DataStore:
     @property
     def snapshot(self) -> DataSnapshot:
         if self._snapshot is None:
-            raise RuntimeError('DataStore.load() has not run yet')
+            raise RuntimeError("DataStore.load() has not run yet")
         return self._snapshot
 
     def load(self) -> DataSnapshot:
@@ -80,15 +80,13 @@ class DataStore:
         names = self._fetch_names(fallback=LookupNames())
         build_codes = self._fetch_build_codes(current=None)
         meta, deploy = self._refresh_site(MetaDescriptions(), None, startup=True)
-        self._snapshot = self._build_snapshot(
-            self.data_repo.read_version(), slug_map, meta, deploy, names, build_codes
-        )
+        self._snapshot = self._build_snapshot(self.data_repo.read_version(), slug_map, meta, deploy, names, build_codes)
         logger.info(
-            f'Loaded data version {self._snapshot.version} '
-            f'({sum(len(o) for o in self._snapshot.objects.values())} objects, {len(slug_map)} slugs, '
-            f'{len(names.nicknames)} nicknamed, {len(names.aliases)} aliased, '
-            f'{len(names.abbreviations)} abbreviations, '
-            f'meta descriptions from Site build {meta.build_id}{_site_data(deploy)})'
+            f"Loaded data version {self._snapshot.version} "
+            f"({sum(len(o) for o in self._snapshot.objects.values())} objects, {len(slug_map)} slugs, "
+            f"{len(names.nicknames)} nicknamed, {len(names.aliases)} aliased, "
+            f"{len(names.abbreviations)} abbreviations, "
+            f"meta descriptions from Site build {meta.build_id}{_site_data(deploy)})"
         )
         self._warn_if_site_differs(self._snapshot)
         return self._snapshot
@@ -114,14 +112,20 @@ class DataStore:
         if version == current.version:
             # index/ / the Site changed after current/ was pushed; keep the parsed objects.
             self._snapshot = DataSnapshot(
-                version, current.objects, SiteLinks(self.site_url, slug_map), meta, names, deploy, textures,
+                version,
+                current.objects,
+                SiteLinks(self.site_url, slug_map),
+                meta,
+                names,
+                deploy,
+                textures,
                 build_codes,
             )
         else:
             self._snapshot = self._build_snapshot(version, slug_map, meta, deploy, names, build_codes)
         logger.info(
-            f'Refreshed data: version {current.version} -> {version}, {len(slug_map)} slugs, '
-            f'meta descriptions from Site build {meta.build_id}{_site_data(deploy)}'
+            f"Refreshed data: version {current.version} -> {version}, {len(slug_map)} slugs, "
+            f"meta descriptions from Site build {meta.build_id}{_site_data(deploy)}"
         )
         self._warn_if_site_differs(self._snapshot)
         return True
@@ -137,7 +141,13 @@ class DataStore:
     ) -> DataSnapshot:
         objects = {t.name: self.data_repo.read_objects(t.name) for t in OBJECT_TYPES}
         return DataSnapshot(
-            version, objects, SiteLinks(self.site_url, slug_map), meta, names, deploy, self._texture_links(),
+            version,
+            objects,
+            SiteLinks(self.site_url, slug_map),
+            meta,
+            names,
+            deploy,
+            self._texture_links(),
             build_codes,
         )
 
@@ -149,15 +159,15 @@ class DataStore:
         deploy = snapshot.site_deploy
         if deploy is not None and deploy.data_version != snapshot.version:
             logger.warning(
-                f'The Site was built from data version {deploy.data_version} ({deploy.short_commit}), '
-                f'but DATA_DIR has {snapshot.version}; the Site lags until its next deploy'
+                f"The Site was built from data version {deploy.data_version} ({deploy.short_commit}), "
+                f"but DATA_DIR has {snapshot.version}; the Site lags until its next deploy"
             )
 
     def _fetch_slug_map(self, fallback: SlugMap) -> SlugMap:
         try:
             return self.data_repo.read_slug_map()
         except (OSError, ValueError) as e:
-            logger.warning(f'Could not read the slug map {self.data_repo.slug_map_file}: {e}; links may be missing')
+            logger.warning(f"Could not read the slug map {self.data_repo.slug_map_file}: {e}; links may be missing")
             return fallback
 
     def _fetch_names(self, fallback: LookupNames) -> LookupNames:
@@ -178,8 +188,7 @@ class DataStore:
             return BuildCodes(load_codec_module(self.data_repo.data_dir), registry)
         except (OSError, ValueError, BuildCodesError) as e:
             logger.warning(
-                f'Could not load build codes from {self.data_repo.build_codes_file}: {e}; '
-                '/models links are not read'
+                f"Could not load build codes from {self.data_repo.build_codes_file}: {e}; /models links are not read"
             )
             return current
 
@@ -194,7 +203,7 @@ class DataStore:
         try:
             deploy = deploys.read_state(self.site_deploy_state) if self.site_deploy_state else None
         except DeployError as e:
-            logger.warning(f'{e}; meta descriptions not refreshed')
+            logger.warning(f"{e}; meta descriptions not refreshed")
             return current, current_deploy
         if not startup and (deploy is None or not current.is_older_than(deploy.run_id)):
             return current, current_deploy
@@ -202,27 +211,27 @@ class DataStore:
         try:
             fetched = meta_descriptions.fetch(self.site_url, run_id)
         except MetaDescriptionsError as e:
-            logger.warning(f'{e}; embeds keep their previous descriptions')
+            logger.warning(f"{e}; embeds keep their previous descriptions")
             return current, current_deploy
         if run_id is not None and fetched.is_older_than(run_id):
             logger.warning(
-                f'The Site still serves meta descriptions from build {fetched.build_id}, not the '
-                f'deployed run {run_id}; retrying on the next refresh'
+                f"The Site still serves meta descriptions from build {fetched.build_id}, not the "
+                f"deployed run {run_id}; retrying on the next refresh"
             )
             return (fetched, None) if not current.descriptions else (current, current_deploy)
         return fetched, deploy
 
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 
 def _read_or(read: Callable[[], T], path: Path, fallback: T) -> T:
     try:
         return read()
     except (OSError, ValueError) as e:
-        logger.warning(f'Could not read {path}: {e}; lookups use full names')
+        logger.warning(f"Could not read {path}: {e}; lookups use full names")
         return fallback
 
 
 def _site_data(deploy: DeployRecord | None) -> str:
-    return f', Site data {deploy.short_commit} ({deploy.data_version})' if deploy else ''
+    return f", Site data {deploy.short_commit} ({deploy.data_version})" if deploy else ""

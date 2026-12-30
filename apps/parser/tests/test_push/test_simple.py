@@ -1,6 +1,7 @@
 """
 Simple integration tests for the push module to validate basic functionality.
 """
+
 import unittest
 import tempfile
 
@@ -14,43 +15,44 @@ class TestPushModuleFunctions(unittest.TestCase):
     def setUp(self):
         """Set up test fixtures."""
         self.temp_dir = tempfile.mkdtemp()
-        
+
     def tearDown(self):
         """Clean up test fixtures."""
         import shutil
+
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_remove_readonly_function_exists(self):
         """Test that remove_readonly function exists and is callable."""
-        self.assertTrue(hasattr(push_module, 'remove_readonly'))
+        self.assertTrue(hasattr(push_module, "remove_readonly"))
         self.assertTrue(callable(push_module.remove_readonly))
 
     def test_run_git_command_function_exists(self):
         """Test that run_git_command function exists and is callable."""
-        self.assertTrue(hasattr(push_module, 'run_git_command'))
+        self.assertTrue(hasattr(push_module, "run_git_command"))
         self.assertTrue(callable(push_module.run_git_command))
 
     def test_main_function_exists(self):
         """Test that main function exists and is callable."""
-        self.assertTrue(hasattr(push_module, 'main'))
+        self.assertTrue(hasattr(push_module, "main"))
         self.assertTrue(callable(push_module.main))
 
     def test_all_required_functions_exist(self):
         """Test that all required functions exist in the module."""
         required_functions = [
-            'remove_readonly',
-            'run_git_command', 
-            'clone_data_repo',
-            'configure_git_repo',
-            'switch_to_target_branch',
-            'ensure_parser_tree_clean',
-            'get_latest_commit_info',
-            'update_current_data',
-            'upload_textures',
-            'push_changes',
-            'main'
+            "remove_readonly",
+            "run_git_command",
+            "clone_data_repo",
+            "configure_git_repo",
+            "switch_to_target_branch",
+            "ensure_parser_tree_clean",
+            "get_latest_commit_info",
+            "update_current_data",
+            "upload_textures",
+            "push_changes",
+            "main",
         ]
-        
+
         for func_name in required_functions:
             with self.subTest(function=func_name):
                 self.assertTrue(hasattr(push_module, func_name), f"Missing function: {func_name}")
@@ -70,5 +72,5 @@ class TestPushModuleFunctions(unittest.TestCase):
             # Most likely to be CalledProcessError or similar git-related error
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

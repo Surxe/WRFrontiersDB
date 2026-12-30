@@ -27,9 +27,8 @@ OPTIONS_SCHEMA = {
         "default": Path("logs"),
         "section": "Logging",
         "help": "Directory for the orchestrator's own logs. Each run creates a "
-                "timestamped subdir with one file per stage plus a run.log.",
+        "timestamped subdir with one file per stage plus a run.log.",
     },
-
     # -------------------------------------------------------------------- Paths
     "WRF_ROOT": {
         "env": "WRF_ROOT",
@@ -38,8 +37,8 @@ OPTIONS_SCHEMA = {
         "default": Path("/srv/dev/wrf"),
         "section": "Paths",
         "help": "Shared root for all game data. Every stage directory "
-                "(steam-download, mapper, exports, maps, parsed, textures, prefix, "
-                "proton) is derived from this. The only heavy path knob.",
+        "(steam-download, mapper, exports, maps, parsed, textures, prefix, "
+        "proton) is derived from this. The only heavy path knob.",
         "example": Path("/srv/dev/wrf"),
     },
     "REPOS_DIR": {
@@ -49,10 +48,9 @@ OPTIONS_SCHEMA = {
         "default": Path("/srv/dev/repos"),
         "section": "Paths",
         "help": "Parent directory holding the WRFrontiersDB-Data clone. The "
-                "Exporter, Parser, Site and News-Scraper run from this checkout's apps/.",
+        "Exporter, Parser, Site and News-Scraper run from this checkout's apps/.",
         "example": Path("/srv/dev/repos"),
     },
-
     # ------------------------------------------------------------------ Secrets
     # Overlaid from ~dev/.config/wrf-orchestrator/secrets.env; never in .env.
     # Passed to sub-repos via the subprocess environment, not CLI args.
@@ -85,7 +83,6 @@ OPTIONS_SCHEMA = {
         "help": "PAT with push access to the data repo, for the Parser's push step.",
         "example": "github_pat_XXXXXXXXXXXXXXXX",
     },
-
     # -------------------------------------------------------------- Email report
     # After every run the orchestrator emails a report (per-step warning/error/
     # unknown-property counts + file:// links to the logs). Email is enabled only when SMTP_USER,
@@ -116,9 +113,9 @@ OPTIONS_SCHEMA = {
         "sensitive": True,
         "section": "Email report",
         "help": "SMTP account to authenticate as, also the From address. For "
-                "Gmail, pair it with a 16-char App Password in SMTP_PASSWORD. "
-                "Email is enabled only when SMTP_USER, SMTP_PASSWORD, and "
-                "EMAIL_TO are all set.",
+        "Gmail, pair it with a 16-char App Password in SMTP_PASSWORD. "
+        "Email is enabled only when SMTP_USER, SMTP_PASSWORD, and "
+        "EMAIL_TO are all set.",
     },
     "SMTP_PASSWORD": {
         "env": "SMTP_PASSWORD",
@@ -128,7 +125,7 @@ OPTIONS_SCHEMA = {
         "sensitive": True,
         "section": "Email report",
         "help": "SMTP password (a Gmail App Password). Never committed; supplied "
-                "via the orchestrator's non-checked-in secrets.",
+        "via the orchestrator's non-checked-in secrets.",
     },
     "EMAIL_TO": {
         "env": "EMAIL_TO",
@@ -138,10 +135,9 @@ OPTIONS_SCHEMA = {
         "sensitive": True,
         "section": "Email report",
         "help": "Recipient address for the run-report email. Treated as a secret "
-                "(a personal address): supplied via the non-checked-in secrets, "
-                "never a committed file. Required for email.",
+        "(a personal address): supplied via the non-checked-in secrets, "
+        "never a committed file. Required for email.",
     },
-
     # -------------------------------------------------------------------- Patch
     "GAME_VERSION": {
         "env": "GAME_VERSION",
@@ -150,10 +146,10 @@ OPTIONS_SCHEMA = {
         "default": None,
         "section": "Patch",
         "help": "Version id of the patch being processed, as yyyy-mm-dd[-N]. Names "
-                "the .usmap, the data archive dir, and the Parser push. By default "
-                "the probe derives it from the UTC day it first saw the new manifest "
-                "GID; a 2nd+ patch on the same day gets a -N suffix (-1, -2, ...). Pass "
-                "explicitly to override.",
+        "the .usmap, the data archive dir, and the Parser push. By default "
+        "the probe derives it from the UTC day it first saw the new manifest "
+        "GID; a 2nd+ patch on the same day gets a -N suffix (-1, -2, ...). Pass "
+        "explicitly to override.",
         "example": "2026-08-22",
     },
     "MANIFEST_ID": {
@@ -180,9 +176,8 @@ OPTIONS_SCHEMA = {
         "default": False,
         "section": "Patch",
         "help": "Skip the interactive manifest-date confirmation gate. Requires "
-                "GAME_VERSION to be set explicitly. For non-interactive runs only.",
+        "GAME_VERSION to be set explicitly. For non-interactive runs only.",
     },
-
     # ------------------------------------------------------------------- Stages
     "SHOULD_EXPORT": {
         "env": "SHOULD_EXPORT",
@@ -215,13 +210,13 @@ OPTIONS_SCHEMA = {
         "default": False,
         "section": "Stages",
         "help": "Rebuild the data repo's index/ from current/ with its tools/wrfdb_data: "
-                "the slug map (index/slug_map.json), build codes (index/build_codes.json + "
-                "index/build_code_vectors.json), nicknames (index/nicknames.json), "
-                "aliases (index/aliases.json), abbreviations (index/abbreviations.json), "
-                "newly-released robots (index/robot_release_dates.json, version id + "
-                "manifest id) and this "
-                "patch (index/patch_manifests.json); then commit/push index/. Reads the "
-                "data repo, so it wants parse/push to have run first.",
+        "the slug map (index/slug_map.json), build codes (index/build_codes.json + "
+        "index/build_code_vectors.json), nicknames (index/nicknames.json), "
+        "aliases (index/aliases.json), abbreviations (index/abbreviations.json), "
+        "newly-released robots (index/robot_release_dates.json, version id + "
+        "manifest id) and this "
+        "patch (index/patch_manifests.json); then commit/push index/. Reads the "
+        "data repo, so it wants parse/push to have run first.",
     },
     "SHOULD_BUILD_SITE": {
         "env": "SHOULD_BUILD_SITE",
@@ -230,8 +225,8 @@ OPTIONS_SCHEMA = {
         "default": False,
         "section": "Stages",
         "help": "Build the Astro site (npm run sync:slugs + npm run build) locally "
-                "against the updated data repo. A pre-flight that catches build "
-                "breaks before SHOULD_DEPLOY_SITE spends CI minutes; does not deploy.",
+        "against the updated data repo. A pre-flight that catches build "
+        "breaks before SHOULD_DEPLOY_SITE spends CI minutes; does not deploy.",
     },
     "SHOULD_DEPLOY_SITE": {
         "env": "SHOULD_DEPLOY_SITE",
@@ -240,15 +235,14 @@ OPTIONS_SCHEMA = {
         "default": False,
         "section": "Stages",
         "help": "Deploy the site: dispatch the Site's workflow (site.yaml, "
-                "whose deploy job publishes GitHub Pages) on main via "
-                "`gh workflow run`, so CI rebuilds "
-                "and publishes against the freshly-pushed data. Fires immediately when "
-                "on (no dry-run gate); needs `gh` authed with Actions-dispatch rights "
-                "on Surxe/WRFrontiersDB. Runs after SITE, so a local build break "
-                "stops the pipeline before this dispatches. Then waits for the CI run and "
-                "fails if it fails or times out, so a Site left behind the data is reported.",
+        "whose deploy job publishes GitHub Pages) on main via "
+        "`gh workflow run`, so CI rebuilds "
+        "and publishes against the freshly-pushed data. Fires immediately when "
+        "on (no dry-run gate); needs `gh` authed with Actions-dispatch rights "
+        "on Surxe/WRFrontiersDB. Runs after SITE, so a local build break "
+        "stops the pipeline before this dispatches. Then waits for the CI run and "
+        "fails if it fails or times out, so a Site left behind the data is reported.",
     },
-
     # -------------------------------------------------- Exporter sub-steps (fwd)
     # Forwarded to the Exporter when SHOULD_EXPORT is on, so a patch-day run can
     # skip pieces (e.g. re-export without re-downloading 60 GB from Steam).
@@ -267,8 +261,7 @@ OPTIONS_SCHEMA = {
         "type": bool,
         "default": False,
         "section": "Exporter",
-        "help": "Forwarded to the Exporter: re-download dependencies even if "
-                "already present.",
+        "help": "Forwarded to the Exporter: re-download dependencies even if already present.",
         "depends_on": ["SHOULD_EXPORT"],
     },
     "BATCH_EXPORT_RELEASE": {
@@ -278,9 +271,9 @@ OPTIONS_SCHEMA = {
         "default": "latest",
         "section": "Exporter",
         "help": "Forwarded to the Exporter: WRFrontiersDB-CUE4Parse release tag to install. "
-                "'latest' uses the newest stable release; set a tag (e.g. "
-                "'v2.0.0-test.1') to pin a version. Roll back by setting this to "
-                "'latest' again with SHOULD_DOWNLOAD_DEPENDENCIES on.",
+        "'latest' uses the newest stable release; set a tag (e.g. "
+        "'v2.0.0-test.1') to pin a version. Roll back by setting this to "
+        "'latest' again with SHOULD_DOWNLOAD_DEPENDENCIES on.",
         "links": {"Releases": "https://github.com/Surxe/WRFrontiersDB-CUE4Parse/releases"},
         "depends_on": ["SHOULD_EXPORT"],
     },
@@ -299,8 +292,7 @@ OPTIONS_SCHEMA = {
         "type": bool,
         "default": False,
         "section": "Exporter",
-        "help": "Forwarded to the Exporter: re-download/update the game even if "
-                "already present.",
+        "help": "Forwarded to the Exporter: re-download/update the game even if already present.",
         "depends_on": ["SHOULD_EXPORT"],
     },
     "SHOULD_GET_MAPPER": {
@@ -309,8 +301,7 @@ OPTIONS_SCHEMA = {
         "type": bool,
         "default": False,
         "section": "Exporter",
-        "help": "Forwarded to the Exporter: generate the .usmap (runs as dev under "
-                "gamescope headless; see README).",
+        "help": "Forwarded to the Exporter: generate the .usmap (runs as dev under gamescope headless; see README).",
         "depends_on": ["SHOULD_EXPORT"],
     },
     "FORCE_GET_MAPPER": {
@@ -319,8 +310,7 @@ OPTIONS_SCHEMA = {
         "type": bool,
         "default": False,
         "section": "Exporter",
-        "help": "Forwarded to the Exporter: re-generate the .usmap even if it "
-                "already exists.",
+        "help": "Forwarded to the Exporter: re-generate the .usmap even if it already exists.",
         "depends_on": ["SHOULD_EXPORT"],
     },
     "SHOULD_BATCH_EXPORT": {
@@ -330,7 +320,7 @@ OPTIONS_SCHEMA = {
         "default": False,
         "section": "Exporter",
         "help": "Forwarded to the Exporter: run WRFrontiersDB-CUE4Parse, which exports "
-                "the assets, meshes and maps (maps into exports/<version>/map-export).",
+        "the assets, meshes and maps (maps into exports/<version>/map-export).",
         "depends_on": ["SHOULD_EXPORT"],
     },
     "FORCE_EXPORT": {
@@ -339,8 +329,7 @@ OPTIONS_SCHEMA = {
         "type": bool,
         "default": False,
         "section": "Exporter",
-        "help": "Forwarded to the Exporter: re-run the export even if the output "
-                "directory is not empty.",
+        "help": "Forwarded to the Exporter: re-run the export even if the output directory is not empty.",
         "depends_on": ["SHOULD_EXPORT"],
     },
     "SHOULD_EXPORT_TEXTURES": {
@@ -359,8 +348,8 @@ OPTIONS_SCHEMA = {
         "default": "1536M",
         "section": "Exporter",
         "help": "Forwarded to the Exporter: memory cap for the export, as a systemd size "
-                "(e.g. 1536M, 2G). The export sizes its workers from it. 1536M fits beside "
-                "Valheim (VM 100) on the home server.",
+        "(e.g. 1536M, 2G). The export sizes its workers from it. 1536M fits beside "
+        "Valheim (VM 100) on the home server.",
         "depends_on": ["SHOULD_EXPORT"],
     },
     "HEADLESS": {
@@ -370,10 +359,9 @@ OPTIONS_SCHEMA = {
         "default": True,
         "section": "Exporter",
         "help": "Forwarded to the Exporter mapper step: launch under gamescope's "
-                "headless backend. Default true (unattended dev runs).",
+        "headless backend. Default true (unattended dev runs).",
         "depends_on": ["SHOULD_EXPORT"],
     },
-
     # ---------------------------------------------------- Parser sub-steps (fwd)
     "SHOULD_PARSE_MAPS": {
         "env": "SHOULD_PARSE_MAPS",
@@ -382,9 +370,9 @@ OPTIONS_SCHEMA = {
         "default": True,
         "section": "Parser",
         "help": "Forwarded to the Parser: cook the 3D maps from exports/<version>/map-export into "
-                "the parsed output's Maps/ (and Objects/Map.json). On by default: the push "
-                "replaces the data repo's current/ with the parsed output, so a parse "
-                "without maps would remove them from the Site. Unchanged maps come from "
-                "the Parser's cook cache in seconds.",
+        "the parsed output's Maps/ (and Objects/Map.json). On by default: the push "
+        "replaces the data repo's current/ with the parsed output, so a parse "
+        "without maps would remove them from the Site. Unchanged maps come from "
+        "the Parser's cook cache in seconds.",
     },
 }

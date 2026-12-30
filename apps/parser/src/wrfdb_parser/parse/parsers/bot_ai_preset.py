@@ -4,12 +4,13 @@ from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.drop_team import DropTeam
 from wrfdb_parser.parse.parsers.league import League
 
+
 class BotAIPreset(ParseObject):
     objects = dict()
 
     def _parse(self):
         props = self.source_data["Properties"]["Preset"]
-        
+
         key_to_parser_function = {
             "SkillRate": "value",
             "LevelInterval": "value",
@@ -25,6 +26,7 @@ class BotAIPreset(ParseObject):
             refs.append(drop_team_ref)
         return refs
 
+
 def parse_bot_ai_presets():
     root_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow\Mechanics\DA_Meta_Root.json")
     root_data = get_json_data(root_path, index=0)
@@ -36,7 +38,7 @@ def parse_bot_ai_presets():
         bot_presets_by_league = props["DedicatedBotPresets"]["BotPresetByLeague"]
     else:
         raise ValueError("'DedicatedBotPresets' not found in root properties.")
-    
+
     for bot_preset_entry in bot_presets_by_level:
         level = bot_preset_entry["Key"]
         bot_preset = BotAIPreset.create_from_asset(bot_preset_entry["Value"])
@@ -45,11 +47,11 @@ def parse_bot_ai_presets():
             bot_preset.levels.append(level)
         else:
             bot_preset.levels = [level]
-    
+
     # parse the league-array
     for bot_preset_entry in bot_presets_by_league:
         league_asset_path = bot_preset_entry["Key"]
-        league_ref = League.create_from_asset_path(league_asset_path).to_ref() # Just to validate it exists
+        league_ref = League.create_from_asset_path(league_asset_path).to_ref()  # Just to validate it exists
         bot_preset = BotAIPreset.create_from_asset(bot_preset_entry["Value"])
         # Ensure it doesn't already have a league
         if hasattr(bot_preset, "league_refs"):

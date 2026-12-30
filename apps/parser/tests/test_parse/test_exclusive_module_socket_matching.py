@@ -3,14 +3,12 @@ import unittest
 
 from wrfdb_parser.parse import exclusive_module_socket_matching as matching
 
-os.environ['SHOULD_PARSE'] = 'false'
-os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')
-os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')
+os.environ["SHOULD_PARSE"] = "false"
+os.environ.setdefault("EXPORT_DIR", "/tmp/test_export")
+os.environ.setdefault("OUTPUT_DIR", "/tmp/test_output")
 
 
-resolve_exclusive_module_socket_assignments = (
-    matching.resolve_exclusive_module_socket_assignments
-)
+resolve_exclusive_module_socket_assignments = matching.resolve_exclusive_module_socket_assignments
 ExclusiveAssignmentError = matching.ExclusiveAssignmentError
 
 
@@ -21,9 +19,7 @@ class TestExclusiveModuleSocketMatching(unittest.TestCase):
             "heavy_socket": {"DA_ModuleType_Weapon.0", "DA_ModuleType_WeaponHeavy.0"},
         }
 
-        socket_to_type, type_to_socket = resolve_exclusive_module_socket_assignments(
-            socket_to_types
-        )
+        socket_to_type, type_to_socket = resolve_exclusive_module_socket_assignments(socket_to_types)
 
         self.assertEqual(socket_to_type["light_socket"], "DA_ModuleType_Weapon.0")
         self.assertEqual(socket_to_type["heavy_socket"], "DA_ModuleType_WeaponHeavy.0")
@@ -37,9 +33,7 @@ class TestExclusiveModuleSocketMatching(unittest.TestCase):
             "socket_c": {"type_z"},
         }
 
-        socket_to_type, type_to_socket = resolve_exclusive_module_socket_assignments(
-            socket_to_types
-        )
+        socket_to_type, type_to_socket = resolve_exclusive_module_socket_assignments(socket_to_types)
 
         self.assertEqual(socket_to_type["socket_b"], "type_y")
         self.assertEqual(socket_to_type["socket_c"], "type_z")
@@ -71,9 +65,7 @@ class TestExclusiveModuleSocketMatching(unittest.TestCase):
             "DA_ModuleSocketType_ShoulderR.0": {"DA_ModuleType_Shoulder.0"},
         }
 
-        socket_to_type, type_to_socket = resolve_exclusive_module_socket_assignments(
-            socket_to_types
-        )
+        socket_to_type, type_to_socket = resolve_exclusive_module_socket_assignments(socket_to_types)
 
         self.assertEqual(
             socket_to_type["DA_ModuleSocketType_ShoulderL.0"],

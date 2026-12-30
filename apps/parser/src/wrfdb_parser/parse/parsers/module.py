@@ -1,5 +1,14 @@
 import os
-from wrfdb_parser.utils import ParseTarget, logger, path_to_id, get_json_data, asset_to_data, parse_colon_colon, OPTIONS, join_path
+from wrfdb_parser.utils import (
+    ParseTarget,
+    logger,
+    path_to_id,
+    get_json_data,
+    asset_to_data,
+    parse_colon_colon,
+    OPTIONS,
+    join_path,
+)
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 
 from wrfdb_parser.parse.parsers.object import ParseObject
@@ -19,10 +28,11 @@ from wrfdb_parser.parse.parsers.image import parse_image_asset_path
 
 from typing import Literal
 
+
 class Module(ParseObject):
     objects = dict()
-    
-    def _parse(self): #Sparrow\Mechanics\Meta\Entities\Modules\DA_Module_ChassisRaven.json
+
+    def _parse(self):  # Sparrow\Mechanics\Meta\Entities\Modules\DA_Module_ChassisRaven.json
         # Parse properties
         props = self.source_data["Properties"]
 
@@ -48,13 +58,15 @@ class Module(ParseObject):
             "Levels": None,
             "ID": None,
         }
-        
+
         self._process_key_to_parser_function(key_to_parser_function, props)
 
         # Patch production_status for module id's with "3dVar" in them.
         if "3dVar" in self.id:
             if getattr(self, "production_status", None) is not None:
-                logger.debug(f"Module {self.id} has production status {self.production_status} but is a 3d variation. Assuming this is not actually ready for production and removing prod status.")
+                logger.debug(
+                    f"Module {self.id} has production status {self.production_status} but is a 3d variation. Assuming this is not actually ready for production and removing prod status."
+                )
             del self.production_status
 
         if not hasattr(self, "production_status"):
@@ -66,15 +78,17 @@ class Module(ParseObject):
     def _p_character_modules(self, data):
         character_module_refs = []
         for character_module in data:
-            mount = parse_colon_colon(character_module["Key"]) # "ESCharacterModuleMountWay::Left" -> Left
+            mount = parse_colon_colon(character_module["Key"])  # "ESCharacterModuleMountWay::Left" -> Left
             character_module_ref = CharacterModule.create_from_asset(character_module["Value"]).to_ref()
-            character_module_refs.append({
-                "character_module_ref": character_module_ref,
-                "mount": mount,
-            })
+            character_module_refs.append(
+                {
+                    "character_module_ref": character_module_ref,
+                    "mount": mount,
+                }
+            )
 
         return character_module_refs
-                
+
     def _p_module_tags(self, data):
         module_tags = []
         for elem in data:
@@ -88,7 +102,6 @@ class Module(ParseObject):
         if not scalars:
             return
         self.module_scalars = scalars
-        
 
     def _p_ability_scalars(self, data):
         for elem in data:
@@ -111,30 +124,41 @@ class Module(ParseObject):
             "SecondaryStatMetaInformation": (self._p_parameter, "secondary_stat_ref"),
             "ModuleName": ("value", "module_name"),
             "bAllowStatsReporting": None,
-            "NumLegs": "value"
+            "NumLegs": "value",
         }
         key_to_parser_function.update(get_default_key_to_parser_function())
-        parsed_scalars = self._process_key_to_parser_function(key_to_parser_function, data["Properties"], set_attrs=False, log_descriptor="Scalars", default_configuration={
-            'target': ParseTarget.MATCH_KEY_NO_DEFAULT
-        })
-        
+        parsed_scalars = self._process_key_to_parser_function(
+            key_to_parser_function,
+            data["Properties"],
+            set_attrs=False,
+            log_descriptor="Scalars",
+            default_configuration={"target": ParseTarget.MATCH_KEY_NO_DEFAULT},
+        )
+
         # Determine which stats need to be inverted (reciprocal taken of) based on if the stat has exponent/scaler that are negative
         def format_stat_value(value, stat_type: Literal["primary", "secondary"]):
-            stat_ref = parsed_scalars.get("primary_stat_ref") if stat_type == "primary" else parsed_scalars.get("secondary_stat_ref")
+            stat_ref = (
+                parsed_scalars.get("primary_stat_ref")
+                if stat_type == "primary"
+                else parsed_scalars.get("secondary_stat_ref")
+            )
             if stat_ref is None:
                 return False
             stat_obj = ModuleStat.get_from_ref(stat_ref)
             if stat_obj is None:
-                logger.warning(f"Warning: Module {self.id} references {stat_type} ModuleStat {stat_ref} which does not exist")
+                logger.warning(
+                    f"Warning: Module {self.id} references {stat_type} ModuleStat {stat_ref} which does not exist"
+                )
                 return False
             return stat_obj.format_value(value)
 
         # Format PrimaryParameter and SecondaryParameter in level data
         levels_data = parsed_scalars.get("levels", {})
+
         def invert(level):
-            if 'PrimaryParameter' in level:
+            if "PrimaryParameter" in level:
                 level["PrimaryParameter"] = format_stat_value(level["PrimaryParameter"], "primary")
-            if 'SecondaryParameter' in level:
+            if "SecondaryParameter" in level:
                 level["SecondaryParameter"] = format_stat_value(level["SecondaryParameter"], "secondary")
 
         for level in levels_data.get("variables", []):
@@ -145,7 +169,6 @@ class Module(ParseObject):
         module_name = parsed_scalars.get("module_name", None)
         if module_name is not None:
             parsed_scalars["module_name"] = module_name
-            
 
         ret = dict()
         for key, value in parsed_scalars.items():
@@ -160,7 +183,7 @@ class Module(ParseObject):
 
     def _p_parameter(self, data):
         return ModuleStat.create_from_asset(data).to_ref()
-    
+
     def _p_levels_data(self, data):
         module_rarity = self.module_rarity_ref if hasattr(self, "module_rarity_ref") else None
         if module_rarity is None:
@@ -186,20 +209,22 @@ class Module(ParseObject):
 
             parsed_level = dict()
 
-
             # Parse upgrade and scrap currencies
             module_lvl_id = f"{self.id}_lvl{level_num}"
             if "UpgradeCurrency" in level and "UpgradeCost" in level:
                 upgrade_currency_id = level["UpgradeCurrency"]
                 upgrade_cost_amount = level["UpgradeCost"]
-                
+
                 # consciously not excluding 0 amounts, as it messes up ability to check if its a constant or a variable
-                if upgrade_currency_id is not None and upgrade_currency_id != "None": #it may be None if its say a torso ability module, as the ability is not what costs currency to upgrade, rather the module its attached to (torso) will have the cost
+                if (
+                    upgrade_currency_id is not None and upgrade_currency_id != "None"
+                ):  # it may be None if its say a torso ability module, as the ability is not what costs currency to upgrade, rather the module its attached to (torso) will have the cost
                     upgrade_currency_ref = currency_name_to_ref(upgrade_currency_id)
-                    upgrade_cost = UpgradeCost(module_lvl_id, upgrade_currency_ref, upgrade_cost_amount) 
+                    upgrade_cost = UpgradeCost(module_lvl_id, upgrade_currency_ref, upgrade_cost_amount)
                     parsed_level["upgrade_cost_ref"] = upgrade_cost.to_ref()
 
             scrap_rewards_refs = []
+
             def p_scrap_reward_amount(first_or_second):
                 """
                 first_or_second: "First" or "Second"
@@ -209,8 +234,10 @@ class Module(ParseObject):
                 if scrap_reward_currency_key in level and scrap_reward_amount_key in level:
                     scrap_reward_currency_id = level[scrap_reward_currency_key]
                     scrap_reward_amount = level[scrap_reward_amount_key]
-                    if scrap_reward_currency_id is not None and scrap_reward_currency_id != "None": # consciously not excluding 0 amounts, as it messes up ability to check if its a constant or a variable
-                        scrap_num_id = len(scrap_rewards_refs) + 1 #index the next scrap reward will be at, +1
+                    if (
+                        scrap_reward_currency_id is not None and scrap_reward_currency_id != "None"
+                    ):  # consciously not excluding 0 amounts, as it messes up ability to check if its a constant or a variable
+                        scrap_num_id = len(scrap_rewards_refs) + 1  # index the next scrap reward will be at, +1
                         scrap_currency_ref = currency_name_to_ref(scrap_reward_currency_id)
                         module_lvl_scrapindex_id = f"{module_lvl_id}_scrap{scrap_num_id}"
                         scrap_reward = ScrapReward(module_lvl_scrapindex_id, scrap_currency_ref, scrap_reward_amount)
@@ -218,83 +245,105 @@ class Module(ParseObject):
 
             # Since these are id'd this way, why not just have them referenced in the Module level directly?
             # A few weeks before writing, every intel discount was reflected in the client-side costs of items
-            # At time of writing, it seems like they are now set server side. The last intel discount that was client side is how the data looks right now. 
+            # At time of writing, it seems like they are now set server side. The last intel discount that was client side is how the data looks right now.
             #   Meaning, ghost turret, matriarch, harpy, fuel reserve, flash bang, nanite etc. from https://warrobotsfrontiers.com/en/news/268-patch-notes-september-9-2025 are the discounted items, despite there being 4 different intel discounts since then
             # One upside of having them in their own file is for git diff categorization.
             # Maybe when I can confirm for 100% that discounts are exclusively server side, it can be reworked.
             # For now, I plan to determine the most likely upgrade costs/scrap rewards by module rarity using the most frequent values in Analysis.py
-                
+
             p_scrap_reward_amount("First")
             p_scrap_reward_amount("Second")
             if scrap_rewards_refs:
                 parsed_level["scrap_rewards_refs"] = scrap_rewards_refs
-            
+
             # Parse load/energy capacity
             def add_to_parsed_level_if_not_0(key, value):
                 if value is not None and value != 0:
                     parsed_level[key] = value
+
             add_to_parsed_level_if_not_0("LoadCapacity", level.get("LoadCapacity"))
             add_to_parsed_level_if_not_0("EnergyCapacity", level.get("EnergyCapacity"))
 
-
             # Include all other key data pairs in the level
             for key, value in level.items():
-                if key in ["Level", "UpgradeCurrency", "UpgradeCost", 
-                           "FirstScrapRewardAmount", "FirstScrapRewardCurrency", "SecondScrapRewardAmount", "SecondScrapRewardCurrency", 
-                           "LoadCapacity", "EnergyCapacity"
-                           ]: #already parsed above
+                if key in [
+                    "Level",
+                    "UpgradeCurrency",
+                    "UpgradeCost",
+                    "FirstScrapRewardAmount",
+                    "FirstScrapRewardCurrency",
+                    "SecondScrapRewardAmount",
+                    "SecondScrapRewardCurrency",
+                    "LoadCapacity",
+                    "EnergyCapacity",
+                ]:  # already parsed above
                     pass
-                elif key in ['Health', 'Def', 'Atk', 'Mob', 'AbilityPower', 'FirePower']: #flavor stats that are technically meaningless. Also not displayed anywhere as of 8-26 hangar UI changes.
+                elif (
+                    key in ["Health", "Def", "Atk", "Mob", "AbilityPower", "FirePower"]
+                ):  # flavor stats that are technically meaningless. Also not displayed anywhere as of 8-26 hangar UI changes.
                     pass
-                elif key in ['bIsPerk']: #no clue what this means; its bool but can vary per level, i.e. typhon chassis lvl5 true, lvl6 false
+                elif (
+                    key in ["bIsPerk"]
+                ):  # no clue what this means; its bool but can vary per level, i.e. typhon chassis lvl5 true, lvl6 false
                     pass
-                elif key in ["ModuleClass_1", "ModuleClass_2", "ModuleTag_1", "ModuleTag_2", "ModuleFaction"]: # these per-level ones aren't used anymore it seems. Theyre instead specified top-level though so we can still use them elsewhere.
+                elif (
+                    key in ["ModuleClass_1", "ModuleClass_2", "ModuleTag_1", "ModuleTag_2", "ModuleFaction"]
+                ):  # these per-level ones aren't used anymore it seems. Theyre instead specified top-level though so we can still use them elsewhere.
                     pass
-                elif key == "Armor" and "LegsArmor" in level: # If LegsArmor is present, rename Armor to PelvisArmor (chassis modules have 3 separate armor pools)
+                elif (
+                    key == "Armor" and "LegsArmor" in level
+                ):  # If LegsArmor is present, rename Armor to PelvisArmor (chassis modules have 3 separate armor pools)
                     parsed_level["PelvisArmor"] = level["Armor"]
                 else:
                     parsed_level[key] = value
-                    
+
             parsed_levels.append(parsed_level)
 
         constants_and_variables = self._separate_constants_and_variables(parsed_levels)
 
         # Validate that particular keys are always constants (for frontend purposes)
         expected_constants = [
-            'module_class_ref_1', 'module_class_ref_2',
-            'module_tag_ref_1', 'module_tag_ref_2',
-            'module_faction_ref',
-            'LoadCapacity', 'EnergyCapacity'
+            "module_class_ref_1",
+            "module_class_ref_2",
+            "module_tag_ref_1",
+            "module_tag_ref_2",
+            "module_faction_ref",
+            "LoadCapacity",
+            "EnergyCapacity",
         ]
         for key in expected_constants:
-            if 'variables' in constants_and_variables and key in constants_and_variables["variables"]:
-                logger.error(f"Expected key {key} is a variable when it was expected to be a constant or null. For frontend purposes.")
+            if "variables" in constants_and_variables and key in constants_and_variables["variables"]:
+                logger.error(
+                    f"Expected key {key} is a variable when it was expected to be a constant or null. For frontend purposes."
+                )
 
         return constants_and_variables
-    
+
     def _separate_constants_and_variables(self, levels_data):
         """
         Separates constants and variables from the data.
         Constants are those that do not change across levels.
         Variables are those that change across levels.
         """
-        
+
         # Determine which stats are constants and which are not
         first_level_data = levels_data[0]
-        non_constants = dict() # {non_constant_key: True}
-        for level in levels_data[1:]: # iterate levels starting from i=1
+        non_constants = dict()  # {non_constant_key: True}
+        for level in levels_data[1:]:  # iterate levels starting from i=1
             for key, value in level.items():
                 if key in first_level_data and first_level_data[key] != value:
                     non_constants[key] = True
-                
-        parsed_levels_variable_stats = [] # [levels] where level = {variable_stat_key: value}
-        parsed_constant_stats = dict() # {constant_stat_key: value}
+
+        parsed_levels_variable_stats = []  # [levels] where level = {variable_stat_key: value}
+        parsed_constant_stats = dict()  # {constant_stat_key: value}
         for i, level in enumerate(levels_data):
             parsed_level_variable_stats = dict()
             for key, value in level.items():
-                if i == 0 and key not in non_constants: # if it's the first level and it's a constant, add it to parsed_constant_stats
+                if (
+                    i == 0 and key not in non_constants
+                ):  # if it's the first level and it's a constant, add it to parsed_constant_stats
                     parsed_constant_stats[key] = value
-                if key in non_constants: # if it's not a constant, add it to parsed_level_variable_stats
+                if key in non_constants:  # if it's not a constant, add it to parsed_level_variable_stats
                     parsed_level_variable_stats[key] = level[key]
 
             if parsed_level_variable_stats:
@@ -305,7 +354,7 @@ class Module(ParseObject):
             ret["constants"] = parsed_constant_stats
         if parsed_levels_variable_stats:
             ret["variables"] = parsed_levels_variable_stats
-        
+
         return ret
 
     def _p_text_tags(self, data):
@@ -326,7 +375,7 @@ class Module(ParseObject):
         return module_classes_refs
 
     def _p_module_stats_table(self, data):
-        return ModuleStatsTable.create_from_asset(data).to_ref() 
+        return ModuleStatsTable.create_from_asset(data).to_ref()
 
     def _p_module_type(self, data):
         return ModuleType.create_from_asset(data).to_ref()
@@ -337,16 +386,19 @@ class Module(ParseObject):
         for elem in data:
             module_socket_type_ref = ModuleSocketType.create_from_asset(elem["Type"]).to_ref()
             module_socket_type_refs.append(module_socket_type_ref)
-            module_sockets.append({
-                "name": elem["Name"],
-                "socket_type_ref": module_socket_type_ref,
-                "mount_way": parse_colon_colon(elem.get("MountWay", "")),
-            })
+            module_sockets.append(
+                {
+                    "name": elem["Name"],
+                    "socket_type_ref": module_socket_type_ref,
+                    "mount_way": parse_colon_colon(elem.get("MountWay", "")),
+                }
+            )
         # The socket names + mount ways are the link to the parent module's skeleton
         # hardpoint bones, needed to place mounted modules (e.g. weapons on shoulders).
         self.sockets = module_sockets
         return module_socket_type_refs
-    
+
+
 def find_module_element(path):
     """
     From the path to a given DA_Module_*.json file, find and return the element in the file that contains the *root* module data.
@@ -358,6 +410,7 @@ def find_module_element(path):
         return i, elem
     raise ValueError(f"Could not find module data in {path}")
 
+
 def parse_modules():
     modules_source_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow\Mechanics\Meta\Entities\Modules")
     for file in os.listdir(modules_source_path):
@@ -365,7 +418,7 @@ def parse_modules():
             full_path = os.path.join(modules_source_path, file)
             element_index, module_element_data = find_module_element(full_path)
             # replace the index in module_id with the index of the meat and potatoes element
-            file = f"{file.split('.')[0]}.{element_index}" # Cyclops.0 -> Cyclops.3 if the module data is the 4th element in the file
+            file = f"{file.split('.')[0]}.{element_index}"  # Cyclops.0 -> Cyclops.3 if the module data is the 4th element in the file
             module_id = path_to_id(file)
             logger.debug(f"Parsing {Module.__name__} {module_id} from {full_path}")
             Module(module_id, module_element_data)

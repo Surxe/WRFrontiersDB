@@ -30,6 +30,7 @@ class ArmorZone(ParseObject):
     linking module's scalar holding the zone's armor (module_scalars levels), and
     `module_stat_ref` that stat's ModuleStat (name, units).
     """
+
     objects = dict()  # Dictionary to hold all ArmorZone instances
 
     def _parse(self):
@@ -52,7 +53,9 @@ def parse_armor_zones():
     cdo = next((element for element in elements if element.get("Name") == GAME_INSTANCE_CDO_NAME), None)
     robot_armor_zones = (cdo or {}).get("Properties", {}).get("RobotArmorZones")
     if not robot_armor_zones:
-        logger.error(f"No RobotArmorZones in {GAME_INSTANCE_CDO_NAME} ({game_instance_path}); armor zones have no roles")
+        logger.error(
+            f"No RobotArmorZones in {GAME_INSTANCE_CDO_NAME} ({game_instance_path}); armor zones have no roles"
+        )
         return
 
     # Each key is a role slot holding its zone (PelvisArmorZone -> DA_ArmorZone_Pelvis),

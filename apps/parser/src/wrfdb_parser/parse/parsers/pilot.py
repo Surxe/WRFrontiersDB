@@ -12,12 +12,13 @@ from wrfdb_parser.parse.parsers.pilot_personality import PilotPersonality
 from wrfdb_parser.parse.parsers.pilot_talent_type import PilotTalentType
 from wrfdb_parser.parse.parsers.pilot_talent import PilotTalent
 
+
 class Pilot(ParseObject):
     objects = dict()
 
     def _parse(self):
         props = self.source_data[0]["Properties"]
-        
+
         key_to_parser_function = {
             "FirstName": (parse_localization, "first_name"),
             "SecondName": (self._p_second_name, "second_name"),
@@ -33,7 +34,7 @@ class Pilot(ParseObject):
             "Personality": (self._p_personality, "personality_ref"),
             "Faction": (self._p_faction, "faction_ref"),
             "SellPrice": (parse_currency, "sell_price"),
-            "Levels": (self._p_levels, "levels"), #
+            "Levels": (self._p_levels, "levels"),  #
             "ID": None,
         }
 
@@ -41,8 +42,8 @@ class Pilot(ParseObject):
 
     def _p_second_name(self, data: dict):
         second_name = parse_localization(data)
-        if 'InvariantString' in second_name and second_name["InvariantString"] == " ":
-            return # if last name is a space, ignore it
+        if "InvariantString" in second_name and second_name["InvariantString"] == " ":
+            return  # if last name is a space, ignore it
         return second_name
 
     def _p_pilot_type(self, data: dict):
@@ -56,13 +57,10 @@ class Pilot(ParseObject):
 
     def _p_faction(self, data: dict):
         return Faction.create_from_asset(data).to_ref()
-    
+
     def _p_sell_price(self, data: dict):
-        return {
-            "currency_ref": Currency.create_from_asset(data["Currency"]).to_ref(),
-            "Amount": data["Amount"]
-        }
-    
+        return {"currency_ref": Currency.create_from_asset(data["Currency"]).to_ref(), "Amount": data["Amount"]}
+
     def _p_levels(self, levels: list):
         self.levels = []
 
@@ -75,14 +73,16 @@ class Pilot(ParseObject):
             if level_data is None:
                 raise ValueError(f"Level data not found for asset: {level}")
             self.levels.append(dict())
-        
+
             props = level_data["Properties"]
             self.levels[i]["talent_type_ref"] = PilotTalentType.create_from_asset(props["TalentType"]).to_ref()
             if "ReputationCost" in props:
                 rep_cost = props["ReputationCost"]
                 expected_rep_cost = expected_rep_costs[i]
                 if rep_cost != expected_rep_cost:
-                    logger.error(f"Reputation cost for {self.id} level {i} is {rep_cost}, expected {expected_rep_cost} for frontend purposes")
+                    logger.error(
+                        f"Reputation cost for {self.id} level {i} is {rep_cost}, expected {expected_rep_cost} for frontend purposes"
+                    )
                 self.levels[i]["reputation_cost"] = rep_cost
             upgrade_cost = parse_currency(props["CurrencyCost"])
             if upgrade_cost:
@@ -92,6 +92,7 @@ class Pilot(ParseObject):
             for talent in talents:
                 talent_ref = PilotTalent.create_from_asset(talent).to_ref()
                 self.levels[i]["talents_refs"].append(talent_ref)
+
 
 def parse_pilot_wrapper(dir, file_name):
     if not file_name.endswith(".json"):
@@ -103,13 +104,14 @@ def parse_pilot_wrapper(dir, file_name):
     pilot = Pilot(pilot_id, pilot_data)
     return pilot
 
+
 def parse_pilots():
     pilots_source_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow\Pilots\PilotsDataAssets")
-    
+
     # Hero pilots are in this dir directly
     for file in os.listdir(pilots_source_path):
-        if file == 'DA_Pilot_FiringRange.json':
-            continue # guessing this is used as a placeholder when in the firing range, it has dummy values
+        if file == "DA_Pilot_FiringRange.json":
+            continue  # guessing this is used as a placeholder when in the firing range, it has dummy values
         parse_pilot_wrapper(pilots_source_path, file)
 
     # Common pilots are in a subdir:

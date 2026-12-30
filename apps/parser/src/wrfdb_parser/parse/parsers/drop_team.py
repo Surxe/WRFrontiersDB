@@ -1,6 +1,7 @@
 from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.character_preset import CharacterPreset
 
+
 class DropTeam(ParseObject):
     objects = dict()  # Dictionary to hold all DropTeam instances
 

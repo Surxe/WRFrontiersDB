@@ -10,13 +10,13 @@ def default_string(localization_key: LocalizationKey | None) -> str:
     (proper English), otherwise `InvariantString` comes first.
     """
     if not localization_key:
-        return ''
-    if localization_key.get('Key') and localization_key.get('TableNamespace'):
-        order = ('en', 'InvariantString')
+        return ""
+    if localization_key.get("Key") and localization_key.get("TableNamespace"):
+        order = ("en", "InvariantString")
     else:
-        order = ('InvariantString', 'en')
+        order = ("InvariantString", "en")
     for field in order:
         text = localization_key.get(field)
         if text:
             return text
-    return ''
+    return ""

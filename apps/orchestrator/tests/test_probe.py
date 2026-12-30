@@ -53,8 +53,7 @@ class FakeDepotDownloaderMixin:
 
 class QueryManifestTest(FakeDepotDownloaderMixin, unittest.TestCase):
     def query(self, retries=2, username="u"):
-        return probe.query_manifest(username, retries=retries, delay=0, attempt_timeout=1,
-                                    depot_downloader=self.dd)
+        return probe.query_manifest(username, retries=retries, delay=0, attempt_timeout=1, depot_downloader=self.dd)
 
     def test_ok_returns_gid_and_build_date(self):
         result = self.query()
@@ -82,7 +81,7 @@ class QueryManifestTest(FakeDepotDownloaderMixin, unittest.TestCase):
         # The fake records its argv so we can assert the probe never shares the
         # export's default logon ID (a shared ID would kick the export's session).
         argv_log = self.tmp / "argv"
-        self.dd.write_text(FAKE_DD.replace("dir=\"\"", f'echo "$@" > {argv_log}; dir=""', 1))
+        self.dd.write_text(FAKE_DD.replace('dir=""', f'echo "$@" > {argv_log}; dir=""', 1))
         self.query()
         self.assertIn(f"-loginid {probe.PROBE_LOGIN_ID}", argv_log.read_text())
 
@@ -103,8 +102,19 @@ class MainTest(FakeDepotDownloaderMixin, unittest.TestCase):
 
     def run_main(self, *extra):
         with mock.patch.object(probe.query_manifest, "__defaults__", (self.dd,)):
-            return probe.main(["--state", str(self.state), "--steam-username", "u",
-                               "--retries", "1", "--attempt-timeout", "5", *extra])
+            return probe.main(
+                [
+                    "--state",
+                    str(self.state),
+                    "--steam-username",
+                    "u",
+                    "--retries",
+                    "1",
+                    "--attempt-timeout",
+                    "5",
+                    *extra,
+                ]
+            )
 
     def write_state(self, gid, seen_at=1000):
         self.state.parent.mkdir(parents=True, exist_ok=True)

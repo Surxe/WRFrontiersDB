@@ -129,10 +129,12 @@ def save_index(path: Path, index: dict) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Archive the full WRF news catalog to a committed dir.")
     ap.add_argument("--out", default="archive", type=Path, help="output directory (default: archive)")
-    ap.add_argument("--latest", type=int, default=None,
-                    help="only archive the N most recent articles (default: all)")
-    ap.add_argument("--refresh-index-only", action="store_true",
-                    help="rebuild index.json from list pages without fetching article bodies")
+    ap.add_argument("--latest", type=int, default=None, help="only archive the N most recent articles (default: all)")
+    ap.add_argument(
+        "--refresh-index-only",
+        action="store_true",
+        help="rebuild index.json from list pages without fetching article bodies",
+    )
     args = ap.parse_args()
 
     out: Path = args.out
@@ -176,8 +178,10 @@ def main() -> int:
         return 1
 
     save_index(out / "index.json", index)
-    print(f"Done. index has {len(index)} articles; "
-          f"fetched {fetched} bodies this run ({errors} errors). Output under {out}/")
+    print(
+        f"Done. index has {len(index)} articles; "
+        f"fetched {fetched} bodies this run ({errors} errors). Output under {out}/"
+    )
     return 0
 
 

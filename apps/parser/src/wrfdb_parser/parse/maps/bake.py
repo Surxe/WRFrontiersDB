@@ -11,6 +11,7 @@ The geometry is the triangles the game draws: LOD0 of each mesh (the Nanite
 fallback mesh), the landscape triangulated from its height grid, and brushes as
 their convex hulls.
 """
+
 import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
@@ -56,6 +57,7 @@ _ENCLOSING_SHARE = 0.9
 class _Library:
     """Unique meshes, concatenated: mesh ``i`` owns vertices
     ``[vertex_offset[i], vertex_offset[i + 1])`` and likewise for faces."""
+
     names: List[str] = field(default_factory=list)
     index: Dict[str, int] = field(default_factory=dict)
     vertices: List[np.ndarray] = field(default_factory=list)
@@ -100,7 +102,7 @@ def _landscape_mesh(scene: Scene, landscape: dict, stride: int) -> Tuple[np.ndar
     size = landscape["component_size_quads"]
     covered = np.zeros((height, width), dtype=bool)
     for base_x, base_y in landscape["components"]:
-        covered[base_y:base_y + size + 1, base_x:base_x + size + 1] = True
+        covered[base_y : base_y + size + 1, base_x : base_x + size + 1] = True
 
     columns = np.arange(0, width, stride)
     rows = np.arange(0, height, stride)
@@ -114,10 +116,12 @@ def _landscape_mesh(scene: Scene, landscape: dict, stride: int) -> Tuple[np.ndar
     a, b, c, d = index[:-1, :-1], index[:-1, 1:], index[1:, :-1], index[1:, 1:]
     sampled = covered[np.ix_(rows, columns)]
     quad = (sampled[:-1, :-1] & sampled[:-1, 1:] & sampled[1:, :-1] & sampled[1:, 1:]).ravel()
-    faces = np.concatenate([
-        np.stack([a.ravel(), d.ravel(), b.ravel()], axis=1)[quad],
-        np.stack([a.ravel(), c.ravel(), d.ravel()], axis=1)[quad],
-    ])
+    faces = np.concatenate(
+        [
+            np.stack([a.ravel(), d.ravel(), b.ravel()], axis=1)[quad],
+            np.stack([a.ravel(), c.ravel(), d.ravel()], axis=1)[quad],
+        ]
+    )
     return vertices, faces
 
 
@@ -137,8 +141,9 @@ def _is_map_boundary(component: dict) -> bool:
     return object_type.endswith(_BOUNDARY_CHANNEL) or bool(_BOUNDARY_MESH_NAME.search(mesh_name))
 
 
-def enclosing_volume_flags(bounds: np.ndarray, hulls: np.ndarray, navmesh_low: np.ndarray,
-                           navmesh_high: np.ndarray) -> np.ndarray:
+def enclosing_volume_flags(
+    bounds: np.ndarray, hulls: np.ndarray, navmesh_low: np.ndarray, navmesh_high: np.ndarray
+) -> np.ndarray:
     """Flags of the blocking volumes that enclose the whole map, from their shape alone.
 
     ``bounds`` are the (N, 2, 3) world boxes of blocking volumes and ``hulls`` how many
@@ -252,7 +257,13 @@ def bake(scene: Scene, landscape_stride: int = 4) -> dict:
             name = actor["landscape"]["heightfield"]
             vertices, faces = _landscape_mesh(scene, actor["landscape"], landscape_stride)
             if len(faces):
-                add_instance(library.add(name, vertices, faces), transform_matrix(actor["world"]), actor, KIND_LANDSCAPE, actor_flags)
+                add_instance(
+                    library.add(name, vertices, faces),
+                    transform_matrix(actor["world"]),
+                    actor,
+                    KIND_LANDSCAPE,
+                    actor_flags,
+                )
 
         for component in actor["components"]:
             kind = component["kind"]
@@ -341,7 +352,7 @@ def instance_bounds(mesh_vertices, vertex_offset, inst_mesh, inst_matrix) -> np.
     count = len(vertex_offset) - 1
     corners = np.zeros((count, 8, 3))
     for mesh in range(count):
-        vertices = mesh_vertices[vertex_offset[mesh]:vertex_offset[mesh + 1]]
+        vertices = mesh_vertices[vertex_offset[mesh] : vertex_offset[mesh + 1]]
         low, high = vertices.min(axis=0), vertices.max(axis=0)
         corners[mesh] = [[x, y, z] for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])]
 
@@ -370,6 +381,7 @@ def level_mask(baked: dict, dynamic_levels=()) -> np.ndarray:
     """Instances present when only the always-loaded sublevels and the named
     dynamic ones (e.g. ``["Mont_Spearhead"]``) are loaded."""
     wanted = set(dynamic_levels)
-    active = np.array([root["kind"] in ALWAYS_KINDS or root["name"] in wanted for root in streaming_roots(baked)],
-                      dtype=bool)
+    active = np.array(
+        [root["kind"] in ALWAYS_KINDS or root["name"] in wanted for root in streaming_roots(baked)], dtype=bool
+    )
     return active[baked["inst_level"]]

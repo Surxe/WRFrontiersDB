@@ -2,6 +2,7 @@ from wrfdb_parser.parse.parsers.object import ParseObject
 
 from wrfdb_parser.parse.parsers.rarity import Rarity
 
+
 class CustomizationRarity(ParseObject):
     objects = dict()  # Dictionary to hold all CustomizationRarity instances
 
@@ -9,7 +10,7 @@ class CustomizationRarity(ParseObject):
         props = self.source_data["Properties"]
 
         key_to_parser_function = {
-            "RarityDataAsset": (self._p_rarity, "rarity_ref"), 
+            "RarityDataAsset": (self._p_rarity, "rarity_ref"),
             "ID": None,
         }
 
