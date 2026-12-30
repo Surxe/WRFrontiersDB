@@ -44,6 +44,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The bot's build-code tests use Data's codec, registry and test vectors, and are
+      # skipped without them.
+      - if: matrix.app == 'bot'
+        uses: actions/checkout@v4
+        with:
+          repository: Surxe/WRFrontiersDB-Data
+          path: WRFrontiersDB-Data
+          sparse-checkout: |
+            tools/wrfdb_data
+            index
+
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python || '3.11' }}
@@ -55,3 +66,5 @@ jobs:
 
       - name: Run tests
         run: ${{ matrix.test }}
+        env:
+          WRFDB_DATA_DIR: ${{ github.workspace }}/WRFrontiersDB-Data
