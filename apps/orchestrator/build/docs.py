@@ -1,7 +1,7 @@
-# Import parent dir to access options_schema
+# Import src/ to access wrfdb_orchestrator.options_schema
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from optionsconfig import EnvBuilder, ReadmeBuilder
 

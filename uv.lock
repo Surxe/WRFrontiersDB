@@ -6,6 +6,7 @@ requires-python = "==3.13.*"
 members = [
     "wrfdb-bot",
     "wrfdb-exporter",
+    "wrfdb-orchestrator",
     "wrfdb-parser",
 ]
 
@@ -558,7 +559,6 @@ source = { editable = "apps/exporter" }
 dependencies = [
     { name = "loguru" },
     { name = "optionsconfig" },
-    { name = "psutil" },
     { name = "python-dotenv" },
 ]
 
@@ -566,7 +566,23 @@ dependencies = [
 requires-dist = [
     { name = "loguru", specifier = "==0.7.3" },
     { name = "optionsconfig", specifier = "==0.5.0" },
-    { name = "psutil", specifier = "==5.9.8" },
+    { name = "python-dotenv", specifier = "==1.2.4" },
+]
+
+[[package]]
+name = "wrfdb-orchestrator"
+version = "0.1.0"
+source = { editable = "apps/orchestrator" }
+dependencies = [
+    { name = "loguru" },
+    { name = "optionsconfig" },
+    { name = "python-dotenv" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "loguru", specifier = "==0.7.3" },
+    { name = "optionsconfig", specifier = "==0.5.0" },
     { name = "python-dotenv", specifier = "==1.2.4" },
 ]
 

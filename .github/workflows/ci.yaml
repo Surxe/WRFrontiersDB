@@ -1,0 +1,129 @@
+# The checks for pull requests to main (ADR-0004). Each app's job runs only when a path
+# that affects it changed (.github/path-filters.yaml). `ci` runs always, after the others,
+# and is the one check to require: a job that was skipped cannot block a merge.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:   # runs every job
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read   # paths-filter asks the API which files changed
+    outputs:
+      python: ${{ steps.apps.outputs.python }}
+      site: ${{ steps.apps.outputs.site }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - if: github.event_name == 'pull_request'
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: .github/path-filters.yaml
+      - id: apps
+        env:
+          # On a hand dispatch nothing was filtered: every app.
+          CHANGED: ${{ steps.filter.outputs.changes || '["bot","exporter","news-scraper","orchestrator","parser","site"]' }}
+        run: |
+          echo "python=$(jq -c 'map(select(startswith("_") | not)) - ["site"]' <<<"$CHANGED")" >> "$GITHUB_OUTPUT"
+          echo "site=$(jq -c 'index("site") != null' <<<"$CHANGED")" >> "$GITHUB_OUTPUT"
+
+  # The repository's own checks: seconds, so always.
+  repository:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # gitleaks reads every commit
+      - run: pip install uv==0.13.0
+      - name: The path filters match the apps' dependencies
+        run: uv run --no-project --with pyyaml==6.0.2 python -m unittest discover -s tools/ci -v
+      - name: The lock file is current
+        run: uv lock --check
+      - name: No secrets in any commit
+        run: tools/gitleaks.sh history
+      - name: Workflows (actionlint)
+        run: uvx --from actionlint-py==1.7.12.25 actionlint
+      - name: Workflow security (zizmor)
+        run: uvx zizmor==1.34.0 --offline --persona regular .github
+
+  python:
+    needs: changes
+    if: needs.changes.outputs.python != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.python) }}
+    name: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # The bot's build-code tests use Data's codec, registry and test vectors, and are
+      # skipped without them.
+      - if: matrix.app == 'bot'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          repository: Surxe/WRFrontiersDB-Data
+          path: WRFrontiersDB-Data
+          sparse-checkout: |
+            tools/wrfdb_data
+            index
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version-file: .python-version
+      - run: pip install uv==0.13.0
+      - run: tools/ci/test_app.sh "$APP"
+        env:
+          APP: ${{ matrix.app }}
+          WRFDB_DATA_DIR: ${{ github.workspace }}/WRFrontiersDB-Data
+
+  site:
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # submodules pulls WRFrontiersDB-Design into apps/site/vendor/wrf-design.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: ./.github/actions/site-checks
+
+  # The one required check.
+  ci:
+    needs: [changes, repository, python, site]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every job that ran passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$RESULTS"
+          jq -e 'all(.[]; .result == "success" or .result == "skipped")
+                 and .changes.result == "success" and .repository.result == "success"' <<<"$RESULTS"

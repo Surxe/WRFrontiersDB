@@ -164,7 +164,7 @@ class DependencyManager:
         Args:
             repo_owner (str): GitHub repository owner
             repo_name (str): GitHub repository name
-            asset_pattern (str or list): Pattern(s) to match asset name (e.g., "windows-x64.zip" or ["BatchExport-windows-x64.zip", "README.md"])
+            asset_pattern (str or list): Pattern(s) to match asset name (e.g., "linux-x64.zip" or ["BatchExport-linux-x64.zip", "README.md"])
             output_path (str or Path): Directory to extract to
             executable_name (str, optional): Name of main executable to verify
             force (bool): Force download even if same version exists
@@ -449,7 +449,7 @@ class DependencyManager:
             logger.debug("Cleaned up temporary download directory")
 
 
-# Where the export tool is installed, and its executable name (".exe" added on Windows).
+# Where the export tool is installed, and its executable name.
 BATCH_EXPORT_REPO = "WRFrontiersDB-CUE4Parse"
 BATCH_EXPORT_DIR = BATCH_EXPORT_TOOLS_DIR / BATCH_EXPORT_REPO
 
@@ -458,8 +458,8 @@ def install_batch_export(output_path: Optional[Union[str, Path]] = None, force: 
     """
     Install the WRFrontiersDB-CUE4Parse export tool from its GitHub release.
 
-    The release zip is self-contained on both platforms: the executable plus the native
-    libraries it loads next to it (Linux: Oodle, Detex, libSkiaSharp; Windows: Oodle).
+    The release zip is self-contained: the executable plus the native libraries it loads
+    next to it (Oodle, Detex, libSkiaSharp).
     Nothing else is set up.
 
     Args:
@@ -471,9 +471,9 @@ def install_batch_export(output_path: Optional[Union[str, Path]] = None, force: 
     if output_path is None:
         output_path = BATCH_EXPORT_DIR
 
-    from wrfdb_exporter.utils import get_platform_key, executable_name
+    from wrfdb_exporter.utils import get_platform_key
 
-    plat = get_platform_key()  # e.g. "linux-x64", "windows-x64"
+    plat = get_platform_key()  # e.g. "linux-x64"
 
     # "latest" -> release_tag=None (GitHub /releases/latest, skips pre-releases);
     # anything else pins that exact tag (including pre-release / test builds).
@@ -488,7 +488,7 @@ def install_batch_export(output_path: Optional[Union[str, Path]] = None, force: 
             repo_name=BATCH_EXPORT_REPO,
             asset_pattern=[f"{BATCH_EXPORT_REPO}-{plat}.zip", "README.md"],
             output_path=output_path,
-            executable_name=executable_name(BATCH_EXPORT_REPO),
+            executable_name=BATCH_EXPORT_REPO,
             force=force,
             release_tag=release_tag,
         )
@@ -507,7 +507,7 @@ def install_depot_downloader(output_path: Optional[Union[str, Path]] = None, for
     if output_path is None:
         output_path = DEPOT_DOWNLOADER_DIR
     
-    from wrfdb_exporter.utils import get_platform_key, executable_name
+    from wrfdb_exporter.utils import get_platform_key
 
     dm = DependencyManager()
     try:
@@ -516,7 +516,7 @@ def install_depot_downloader(output_path: Optional[Union[str, Path]] = None, for
             repo_name="DepotDownloader",
             asset_pattern=f"DepotDownloader-{get_platform_key()}.zip",
             output_path=output_path,
-            executable_name=executable_name("DepotDownloader"),
+            executable_name="DepotDownloader",
             force=force
         )
     finally:
@@ -537,8 +537,6 @@ def install_ue4ss(output_path: Optional[Union[str, Path]] = None, force: bool = 
         src/mapper/ue4ss/dwmapi.dll   (from zip root)
         src/mapper/ue4ss/UE4SS.dll    (from zip's ue4ss/)
         src/mapper/ue4ss/Mods/, UE4SS-settings.ini, ...
-
-    Linux only — on Windows the Dumper-7 DLL injection path is used instead.
 
     Args:
         output_path (str, optional): Staging directory. Defaults to src/mapper/ue4ss/
@@ -617,8 +615,6 @@ def main(force_download: bool = False, batch_export_release: str = "latest") -> 
         batch_export_release (str): WRFrontiersDB-CUE4Parse release tag to install ("latest" or a
             specific tag to pin).
     """
-    import platform
-
     logger.info("Installing WRFrontiers-Exporter dependencies...")
 
     try:
@@ -630,10 +626,9 @@ def main(force_download: bool = False, batch_export_release: str = "latest") -> 
         logger.info("Installing DepotDownloader...")
         install_depot_downloader(force=force_download)
 
-        # Install UE4SS (Linux only — Windows uses Dumper-7 DLL injection)
-        if platform.system().lower() == 'linux':
-            logger.info("Installing UE4SS (Linux mapper dependency)...")
-            install_ue4ss(force=force_download)
+        # Install UE4SS
+        logger.info("Installing UE4SS (mapper dependency)...")
+        install_ue4ss(force=force_download)
 
         logger.success("All dependencies installed successfully!")
 

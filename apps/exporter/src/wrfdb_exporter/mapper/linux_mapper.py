@@ -1,5 +1,5 @@
 """
-Linux-specific .usmap mapper: launches Shipping.exe under umu-run + the
+The .usmap mapper: launches Shipping.exe under umu-run + the
 WRF-TLS custom Proton, waits for UE4SS to dump Mappings/*.usmap, then
 terminates the game process.
 
@@ -15,8 +15,8 @@ or the timeout expires.
 Required env / options (see options_schema.py):
   options.steam_game_download_dir  -- root of the DepotDownloader output
   options.output_mapper_file       -- where to copy the final .usmap
-  options.wine_prefix              -- WINEPREFIX path  (Linux only)
-  options.proton_path              -- PROTONPATH path  (Linux only)
+  options.wine_prefix              -- WINEPREFIX path
+  options.proton_path              -- PROTONPATH path
   options.headless                 -- launch under gamescope's headless backend (no window)
 """
 import os
@@ -116,7 +116,10 @@ def _build_env(options: Options) -> dict:
 
 def main(options: Options) -> str:
     """
-    Run the Linux UE4SS mapper pipeline and return the path to the .usmap.
+    Run the UE4SS mapper pipeline and return the path to the .usmap.
+
+    Does nothing if options.output_mapper_file exists already, unless
+    options.force_get_mapper is set.
 
     Steps:
     1. Validate game directory exists.
@@ -135,13 +138,17 @@ def main(options: Options) -> str:
         TimeoutError: If the .usmap does not appear within _DUMP_TIMEOUT seconds.
         RuntimeError: On any other unrecoverable failure.
     """
-    # WINE_PREFIX / PROTON_PATH are optional at the schema level (so they are not
-    # required on Windows), so enforce them here for the Linux mapper path.
+    if os.path.exists(options.output_mapper_file) and not options.force_get_mapper:
+        logger.info(f"Mapper file already exists at {options.output_mapper_file} and FORCE_GET_MAPPER is False. Skipping mapper creation.")
+        return options.output_mapper_file
+
+    # WINE_PREFIX / PROTON_PATH are optional in the schema, so enforce them here: a run
+    # that finds its mapper file needs neither.
     missing = [name for name, val in (("WINE_PREFIX", options.wine_prefix),
                                       ("PROTON_PATH", options.proton_path)) if not val]
     if missing:
         raise ValueError(
-            f"{', '.join(missing)} must be set for the Linux mapper step. "
+            f"{', '.join(missing)} must be set for the mapper step. "
             "See the 'Linux setup' section of the README."
         )
 

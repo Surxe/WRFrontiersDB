@@ -1,8 +1,23 @@
 [project]
-name = "wrfrontiersdb-orchestrator"
+name = "wrfdb-orchestrator"
 version = "0.1.0"
+description = "Watches for game patches and discount weeks, runs the pipeline and publishes its data"
+requires-python = "==3.13.*"
+dependencies = [
+    "python-dotenv==1.2.4",
+    "loguru==0.7.3",
+    "optionsconfig==0.5.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["wrfdb_orchestrator*"]
 
 [tool.optionsconfig]
-schema_module = "options_schema"
+schema_module = "wrfdb_orchestrator.options_schema"
 env_example_path = ".env.example"
 readme_path = "README.md"

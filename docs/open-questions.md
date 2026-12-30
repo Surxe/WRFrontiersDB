@@ -20,14 +20,14 @@ A gap is in one of three states:
   note);
 - **resolved**: settled by the maintainer.
 
-Open: 49. Defaulted: 86. Resolved: 83.
+Open: 48. Defaulted: 86. Resolved: 84.
 
 ## Counts
 
 | Kind | Open | Defaulted |
 |---|---|---|
 | decision | 3 | 31 |
-| verification | 28 | 0 |
+| verification | 27 | 0 |
 | design | 6 | 55 |
 | action | 12 | 0 |
 
@@ -49,7 +49,6 @@ Open: 49. Defaulted: 86. Resolved: 83.
 
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
-| [G-0004-4](adr/0004-continuous-integration.md) | verification | phase 1 | Tests that need real game data or a GPU |
 | [G-0004-9](adr/0004-continuous-integration.md) | action | phase 3, before the first secret is stored in GitHub | Apply the workflow hardening settings |
 
 ### ADR-0005: Versioning and release model
@@ -303,6 +302,7 @@ note under each gap says what was adopted.
 | [G-0003-5](adr/0003-repository-layout.md) | 2026-10-31 | Is DVC a workspace dependency or a separate tool |
 | [G-0003-7](adr/0003-repository-layout.md) | 2026-12-10 | Where the pipeline's working data lives relative to the checkout |
 | [G-0004-2](adr/0004-continuous-integration.md) | 2026-12-12 | The Site cannot be built in CI without data |
+| [G-0004-4](adr/0004-continuous-integration.md) | 2026-12-29 | Tests that need real game data or a GPU |
 | [G-0004-5](adr/0004-continuous-integration.md) | 2026-12-09 | Pipeline commits against a protected branch |
 | [G-0004-8](adr/0004-continuous-integration.md) | 2026-12-11 | Workflow security on a public repository |
 | [G-0005-3](adr/0005-versioning-and-releases.md) | 2026-12-10 | A code release that changes the data |

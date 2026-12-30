@@ -5,7 +5,7 @@ Mirrors the conventions of the Exporter and Parser (`apps/exporter`,
 
 ## Options
 
-* Uses `optionsconfig`: `options_schema.py` holds `OPTIONS_SCHEMA`; `build/docs.py`
+* Uses `optionsconfig`: `src/wrfdb_orchestrator/options_schema.py` holds `OPTIONS_SCHEMA`; `build/docs.py`
   regenerates `.env.example` and the README options block.
 * Value priority (descending): **argument > parameter (.env) > default**.
 * `SHOULD_` flags gate stages; `FORCE_` flags override skip/idempotency guards.
@@ -15,7 +15,7 @@ Mirrors the conventions of the Exporter and Parser (`apps/exporter`,
 ## Paths
 
 * Folder path → `dir`; executable file path → `cmd`; other file path → `file`.
-* **Every stage path derives from `WRF_ROOT`** (see `src/repos.py`). Sub-repos are
+* **Every stage path derives from `WRF_ROOT`** (see `src/wrfdb_orchestrator/repos.py`). Sub-repos are
   never pointed at hand-written paths by the orchestrator — the derivation is the
   single source of truth, which is what keeps the Exporter's output and the
   Parser's input from drifting apart.
@@ -31,7 +31,7 @@ Mirrors the conventions of the Exporter and Parser (`apps/exporter`,
 
 * Levels: `TRACE, DEBUG, INFO, WARNING, ERROR, CRITICAL`. The Parser adds a
   custom `UNKNOWN_PROPERTY` level (no 31, between WARNING and ERROR) for unknown
-  properties; `src/report.py` counts it separately from warnings.
+  properties; `src/wrfdb_orchestrator/report.py` counts it separately from warnings.
 * Every stage's child process is streamed live to the console **and** teed to
   `LOG_DIR/<run-timestamp>/<NN-stage>.log`. Children run with `PYTHONUNBUFFERED=1`
   so output is never swallowed by block buffering.

@@ -219,8 +219,8 @@ tools/patch_day.sh viewer                             # asset viewer on :8765
   with a different environment than your scratch parse. On 2026-09-29 the pipeline
   Parser venv lacked `zstandard` (a newly added requirement), so every
   model's `meshes` came out empty. The only trace was 370 DEBUG lines. Fix with
-  `pip install -r requirements.txt` in the pipeline Parser's venv (republish does
-  this), then republish.
+  `tools/setup.sh parser` in the pipeline's checkout (republish does this), then
+  republish.
 - **Scratch parse killed / box sluggish.** Memory: a parse peaks ~2.6 GB. Don't
   run one while the pipeline is running (`systemctl is-active 'wrf-orchestrator@*'`).
 - **Is the new data live?** `bin/wrf-deployed` shows which Data commit the Site
