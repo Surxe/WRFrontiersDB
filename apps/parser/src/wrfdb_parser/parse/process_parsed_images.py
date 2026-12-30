@@ -70,6 +70,3 @@ def main():
     logger.info(f"Copying {len(texture_paths)} textures to output directory...")
 
     copy_textures_to_output(texture_paths, OPTIONS.texture_output_dir)
-
-if __name__ == "__main__":
-    main()

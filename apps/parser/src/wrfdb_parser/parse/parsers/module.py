@@ -4,23 +4,18 @@ from wrfdb_parser.parse.parsers.localization_table import parse_localization
 
 from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.module_rarity import ModuleRarity
-from wrfdb_parser.parse.parsers.rarity import Rarity
 from wrfdb_parser.parse.parsers.character_module import CharacterModule, get_default_key_to_parser_function
-from wrfdb_parser.parse.parsers.ability import Ability
 from wrfdb_parser.parse.parsers.faction import Faction
 from wrfdb_parser.parse.parsers.module_class import ModuleClass
-from wrfdb_parser.parse.parsers.character_class import CharacterClass
 from wrfdb_parser.parse.parsers.module_tag import ModuleTag
 from wrfdb_parser.parse.parsers.module_type import ModuleType
-from wrfdb_parser.parse.parsers.module_category import ModuleCategory
 from wrfdb_parser.parse.parsers.module_socket_type import ModuleSocketType
 from wrfdb_parser.parse.parsers.module_stat import ModuleStat
 from wrfdb_parser.parse.parsers.module_stats_table import ModuleStatsTable
-from wrfdb_parser.parse.parsers.currency import Currency, currency_name_to_ref
+from wrfdb_parser.parse.parsers.currency import currency_name_to_ref
 from wrfdb_parser.parse.parsers.upgrade_cost import UpgradeCost
 from wrfdb_parser.parse.parsers.scrap_reward import ScrapReward
-from wrfdb_parser.parse.parsers.movement_type import MovementType
-from wrfdb_parser.parse.parsers.image import parse_image_asset_path, Image
+from wrfdb_parser.parse.parsers.image import parse_image_asset_path
 
 from typing import Literal
 
@@ -363,7 +358,7 @@ def find_module_element(path):
         return i, elem
     raise ValueError(f"Could not find module data in {path}")
 
-def parse_modules(to_file=False):
+def parse_modules():
     modules_source_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow\Mechanics\Meta\Entities\Modules")
     for file in os.listdir(modules_source_path):
         if file.endswith(".json"):
@@ -374,27 +369,3 @@ def parse_modules(to_file=False):
             module_id = path_to_id(file)
             logger.debug(f"Parsing {Module.__name__} {module_id} from {full_path}")
             Module(module_id, module_element_data)
-
-    if to_file: # Condition prevents needlessly saving the same data multiple times, as it will also be saved if ran thru parse.py
-        Module.to_file()
-        ModuleRarity.to_file()
-        Rarity.to_file()
-        CharacterModule.to_file()
-        Faction.to_file()
-        ModuleClass.to_file()
-        CharacterClass.to_file()
-        ModuleTag.to_file()
-        ModuleType.to_file()
-        ModuleCategory.to_file()
-        ModuleSocketType.to_file()
-        ModuleStat.to_file()
-        ModuleStatsTable.to_file()
-        Currency.to_file()
-        Ability.to_file()
-        UpgradeCost.to_file()
-        ScrapReward.to_file()
-        MovementType.to_file()
-        Image.to_file()
-
-if __name__ == "__main__":
-    parse_modules(to_file=True)

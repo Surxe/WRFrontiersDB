@@ -5,7 +5,6 @@ from wrfdb_parser.parse.parsers.image import parse_image_asset_path
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 
 from wrfdb_parser.parse.parsers.object import ParseObject
-from wrfdb_parser.parse.parsers.image import Image
 
 class Powerup(ParseObject):
     objects = dict()
@@ -79,7 +78,7 @@ def parse_powerup_wrapper(full_path, id):
     powerup = Powerup(id, powerup_data)
     return powerup
 
-def parse_powerups(to_file=False):
+def parse_powerups():
     powerups_source_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow\Mechanics\PowerUps")
     
     # Maybe in the future the map files can be parsed directly which contains paths to the powerups. For now this will do.
@@ -111,10 +110,3 @@ def parse_powerups(to_file=False):
             file_path = os.path.join(powerups_source_path, file)
             id = file.split('.')[0]
             parse_powerup_wrapper(file_path, id)
-
-    if to_file: # Condition prevents needlessly saving the same data multiple times, as it will also be saved if ran thru parse.py
-        Powerup.to_file()
-        Image.to_file()
-
-if __name__ == "__main__":
-    parse_powerups(to_file=True)

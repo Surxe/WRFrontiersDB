@@ -2,9 +2,7 @@ from wrfdb_parser.utils import get_json_data, OPTIONS, join_path
 
 from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.drop_team import DropTeam
-from wrfdb_parser.parse.parsers.character_preset import CharacterPreset
 from wrfdb_parser.parse.parsers.league import League
-from wrfdb_parser.parse.parsers.image import Image
 
 class BotAIPreset(ParseObject):
     objects = dict()
@@ -27,7 +25,7 @@ class BotAIPreset(ParseObject):
             refs.append(drop_team_ref)
         return refs
 
-def parse_bot_ai_presets(to_file=False):
+def parse_bot_ai_presets():
     root_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow\Mechanics\DA_Meta_Root.json")
     root_data = get_json_data(root_path, index=0)
     props = root_data["Properties"]
@@ -58,13 +56,3 @@ def parse_bot_ai_presets(to_file=False):
             bot_preset.league_refs.append(league_ref)
         else:
             bot_preset.league_refs = [league_ref]
-
-    if to_file: # Condition prevents needlessly saving the same data multiple times, as it will also be saved if ran thru parse.py
-        BotAIPreset.to_file()
-        DropTeam.to_file()
-        CharacterPreset.to_file()
-        League.to_file()
-        Image.to_file()
-
-if __name__ == "__main__":
-    parse_bot_ai_presets(to_file=True)
