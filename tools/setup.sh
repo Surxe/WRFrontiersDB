@@ -16,7 +16,8 @@
 #   - site: the Design submodule, npm ci (when the lockfile changed), the two Data
 #     symlinks and the slug map.
 #
-# It also turns on the repository's git hooks (.githooks/: gitleaks before a commit).
+# It also turns on the repository's git hooks (.githooks/: gitleaks before a commit) and
+# lets git blame skip the commits in .git-blame-ignore-revs. Worktrees share both settings.
 #
 # REPOS_DIR (env, default /srv/dev/repos) locates the WRFrontiersDB-Data clone,
 # which stays its own repository. Used by both machines, /merged and cloud sessions.
@@ -66,6 +67,7 @@ site() {
 }
 
 git -C "$ROOT" config core.hooksPath .githooks
+git -C "$ROOT" config blame.ignoreRevsFile .git-blame-ignore-revs
 
 for app in $apps; do
   if [ "$app" = site ]; then site; else python_app "$app"; fi
