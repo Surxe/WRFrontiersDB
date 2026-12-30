@@ -119,7 +119,7 @@ Until then:
       `bin/wrf-deployed` and the `send-test-email` skill start);
       npm workspaces with exact pins. `packages/design`
       replaces the submodule when the Discount Visualizer merges into the Site (phase 4).
-- [ ] Drop the Exporter's Windows-only code.
+- [x] Drop the Exporter's Windows-only code.
 - [ ] Root lint and format configuration. The mass reformat waits for `movement-v1` (above).
 - [x] CI: path-scoped jobs and one aggregate check, `ci` (ADR-0004; G-0004-1); inventory
       of tests that cannot run on a hosted runner (G-0004-4: none); `gitleaks`. There is no

@@ -28,7 +28,7 @@ class TestDepotDownloader(unittest.TestCase):
         
         # Mock DepotDownloader executable existence (platform-aware name, matching
         # how run_depot_downloader builds the path)
-        self.depot_exe_path = src_run_depot_downloader.executable_name(
+        self.depot_exe_path = (
             str(src_run_depot_downloader.DEPOT_DOWNLOADER_DIR / "DepotDownloader")
         )
 

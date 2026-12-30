@@ -30,7 +30,8 @@ defaults:
 
 jobs:
   # check -> test -> build share one checkout + npm ci instead of three.
-  ci:
+  # Not named `ci`: that is the required check of ci.yaml.
+  build:
     runs-on: ubuntu-latest
     steps:
       # submodules pulls WRFrontiersDB-Design into apps/site/vendor/wrf-design.
@@ -85,7 +86,7 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    needs: ci
+    needs: build
     permissions:
       pages: write
       id-token: write

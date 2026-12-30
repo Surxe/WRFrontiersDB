@@ -1,6 +1,5 @@
 import os
 import time
-import platform
 from pathlib import Path
 from typing import Optional
 
@@ -8,7 +7,7 @@ import re
 import shutil
 
 from optionsconfig import init_options, Options
-from wrfdb_exporter.utils import run_process, executable_name, ProcessExitError
+from wrfdb_exporter.utils import run_process, ProcessExitError
 from wrfdb_exporter.dependency_manager import BATCH_EXPORT_DIR, BATCH_EXPORT_REPO
 from loguru import logger
 
@@ -55,9 +54,8 @@ class BatchExporter:
         self.options = options
         self.mapping_file_path = mapping_file_path
         
-        # Platform-aware: .exe on Windows, bare on Linux
         self.batch_export_dir = BATCH_EXPORT_DIR
-        self.executable_path = self.batch_export_dir / executable_name(BATCH_EXPORT_REPO)
+        self.executable_path = self.batch_export_dir / BATCH_EXPORT_REPO
         self.memory_max = self.options.batch_export_memory_max
         self.memory_max_bytes = parse_memory_size(self.memory_max)
 
@@ -76,7 +74,7 @@ class BatchExporter:
     def _use_systemd_scope(self) -> bool:
         """Whether to run the export in a systemd user scope (BATCH_EXPORT_MEMORY_SCOPE)."""
         scope = getattr(self.options, "batch_export_memory_scope", None) or "auto"
-        available = platform.system().lower() == 'linux' and shutil.which("systemd-run")
+        available = shutil.which("systemd-run")
         if scope == "none":
             return False
         if scope == "systemd":

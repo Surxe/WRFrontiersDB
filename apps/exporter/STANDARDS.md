@@ -22,8 +22,7 @@
 * **Log files** - `.log` (e.g., `latest.log`, `output.log`, `default.log`)
 * **Version files** - `version.txt`
 * **Mapper files** - `.usmap` (Unreal mapping files)
-* **Executables** - `.exe` (Windows executables)
-* **DLL files** - `.dll` (Dynamic link libraries)
+* **DLL files** - `.dll` (Dynamic link libraries: UE4SS, which the game loads under Proton)
   
 ## File & Directory Structure
 
@@ -48,16 +47,14 @@
 ### Process Management
 * **Process** - Running executable/application instance
 * **PID** - Process ID for system identification
-* **Injection** - DLL injection into running process for modification
 * **Manifest ID** - Steam depot version identifier
 * **Timeout** - Maximum wait time for process operations
 
 ### Dependencies & Tools
 * **DepotDownloader** - Steam content downloading tool
 * **WRFrontiersDB-CUE4Parse** - Game asset, mesh and map export tool (batch_export)
-* **Dumper-7** - Unreal Engine SDK generation DLL (Windows mapper path)
-* **UE4SS** - Unreal Engine scripting system used for the Linux mapper path; loaded via a `dwmapi.dll` proxy, generates the `.usmap` via its built-in `DumpUSMAP()`
-* **umu-launcher** - `umu-run`, launches the Windows game under Proton on Linux (Linux mapper path)
+* **UE4SS** - Unreal Engine scripting system used by the mapper step; loaded via a `dwmapi.dll` proxy, generates the `.usmap` via its built-in `DumpUSMAP()`
+* **umu-launcher** - `umu-run`, launches the Windows game under Proton (mapper step)
 * **Mapper / Mapping File** - Unreal Engine object mapping file (.usmap)
 
 ### Logging Standards

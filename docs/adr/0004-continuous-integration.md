@@ -181,7 +181,7 @@ steps use fakes. Counted in the first run of `ci.yaml`:
 | App | Run | Not run |
 |---|---|---|
 | Bot | 119 | 0 |
-| Exporter | 212 | 2, Windows only (they go with the Exporter's Windows code) |
+| Exporter | 212 | 2, Windows only (since removed with the Exporter's Windows code) |
 | News-Scraper | 5 | 0 |
 | Orchestrator | 120 | 0 |
 | Parser | 418 | 0 |
