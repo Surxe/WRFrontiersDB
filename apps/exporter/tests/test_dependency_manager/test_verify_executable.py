@@ -145,13 +145,6 @@ class TestVerifyExecutable(unittest.TestCase):
 
     def test_verify_executable_sets_permissions_unix(self):
         """Test _verify_executable sets executable permissions on Unix-like systems."""
-        if not hasattr(os, 'chmod'):
-            self.skipTest("os.chmod not available on this system")
-        
-        # Skip on Windows since file permissions work differently
-        if os.name == 'nt':
-            self.skipTest("Unix permission test skipped on Windows")
-        
         executable_name = "permissions.exe"
         executable_path = self.output_path / executable_name
         self._create_test_executable(executable_path)

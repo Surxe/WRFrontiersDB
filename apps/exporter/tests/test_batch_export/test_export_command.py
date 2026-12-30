@@ -27,9 +27,8 @@ class TestExportCommand(unittest.TestCase):
         patch.stopall()
         shutil.rmtree(self.test_dir, ignore_errors=True)
 
-    def _exporter(self, system="Linux", systemd_run="/usr/bin/systemd-run"):
-        with patch.object(run_batch_export.platform, "system", return_value=system), \
-             patch.object(run_batch_export.shutil, "which", return_value=systemd_run):
+    def _exporter(self, systemd_run="/usr/bin/systemd-run"):
+        with patch.object(run_batch_export.shutil, "which", return_value=systemd_run):
             return BatchExporter(self.options, self.mapper_file)
 
     def _export_args(self, command):
@@ -43,7 +42,7 @@ class TestExportCommand(unittest.TestCase):
             "--mapping-file-path", self.mapper_file,
         ])
 
-    def test_linux_runs_in_a_capped_scope(self):
+    def test_runs_in_a_capped_scope(self):
         exporter = self._exporter()
         separator = exporter.command.index("--")
         self.assertEqual(exporter.command[:4], ["systemd-run", "--user", "--scope", "--quiet"])
@@ -55,11 +54,10 @@ class TestExportCommand(unittest.TestCase):
         self.assertNotIn("LD_LIBRARY_PATH", exporter.env.keys() - os.environ.keys())
 
     def test_without_systemd_sets_the_gc_heap_limit(self):
-        for system, systemd_run in [("Windows", None), ("Linux", None)]:
-            exporter = self._exporter(system, systemd_run)
-            self.assertEqual(exporter.command[0], str(exporter.executable_path))
-            # 75% of 1536 MiB, the same budget .NET derives from a cgroup MemoryMax
-            self.assertEqual(exporter.env["DOTNET_GCHeapHardLimit"], hex(1152 * 1024 * 1024))
+        exporter = self._exporter(systemd_run=None)
+        self.assertEqual(exporter.command[0], str(exporter.executable_path))
+        # 75% of 1536 MiB, the same budget .NET derives from a cgroup MemoryMax
+        self.assertEqual(exporter.env["DOTNET_GCHeapHardLimit"], hex(1152 * 1024 * 1024))
 
     def test_scope_none_skips_systemd_even_when_available(self):
         # A container has systemd-run on the PATH but no user session bus.
@@ -75,14 +73,13 @@ class TestExportCommand(unittest.TestCase):
 
     def test_scope_systemd_fails_without_systemd_run(self):
         self.options.batch_export_memory_scope = "systemd"
-        for system, systemd_run in [("Windows", None), ("Linux", None)]:
-            with self.assertRaises(RuntimeError):
-                self._exporter(system, systemd_run)
+        with self.assertRaises(RuntimeError):
+            self._exporter(systemd_run=None)
 
     def test_scope_auto_is_the_default(self):
         self.options.batch_export_memory_scope = "auto"
         self.assertEqual(self._exporter().command[0], "systemd-run")
-        exporter = self._exporter("Linux", None)
+        exporter = self._exporter(systemd_run=None)
         self.assertEqual(exporter.command[0], str(exporter.executable_path))
 
     def test_unknown_scope_is_rejected(self):

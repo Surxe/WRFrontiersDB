@@ -14,24 +14,8 @@ WRFrontiers-Exporter orchestrates a complete 4-step process to extract and conve
 
 ### Platform support
 
-The pipeline runs on both **Windows** and **Linux**. The only step that differs
-between them is step 3 (mapper generation), because War Robots Frontiers is a
-Windows game with no native Linux build:
-
-| Step | Windows | Linux |
-| --- | --- | --- |
-| 1. Dependencies | WRFrontiersDB-CUE4Parse + DepotDownloader (windows-x64) | + UE4SS; the export release is linux-x64 |
-| 2. Steam download | DepotDownloader (windows-x64) | DepotDownloader (linux-x64, native ELF) |
-| 3. Mapper | Dumper-7 DLL injection into `Shipping.exe` | UE4SS loaded via `dwmapi.dll` proxy, game run under Proton via `umu-run` |
-| 4. Export | `WRFrontiersDB-CUE4Parse.exe` (Oodle bundled) | `WRFrontiersDB-CUE4Parse` (native ELF, natives bundled) |
-
-The exporter auto-detects the OS and selects the correct tools; you use the same
-`src/run.py` command either way. Linux has extra one-time host setup — see
-[Linux setup](#linux-setup).
-
-> **Windows is not fully tested.** The pipeline is developed and run on Linux. Windows
-> changes (such as the export release now bundling Oodle instead of reading a copy committed
-> to this repo) are written to work but have not been run on a Windows machine.
+The Exporter runs on **Linux** only. War Robots Frontiers is a Windows game, so step 3
+launches it under Proton, which needs a one-time [Linux setup](#linux-setup).
 
 
 ## Process Details
@@ -51,15 +35,8 @@ The exporter auto-detects the OS and selects the correct tools; you use the same
 ### 3. Mapper Generation
 Launches WRF's `Shipping.exe` from the downloaded game files (without being
 logged in to Steam) long enough to generate the `.usmap` mapping file, then
-copies it to `OUTPUT_MAPPER_FILE`. The mechanism is OS-specific:
+copies it to `OUTPUT_MAPPER_FILE` (`linux_mapper` + UE4SS):
 
-**Windows** (`SimpleDLLInjector`):
-- Injects `src\mapper\Dumper-7.dll` into the running game to build an SDK
-- Extracts the mapper from the SDK generated in `DUMPER7_OUTPUT_DIR`
-- May require administrator privileges for DLL injection
-- The game cannot already be open through another source (even a different Steam account)
-
-**Linux** (`linux_mapper` + UE4SS):
 - Deploys UE4SS into the game's `Win64` directory (`dwmapi.dll` proxy + `UE4SS.dll`)
   along with a small `USMapAutoStart` Lua mod that calls UE4SS's built-in
   `DumpUSMAP()` and then exits
@@ -82,20 +59,17 @@ copies it to `OUTPUT_MAPPER_FILE`. The mechanism is OS-specific:
   WRFrontiersDB-CUE4Parse v2.1.0 or later
 - Saves everything in `OUTPUT_DATA_DIR`
 - Runs under a memory cap (`BATCH_EXPORT_MEMORY_MAX`); the tool sizes its workers from it
-- On Linux the cap is a systemd user scope by default; in a container, which has no user
+- The cap is a systemd user scope by default; in a container, which has no user
   session bus, set `BATCH_EXPORT_MEMORY_SCOPE=none` and let the container's limit be the hard cap
 - Fails the step on any export failure. Exit 1: some files failed (the tool's summary lists
   them). Exit 3, or a kill: out of memory, so raise the cap
-- The release is self-contained: it ships its native libraries next to the executable (on
-  Linux: Oodle, Detex, libSkiaSharp; on Windows: Oodle), so no environment setup is needed.
-  The Windows build is not fully tested
+- The release is self-contained: it ships its native libraries next to the executable
+  (Oodle, Detex, libSkiaSharp), so no environment setup is needed
 
 
 ## Installation
 
-These steps are the same on Windows and Linux. **Linux users must also complete
-the one-time [Linux setup](#linux-setup) below** before the mapper step (3) will
-work.
+The mapper step (3) also needs the one-time [Linux setup](#linux-setup) below.
 
 1. Clone the repository:
 ```bash
@@ -106,8 +80,7 @@ cd WRFrontiersDB/apps/exporter
 2. Create a virtual environment and install Python dependencies:
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux:   source .venv/bin/activate
+source .venv/bin/activate
 pip install -e .
 ```
 
@@ -115,7 +88,7 @@ pip install -e .
 ```bash
 cp .env.example .env
 # Edit .env with your specific paths and Steam credentials.
-# Linux: also set WINE_PREFIX and PROTON_PATH (see Linux setup).
+# For the mapper step, also set WINE_PREFIX and PROTON_PATH (see Linux setup).
 ```
 
 4. Run the exporter:
@@ -162,9 +135,9 @@ distro):
   `HEADLESS=false` it opens the game window on your current display for a few
   seconds.
 
-The exporter's Linux-only dependency (UE4SS) is handled by the dependency step
+The mapper's own dependency (UE4SS) is handled by the dependency step
 (`--should-download-dependencies true`). The export tool's release already contains its
-Linux native libraries, so you do not install them by hand.
+native libraries, so you do not install them by hand.
 
 ### Custom Proton (WRF-TLS build)
 
@@ -277,7 +250,7 @@ Copy `.env.example` to `.env` and configure the following parameters, unless the
   - Depends on: `SHOULD_DOWNLOAD_STEAM_GAME`
 
 * **STEAM_GAME_DOWNLOAD_DIR** - Path to the local Steam game installation directory.
-  - Example: `"C:/WRFrontiersDB/SteamDownload"`
+  - Example: `"/srv/dev/wrf/data/SteamDownload"`
   - Default: None - required when SHOULD_DOWNLOAD_STEAM_GAME is True
   - Command line: `--steam-game-download-dir`
   - Depends on: `SHOULD_DOWNLOAD_STEAM_GAME`
@@ -285,7 +258,7 @@ Copy `.env.example` to `.env` and configure the following parameters, unless the
 
 #### Mapping
 
-* **SHOULD_GET_MAPPER** - Whether to get the mapping file using Dumper7.
+* **SHOULD_GET_MAPPER** - Whether to get the mapping file, by launching the game with UE4SS.
   - Default: `"false"`
   - Command line: `--should-get-mapper`
 
@@ -294,17 +267,25 @@ Copy `.env.example` to `.env` and configure the following parameters, unless the
   - Command line: `--force-get-mapper`
   - Depends on: `SHOULD_GET_MAPPER`
 
-* **DUMPER7_OUTPUT_DIR** - (Windows only) Path to where Dumper7 outputs its generated SDK. Not required on Linux — the UE4SS path is used instead.
-  - Example: `"C:/Dumper-7"`
-  - Default: None
-  - Command line: `--dumper7-output-dir`
-  - If unsure where this is, it is likely `C:/Dumper-7`. Confirm by running the mapper, letting it fail, and checking for the dir.
-
 * **OUTPUT_MAPPER_FILE** - Path to save the generated mapping file (.usmap) at. Should end in .usmap
-  - Example: `"C:/WRFrontiersDB/Mappings/2025-09-30.usmap"`
+  - Example: `"/srv/dev/wrf/data/Mappings/2025-09-30.usmap"`
   - Default: None - required when SHOULD_GET_MAPPER or SHOULD_BATCH_EXPORT is True
   - Command line: `--output-mapper-file`
   - Depends on: `SHOULD_GET_MAPPER`, `SHOULD_BATCH_EXPORT`
+
+* **WINE_PREFIX** - Path to the Wine prefix directory (WINEPREFIX). Required to create a mapping file; checked when that starts, because a run that finds its mapping file does not need it.
+  - Example: `"/srv/dev/wrf/prefix"`
+  - Default: None
+  - Command line: `--wine-prefix`
+
+* **PROTON_PATH** - Path to the Proton installation directory (PROTONPATH). Must be the WRF-TLS custom build. Required to create a mapping file; checked when that starts, because a run that finds its mapping file does not need it.
+  - Example: `"/srv/dev/wrf/proton/GE-Proton10-34-WRF-TLS"`
+  - Default: None
+  - Command line: `--proton-path`
+
+* **HEADLESS** - Launch the game under gamescope's headless backend ('gamescope --backend headless') during the mapper step so no window appears on screen and no interactive desktop session is required. The GPU still renders offscreen; only the visible window is suppressed. Requires the 'gamescope' package. Set to false to launch on the current DISPLAY (useful for debugging the launch visually).
+  - Default: `"true"`
+  - Command line: `--headless`
 
 
 #### Batch Export
@@ -319,38 +300,21 @@ Copy `.env.example` to `.env` and configure the following parameters, unless the
   - Depends on: `SHOULD_BATCH_EXPORT`
 
 * **OUTPUT_DATA_DIR** - Path to save the exported assets to.
-  - Example: `"C:/WRFrontiersDB/ExportedData"`
+  - Example: `"/srv/dev/wrf/data/ExportedData"`
   - Default: None - required when SHOULD_BATCH_EXPORT is True
   - Command line: `--output-data-dir`
   - Depends on: `SHOULD_BATCH_EXPORT`
 
-* **BATCH_EXPORT_MEMORY_MAX** - Memory cap for the export, as a systemd size (e.g. 1536M, 2G). The export sizes its workers from it. On Linux it runs in a systemd user scope with MemoryMax set and no swap (see BATCH_EXPORT_MEMORY_SCOPE); otherwise the .NET GC heap limit is set to 75% of it. Exit 3 or a kill means the cap is too small.
+* **BATCH_EXPORT_MEMORY_MAX** - Memory cap for the export, as a systemd size (e.g. 1536M, 2G). The export sizes its workers from it. It runs in a systemd user scope with MemoryMax set and no swap (see BATCH_EXPORT_MEMORY_SCOPE); without one, the .NET GC heap limit is set to 75% of it. Exit 3 or a kill means the cap is too small.
   - Example: `"2G"`
   - Default: `"1536M"`
   - Command line: `--batch-export-memory-max`
   - Depends on: `SHOULD_BATCH_EXPORT`
 
-* **BATCH_EXPORT_MEMORY_SCOPE** - How BATCH_EXPORT_MEMORY_MAX is enforced. 'systemd': run the export in a systemd user scope (systemd-run --user --scope) with MemoryMax set and no swap; fails at start if systemd-run is not available. 'none': no scope, only the .NET GC heap limit (75% of the cap); use it in a container, which has no user session bus, and let the container's own memory limit be the hard cap. 'auto': 'systemd' on Linux when systemd-run is on the PATH, otherwise 'none'.
+* **BATCH_EXPORT_MEMORY_SCOPE** - How BATCH_EXPORT_MEMORY_MAX is enforced. 'systemd': run the export in a systemd user scope (systemd-run --user --scope) with MemoryMax set and no swap; fails at start if systemd-run is not available. 'none': no scope, only the .NET GC heap limit (75% of the cap); use it in a container, which has no user session bus, and let the container's own memory limit be the hard cap. 'auto': 'systemd' when systemd-run is on the PATH, otherwise 'none'.
   - Default: `"auto"`
   - Command line: `--batch-export-memory-scope`
   - Depends on: `SHOULD_BATCH_EXPORT`
-
-
-#### Mapping (Linux)
-
-* **WINE_PREFIX** - (Linux only) Path to the Wine prefix directory (WINEPREFIX). Required for the mapper step on Linux; unused on Windows. Validated at runtime rather than via depends_on so it is not required on Windows.
-  - Example: `"/srv/dev/wrf/prefix"`
-  - Default: None
-  - Command line: `--wine-prefix`
-
-* **PROTON_PATH** - (Linux only) Path to the Proton installation directory (PROTONPATH). Must be the WRF-TLS custom build. Required for the mapper step on Linux; unused on Windows. Validated at runtime rather than via depends_on so it is not required on Windows.
-  - Example: `"/srv/dev/wrf/proton/GE-Proton10-34-WRF-TLS"`
-  - Default: None
-  - Command line: `--proton-path`
-
-* **HEADLESS** - (Linux only) Launch the game under gamescope's headless backend ('gamescope --backend headless') during the mapper step so no window appears on screen and no interactive desktop session is required. The GPU still renders offscreen; only the visible window is suppressed. Requires the 'gamescope' package. Ignored on Windows. Set to false to launch on the current DISPLAY (useful for debugging the launch visually).
-  - Default: `"true"`
-  - Command line: `--headless`
 
 
 <!-- END_GENERATED_OPTIONS -->
@@ -366,15 +330,9 @@ Copy `.env.example` to `.env` and configure the following parameters, unless the
 
 ## Requirements
 
-Common:
-- Python 3.8+
+- Linux
+- Python 3.13
 - Steam account credentials
-
-Windows:
-- Windows OS (for game execution and DLL injection)
-- Administrator privileges (optimal for DLL injection)
-
-Linux:
 - umu-launcher and the WRF-TLS custom Proton build (see [Linux setup](#linux-setup))
 - gamescope, for the default headless mapper launch (see [Linux setup](#linux-setup))
 - A working GPU (with `HEADLESS` the mapper runs offscreen with no window; with
@@ -385,27 +343,19 @@ Linux:
 
 ### Common Issues
 
-1. **DLL Injection Fails (Windows)**
-   - Ensure you're running as Administrator
-   - Check that the game executable path is correct
-   - Verify Dumper-7 dir exists in the mapper directory
-
-2. **Steam Authentication Fails**
+1. **Steam Authentication Fails**
    - Verify your Steam username and password are correct
    - Check that Steam Guard is not blocking the login
    - Ensure DepotDownloader has the latest version
 
-3. **Path Not Found Errors**
+2. **Path Not Found Errors**
    - Verify all directory paths exist and are accessible
-   - Use forward slashes (/) in paths for compatibility
    - Ensure parent directories exist for output paths
 
-4. **Permission Errors**
-   - Run the script as Administrator (Windows)
+3. **Permission Errors**
    - Check that output directories are writable
-   - Verify antivirus isn't blocking file operations
 
-### Linux-specific Issues
+### Mapper and Export Issues
 
 Check the UE4SS log at `<Win64>/UE4SS.log` inside the Steam download for mapper
 problems (`<Win64>` = `<STEAM_GAME_DOWNLOAD_DIR>/13_2017027/WRFrontiers/Binaries/Win64`).

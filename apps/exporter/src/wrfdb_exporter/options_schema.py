@@ -100,14 +100,14 @@ OPTIONS_SCHEMA = {
         "help": "Path to the local Steam game installation directory.",
         "section": "Steam Download",
         "depends_on": ["SHOULD_DOWNLOAD_STEAM_GAME"],
-        "example": Path("C:/WRFrontiersDB/SteamDownload")
+        "example": Path("/srv/dev/wrf/data/SteamDownload")
     },
     "SHOULD_GET_MAPPER": {
         "env": "SHOULD_GET_MAPPER",
         "arg": "--should-get-mapper",
         "type": bool,
         "default": False,
-        "help": "Whether to get the mapping file using Dumper7.",
+        "help": "Whether to get the mapping file, by launching the game with UE4SS.",
         "section": "Mapping",
     },
     "FORCE_GET_MAPPER": {
@@ -119,16 +119,6 @@ OPTIONS_SCHEMA = {
         "section": "Mapping",
         "depends_on": ["SHOULD_GET_MAPPER"]
     },
-    "DUMPER7_OUTPUT_DIR": {
-        "env": "DUMPER7_OUTPUT_DIR",
-        "arg": "--dumper7-output-dir",
-        "type": Path,
-        "default": None,
-        "help": "(Windows only) Path to where Dumper7 outputs its generated SDK. Not required on Linux — the UE4SS path is used instead.",
-        "help_extended": "If unsure where this is, it is likely `C:/Dumper-7`. Confirm by running the mapper, letting it fail, and checking for the dir.",
-        "section": "Mapping",
-        "example": Path("C:/Dumper-7")
-    },
     "OUTPUT_MAPPER_FILE": {
         "env": "OUTPUT_MAPPER_FILE",
         "arg": "--output-mapper-file",
@@ -137,7 +127,7 @@ OPTIONS_SCHEMA = {
         "help": "Path to save the generated mapping file (.usmap) at. Should end in .usmap",
         "section": "Mapping",
         "depends_on": ["SHOULD_GET_MAPPER", "SHOULD_BATCH_EXPORT"],
-        "example": Path("C:/WRFrontiersDB/Mappings/2025-09-30.usmap")
+        "example": Path("/srv/dev/wrf/data/Mappings/2025-09-30.usmap")
     },
     "SHOULD_BATCH_EXPORT": {
         "env": "SHOULD_BATCH_EXPORT",
@@ -164,14 +154,14 @@ OPTIONS_SCHEMA = {
         "help": "Path to save the exported assets to.",
         "section": "Batch Export",
         "depends_on": ["SHOULD_BATCH_EXPORT"],
-        "example": Path("C:/WRFrontiersDB/ExportedData")
+        "example": Path("/srv/dev/wrf/data/ExportedData")
     },
     "BATCH_EXPORT_MEMORY_MAX": {
         "env": "BATCH_EXPORT_MEMORY_MAX",
         "arg": "--batch-export-memory-max",
         "type": str,
         "default": "1536M",
-        "help": "Memory cap for the export, as a systemd size (e.g. 1536M, 2G). The export sizes its workers from it. On Linux it runs in a systemd user scope with MemoryMax set and no swap (see BATCH_EXPORT_MEMORY_SCOPE); otherwise the .NET GC heap limit is set to 75% of it. Exit 3 or a kill means the cap is too small.",
+        "help": "Memory cap for the export, as a systemd size (e.g. 1536M, 2G). The export sizes its workers from it. It runs in a systemd user scope with MemoryMax set and no swap (see BATCH_EXPORT_MEMORY_SCOPE); without one, the .NET GC heap limit is set to 75% of it. Exit 3 or a kill means the cap is too small.",
         "section": "Batch Export",
         "depends_on": ["SHOULD_BATCH_EXPORT"],
         "example": "2G"
@@ -181,7 +171,7 @@ OPTIONS_SCHEMA = {
         "arg": "--batch-export-memory-scope",
         "type": Literal["auto", "systemd", "none"],
         "default": "auto",
-        "help": "How BATCH_EXPORT_MEMORY_MAX is enforced. 'systemd': run the export in a systemd user scope (systemd-run --user --scope) with MemoryMax set and no swap; fails at start if systemd-run is not available. 'none': no scope, only the .NET GC heap limit (75% of the cap); use it in a container, which has no user session bus, and let the container's own memory limit be the hard cap. 'auto': 'systemd' on Linux when systemd-run is on the PATH, otherwise 'none'.",
+        "help": "How BATCH_EXPORT_MEMORY_MAX is enforced. 'systemd': run the export in a systemd user scope (systemd-run --user --scope) with MemoryMax set and no swap; fails at start if systemd-run is not available. 'none': no scope, only the .NET GC heap limit (75% of the cap); use it in a container, which has no user session bus, and let the container's own memory limit be the hard cap. 'auto': 'systemd' when systemd-run is on the PATH, otherwise 'none'.",
         "section": "Batch Export",
         "depends_on": ["SHOULD_BATCH_EXPORT"]
     },
@@ -190,8 +180,8 @@ OPTIONS_SCHEMA = {
         "arg": "--wine-prefix",
         "type": Path,
         "default": None,
-        "help": "(Linux only) Path to the Wine prefix directory (WINEPREFIX). Required for the mapper step on Linux; unused on Windows. Validated at runtime rather than via depends_on so it is not required on Windows.",
-        "section": "Mapping (Linux)",
+        "help": "Path to the Wine prefix directory (WINEPREFIX). Required to create a mapping file; checked when that starts, because a run that finds its mapping file does not need it.",
+        "section": "Mapping",
         "example": Path("/srv/dev/wrf/prefix")
     },
     "PROTON_PATH": {
@@ -199,8 +189,8 @@ OPTIONS_SCHEMA = {
         "arg": "--proton-path",
         "type": Path,
         "default": None,
-        "help": "(Linux only) Path to the Proton installation directory (PROTONPATH). Must be the WRF-TLS custom build. Required for the mapper step on Linux; unused on Windows. Validated at runtime rather than via depends_on so it is not required on Windows.",
-        "section": "Mapping (Linux)",
+        "help": "Path to the Proton installation directory (PROTONPATH). Must be the WRF-TLS custom build. Required to create a mapping file; checked when that starts, because a run that finds its mapping file does not need it.",
+        "section": "Mapping",
         "example": Path("/srv/dev/wrf/proton/GE-Proton10-34-WRF-TLS")
     },
     "HEADLESS": {
@@ -208,7 +198,7 @@ OPTIONS_SCHEMA = {
         "arg": "--headless",
         "type": bool,
         "default": True,
-        "help": "(Linux only) Launch the game under gamescope's headless backend ('gamescope --backend headless') during the mapper step so no window appears on screen and no interactive desktop session is required. The GPU still renders offscreen; only the visible window is suppressed. Requires the 'gamescope' package. Ignored on Windows. Set to false to launch on the current DISPLAY (useful for debugging the launch visually).",
-        "section": "Mapping (Linux)",
+        "help": "Launch the game under gamescope's headless backend ('gamescope --backend headless') during the mapper step so no window appears on screen and no interactive desktop session is required. The GPU still renders offscreen; only the visible window is suppressed. Requires the 'gamescope' package. Set to false to launch on the current DISPLAY (useful for debugging the launch visually).",
+        "section": "Mapping",
     }
 }

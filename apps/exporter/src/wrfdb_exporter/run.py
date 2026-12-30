@@ -5,7 +5,7 @@ WRFrontiers-Exporter Main Runner
 This script orchestrates the complete WRFrontiers data extraction process:
 1. Dependency Manager - Downloads/updates all required dependencies
 2. Steam Download/Update - Downloads/updates game files via DepotDownloader
-3. DLL Injection for Mapper - Creates mapper file via game injection
+3. Mapper - Launches the game with UE4SS to create the mapper file
 4. Export - WRFrontiersDB-CUE4Parse exports the assets, meshes and maps
 
 Usage:
@@ -130,7 +130,7 @@ def run_steam_download_update(options: Options) -> bool:
 
 def run_mapper_creation(options: Options) -> Optional[str]:
     """
-    Run DLL injection process to create the mapper file.
+    Launch the game with UE4SS to create the mapper file.
     
     Args:
         options (Options): Configuration options
@@ -143,14 +143,13 @@ def run_mapper_creation(options: Options) -> Optional[str]:
     
     try:
         logger.info("=" * 60)
-        logger.info("STEP 3: DLL INJECTION FOR MAPPER FILE")
+        logger.info("STEP 3: MAPPER FILE")
         logger.info("=" * 60)
         
-        from wrfdb_exporter.mapper.get_mapper import main as mapper_main
+        from wrfdb_exporter.mapper.linux_mapper import main as mapper_main
         
-        logger.info("Running DLL injection to create mapper file...")
+        logger.info("Running the game with UE4SS to create the mapper file...")
         logger.info(f"Steam game download path: {options.steam_game_download_dir}")
-        logger.info(f"Dumper-7 output directory: {options.dumper7_output_dir}")
         logger.info(f"Output mapper file: {options.output_mapper_file}")
         
         mapper_file_path = mapper_main(options)
