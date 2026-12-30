@@ -9,4 +9,4 @@ def touch_heartbeat(path: Path) -> None:
     try:
         path.touch()
     except OSError as exc:
-        logger.warning(f'Could not touch HEARTBEAT_FILE {path}: {exc}')
+        logger.warning(f"Could not touch HEARTBEAT_FILE {path}: {exc}")

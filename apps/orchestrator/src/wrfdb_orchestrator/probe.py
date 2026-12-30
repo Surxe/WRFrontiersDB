@@ -119,8 +119,9 @@ def _manifest_date_epoch(text: str) -> int | None:
     return int(dt.timestamp())
 
 
-def query_manifest(username: str, retries: int, delay: float, attempt_timeout: float,
-                   depot_downloader: Path = DEPOT_DOWNLOADER) -> dict:
+def query_manifest(
+    username: str, retries: int, delay: float, attempt_timeout: float, depot_downloader: Path = DEPOT_DOWNLOADER
+) -> dict:
     """Return {'gid', 'manifest_date'} for the public depot via DepotDownloader.
 
     Runs `-manifest-only` as the Steam account (`username`), relying on the token
@@ -135,30 +136,44 @@ def query_manifest(username: str, retries: int, delay: float, attempt_timeout: f
     if not username:
         raise ProbeError("STEAM_USERNAME is not set")
     if not depot_downloader.exists():
-        raise ProbeError(f"DepotDownloader not found at {depot_downloader} "
-                         "(install the Exporter's dependencies)")
+        raise ProbeError(f"DepotDownloader not found at {depot_downloader} (install the Exporter's dependencies)")
 
     last_err: str | None = None
     for attempt in range(1, retries + 1):
         with tempfile.TemporaryDirectory(prefix="wrf-probe-") as tmp:
-            cmd = [str(depot_downloader), "-app", str(APP_ID), "-depot", DEPOT_ID,
-                   "-username", username, "-remember-password",
-                   "-loginid", str(PROBE_LOGIN_ID),
-                   "-manifest-only", "-dir", tmp]
+            cmd = [
+                str(depot_downloader),
+                "-app",
+                str(APP_ID),
+                "-depot",
+                DEPOT_ID,
+                "-username",
+                username,
+                "-remember-password",
+                "-loginid",
+                str(PROBE_LOGIN_ID),
+                "-manifest-only",
+                "-dir",
+                tmp,
+            ]
             try:
-                proc = subprocess.run(cmd, cwd=depot_downloader.parent, stdin=subprocess.DEVNULL,
-                                      capture_output=True, text=True, timeout=attempt_timeout)
+                proc = subprocess.run(
+                    cmd,
+                    cwd=depot_downloader.parent,
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    timeout=attempt_timeout,
+                )
                 files = sorted(Path(tmp).glob(f"manifest_{DEPOT_ID}_*.txt"))
                 if proc.returncode != 0 or not files:
                     tail = " | ".join((proc.stdout + proc.stderr).strip().splitlines()[-3:])
-                    raise ProbeError(f"DepotDownloader exited {proc.returncode} "
-                                     f"with no manifest: {tail}")
+                    raise ProbeError(f"DepotDownloader exited {proc.returncode} with no manifest: {tail}")
                 gid = files[0].stem.rsplit("_", 1)[-1]
                 m = _MANIFEST_LINE.search(files[0].read_text(encoding="utf-8", errors="replace"))
                 if not gid.isdigit() or (m and m.group(1) != gid):
                     raise ProbeError(f"unexpected manifest file {files[0].name}")
-                return {"gid": gid,
-                        "manifest_date": _manifest_date_epoch(m.group(2)) if m else None}
+                return {"gid": gid, "manifest_date": _manifest_date_epoch(m.group(2)) if m else None}
             except subprocess.TimeoutExpired:
                 last_err = f"attempt timed out after {attempt_timeout:g}s"
             except ProbeError as exc:
@@ -219,36 +234,49 @@ def main(argv: list[str] | None = None) -> int:
         "--state",
         type=Path,
         default=Path(os.environ.get("WRF_PROBE_STATE", DEFAULT_STATE)),
-        help="path to the probe state file (default: <repo>/data/update_probe_state.json, "
-        "or $WRF_PROBE_STATE)",
+        help="path to the probe state file (default: <repo>/data/update_probe_state.json, or $WRF_PROBE_STATE)",
     )
-    parser.add_argument("--retries", type=int, default=int(os.environ.get("WRF_PROBE_RETRIES", 3)),
-                        help="manifest query attempts before giving up (default 3)")
-    parser.add_argument("--retry-delay", type=float,
-                        default=float(os.environ.get("WRF_PROBE_RETRY_DELAY", 5)),
-                        help="seconds between retries (default 5)")
+    parser.add_argument(
+        "--retries",
+        type=int,
+        default=int(os.environ.get("WRF_PROBE_RETRIES", 3)),
+        help="manifest query attempts before giving up (default 3)",
+    )
+    parser.add_argument(
+        "--retry-delay",
+        type=float,
+        default=float(os.environ.get("WRF_PROBE_RETRY_DELAY", 5)),
+        help="seconds between retries (default 5)",
+    )
     # Keep retries * attempt-timeout + (retries - 1) * retry-delay under the
     # unit's TimeoutStartSec (120s): 3 * 30 + 2 * 5 = 100s worst case.
-    parser.add_argument("--attempt-timeout", type=float,
-                        default=float(os.environ.get("WRF_PROBE_ATTEMPT_TIMEOUT", 30)),
-                        help="hard cap in seconds on each manifest query (default 30)")
-    parser.add_argument("--on-patch-cmd", default=os.environ.get("WRF_PROBE_ON_PATCH_CMD"),
-                        help="command run on patch detection, with {version} "
-                        "substituted (split shell-style, run WITHOUT a shell). The "
-                        "state advance is gated on it: exit 0 -> state advances and "
-                        "the probe exits 10; non-zero -> state untouched and the "
-                        "probe exits 1 so the next poll retries. Omit to just detect "
-                        "+ advance (no hand-off).")
-    parser.add_argument("--steam-username", default=os.environ.get("STEAM_USERNAME"),
-                        help="Steam account whose saved DepotDownloader token is used "
-                        "(default: $STEAM_USERNAME)")
+    parser.add_argument(
+        "--attempt-timeout",
+        type=float,
+        default=float(os.environ.get("WRF_PROBE_ATTEMPT_TIMEOUT", 30)),
+        help="hard cap in seconds on each manifest query (default 30)",
+    )
+    parser.add_argument(
+        "--on-patch-cmd",
+        default=os.environ.get("WRF_PROBE_ON_PATCH_CMD"),
+        help="command run on patch detection, with {version} "
+        "substituted (split shell-style, run WITHOUT a shell). The "
+        "state advance is gated on it: exit 0 -> state advances and "
+        "the probe exits 10; non-zero -> state untouched and the "
+        "probe exits 1 so the next poll retries. Omit to just detect "
+        "+ advance (no hand-off).",
+    )
+    parser.add_argument(
+        "--steam-username",
+        default=os.environ.get("STEAM_USERNAME"),
+        help="Steam account whose saved DepotDownloader token is used (default: $STEAM_USERNAME)",
+    )
     args = parser.parse_args(argv)
 
     _configure_logging()
 
     try:
-        current = query_manifest(args.steam_username, args.retries, args.retry_delay,
-                                 args.attempt_timeout)
+        current = query_manifest(args.steam_username, args.retries, args.retry_delay, args.attempt_timeout)
     except ProbeError as exc:
         logger.error("probe failed, treating as no change (state untouched): {}", exc)
         emit({"event": "probe-error", "error": str(exc)})
@@ -281,8 +309,9 @@ def main(argv: list[str] | None = None) -> int:
     # date is the BUILD day), keyed on the GID so a second patch the same day gets
     # a -N suffix and a retried hand-off reuses the same version.
     version = derive_version(now, gid, registry_path(args.state))
-    logger.warning("PATCH DETECTED: gid {} -> {} (built {}) -> version {}",
-                   prev_gid, gid, epoch_to_utc_iso(manifest_date), version)
+    logger.warning(
+        "PATCH DETECTED: gid {} -> {} (built {}) -> version {}", prev_gid, gid, epoch_to_utc_iso(manifest_date), version
+    )
 
     # Hand off to the pipeline, if wired. The state advance is GATED on this: we only
     # mark the GID seen once the hand-off succeeds, so a failed trigger is retried on
@@ -304,8 +333,15 @@ def main(argv: list[str] | None = None) -> int:
         logger.info("hand-off launched ok")
 
     save_state(args.state, gid, now, manifest_date)
-    emit({"event": "patch-detected", "old_gid": prev_gid, "new_gid": gid,
-          "manifest_date": manifest_date, "version": version})
+    emit(
+        {
+            "event": "patch-detected",
+            "old_gid": prev_gid,
+            "new_gid": gid,
+            "manifest_date": manifest_date,
+            "version": version,
+        }
+    )
     return EXIT_UPDATE
 
 

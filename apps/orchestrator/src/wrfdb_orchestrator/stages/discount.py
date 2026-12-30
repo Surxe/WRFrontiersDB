@@ -34,8 +34,7 @@ from wrfdb_orchestrator.repos import Repos
 _WITHHELD = config.SECRET_KEYS + config.EMAIL_SECRET_KEYS
 
 
-def _run_script(repos: Repos, runlog: RunLogger, stage: str, script: str,
-                latest: int) -> int:
+def _run_script(repos: Repos, runlog: RunLogger, stage: str, script: str, latest: int) -> int:
     scraper = repos.news_scraper_dir
     # Run from the clone so the scripts' relative defaults (archive/, data/)
     # resolve inside it. They're stdlib-only, so this interpreter will do.
@@ -83,15 +82,29 @@ VIS_WORKFLOW = "all.yml"
 VisualizerRun = gh_runs.WorkflowRun
 
 
-def follow_visualizer(since: float, runlog: RunLogger, *, gh=gh_runs.gh_json,
-                      sleep=time.sleep, clock=time.time, timeout: float = 1800,
-                      poll: float = 20) -> VisualizerRun:
+def follow_visualizer(
+    since: float,
+    runlog: RunLogger,
+    *,
+    gh=gh_runs.gh_json,
+    sleep=time.sleep,
+    clock=time.time,
+    timeout: float = 1800,
+    poll: float = 20,
+) -> VisualizerRun:
     """Wait for the dispatched visualizer run to finish; log and return its result.
 
     In-process step with its own loguru log (``NN-visualizer.log``).
     """
     with runlog.stage_sink("visualizer"):
         return gh_runs.follow_dispatched_run(
-            VIS_REPO, VIS_WORKFLOW, since, label="Visualizer run",
-            gh=gh, sleep=sleep, clock=clock, timeout=timeout, poll=poll)
-
+            VIS_REPO,
+            VIS_WORKFLOW,
+            since,
+            label="Visualizer run",
+            gh=gh,
+            sleep=sleep,
+            clock=clock,
+            timeout=timeout,
+            poll=poll,
+        )

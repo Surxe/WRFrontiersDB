@@ -4,9 +4,9 @@ import unittest
 from contextlib import ExitStack
 from unittest import mock
 
-os.environ['SHOULD_PARSE'] = 'false'
-os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')
-os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')
+os.environ["SHOULD_PARSE"] = "false"
+os.environ.setdefault("EXPORT_DIR", "/tmp/test_export")
+os.environ.setdefault("OUTPUT_DIR", "/tmp/test_output")
 
 
 from wrfdb_parser.parse.parsers import armor_zone as armor_zone_parser  # noqa: E402
@@ -21,11 +21,14 @@ def _zone_ref(name):
     }
 
 
-ZONE_ASSET = [{"Type": "SArmorZone", "Properties": {"TypeOfPilotReaction": "ESVoiceoverReactionArmorType::ChassisZoneChanged"}}]
+ZONE_ASSET = [
+    {"Type": "SArmorZone", "Properties": {"TypeOfPilotReaction": "ESVoiceoverReactionArmorType::ChassisZoneChanged"}}
+]
 
 
 def _export(stack, game_instance=None):
     """Serve BP_GameInstance and SArmorZone assets without an export dir."""
+
     def get_json_data(file_path, index=None):
         if file_path.endswith("BP_GameInstance.json"):
             return game_instance
@@ -34,8 +37,12 @@ def _export(stack, game_instance=None):
     stack.enter_context(mock.patch.object(armor_zone_parser, "OPTIONS", types.SimpleNamespace(export_dir="/export")))
     stack.enter_context(mock.patch.object(armor_zone_parser, "get_json_data", side_effect=get_json_data))
     stack.enter_context(mock.patch("wrfdb_parser.parse.parsers.object.get_json_data", side_effect=get_json_data))
-    stack.enter_context(mock.patch("wrfdb_parser.parse.parsers.object.asset_path_to_file_path_and_index",
-                                   side_effect=lambda path: (path, int(path.rsplit(".", 1)[-1]))))
+    stack.enter_context(
+        mock.patch(
+            "wrfdb_parser.parse.parsers.object.asset_path_to_file_path_and_index",
+            side_effect=lambda path: (path, int(path.rsplit(".", 1)[-1])),
+        )
+    )
 
 
 class TestParseArmorZones(unittest.TestCase):
@@ -60,8 +67,11 @@ class TestParseArmorZones(unittest.TestCase):
     def _parse(self, robot_armor_zones):
         game_instance = [
             {"Type": "BlueprintGeneratedClass", "Name": "BP_GameInstance_C"},
-            {"Type": "BP_GameInstance_C", "Name": "Default__BP_GameInstance_C",
-             "Properties": {"RobotArmorZones": robot_armor_zones}},
+            {
+                "Type": "BP_GameInstance_C",
+                "Name": "Default__BP_GameInstance_C",
+                "Properties": {"RobotArmorZones": robot_armor_zones},
+            },
         ]
 
         with ExitStack() as stack:
@@ -69,18 +79,23 @@ class TestParseArmorZones(unittest.TestCase):
             parse_armor_zones()
 
     def test_roles_from_robot_armor_zones(self):
-        self._parse({
-            "PelvisArmorZone": _zone_ref("DA_ArmorZone_Pelvis"),
-            "LeftLegArmorZone": _zone_ref("DA_ArmorZone_LeftLeg"),
-        })
+        self._parse(
+            {
+                "PelvisArmorZone": _zone_ref("DA_ArmorZone_Pelvis"),
+                "LeftLegArmorZone": _zone_ref("DA_ArmorZone_LeftLeg"),
+            }
+        )
         self.assertEqual(ArmorZone.get_from_id("DA_ArmorZone_Pelvis.0").role, "Pelvis")
         self.assertEqual(ArmorZone.get_from_id("DA_ArmorZone_LeftLeg.0").role, "LeftLeg")
-        self.assertEqual(ArmorZone.get_from_id("DA_ArmorZone_LeftLeg.0").to_dict(), {
-            "id": "DA_ArmorZone_LeftLeg.0",
-            "role": "LeftLeg",
-            "stat_key": "LegsArmor",
-            "module_stat_ref": "OBJID_ModuleStat::DA_ModuleStat_LegsArmor.0",
-        })
+        self.assertEqual(
+            ArmorZone.get_from_id("DA_ArmorZone_LeftLeg.0").to_dict(),
+            {
+                "id": "DA_ArmorZone_LeftLeg.0",
+                "role": "LeftLeg",
+                "stat_key": "LegsArmor",
+                "module_stat_ref": "OBJID_ModuleStat::DA_ModuleStat_LegsArmor.0",
+            },
+        )
 
     def test_new_role_gets_role_but_no_stat(self):
         # a slot a patch adds: its role comes through, its missing stat mapping is an error
@@ -102,5 +117,5 @@ class TestParseArmorZones(unittest.TestCase):
         self.assertIn("DA_ArmorZone_Tail.0", error.call_args.args[0])
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

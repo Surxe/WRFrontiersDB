@@ -12,21 +12,21 @@ from wrfdb_bot.wrf_data.store import DataSnapshot
 MAX_LINKS_PER_MESSAGE = 5
 
 SLOT_LABELS = {
-    'chassis': 'Chassis',
-    'torso': 'Torso',
-    'Shoulder_L': 'Left shoulder',
-    'Shoulder_L.Shoulder_Weapon_0': 'Left weapon 1',
-    'Shoulder_L.Shoulder_Weapon_1': 'Left weapon 2',
-    'Shoulder_R': 'Right shoulder',
-    'Shoulder_R.Shoulder_Weapon_0': 'Right weapon 1',
-    'Shoulder_R.Shoulder_Weapon_1': 'Right weapon 2',
-    'Torso_Weapon_0': 'Torso weapon',
-    'Ability': 'Supply gear',
-    'UltAbility': 'Cycle gear',
+    "chassis": "Chassis",
+    "torso": "Torso",
+    "Shoulder_L": "Left shoulder",
+    "Shoulder_L.Shoulder_Weapon_0": "Left weapon 1",
+    "Shoulder_L.Shoulder_Weapon_1": "Left weapon 2",
+    "Shoulder_R": "Right shoulder",
+    "Shoulder_R.Shoulder_Weapon_0": "Right weapon 1",
+    "Shoulder_R.Shoulder_Weapon_1": "Right weapon 2",
+    "Torso_Weapon_0": "Torso weapon",
+    "Ability": "Supply gear",
+    "UltAbility": "Cycle gear",
 }
 """Labels for the Site's slot keys; any other key is shown as it is."""
 
-MODULE = OBJECT_TYPES_BY_NAME['Module']
+MODULE = OBJECT_TYPES_BY_NAME["Module"]
 
 
 @dataclass(frozen=True)
@@ -54,13 +54,13 @@ class BuildLink:
 def find_codes(content: str, site_url: str) -> list[tuple[str, str | None]]:
     """(a code, b code or None) for each `<site>/models?...a=...` link, in order."""
     host = urlsplit(site_url).netloc
-    pattern = re.compile(rf'https?://(?:www\.)?{re.escape(host)}/models/?\?[^\s<>]+')
+    pattern = re.compile(rf"https?://(?:www\.)?{re.escape(host)}/models/?\?[^\s<>]+")
     found = []
     for match in pattern.finditer(content):
         query = parse_qs(urlsplit(match.group(0)).query)
-        a = query.get('a', [None])[0]
+        a = query.get("a", [None])[0]
         if a:
-            found.append((a, query.get('b', [None])[0]))
+            found.append((a, query.get("b", [None])[0]))
         if len(found) == MAX_LINKS_PER_MESSAGE:
             break
     return found
@@ -80,8 +80,8 @@ def parse_build_arg(text: str, site_url: str) -> tuple[str, str | None] | None:
 
 def models_url(site_url: str, a: str, b: str | None = None) -> str:
     """The Site's model viewer showing build A (compared with B)."""
-    params = {'a': a} if b is None else {'a': a, 'b': b}
-    return f'{site_url.rstrip("/")}/models?{urlencode(params)}'
+    params = {"a": a} if b is None else {"a": a, "b": b}
+    return f"{site_url.rstrip('/')}/models?{urlencode(params)}"
 
 
 def read_link(snapshot: DataSnapshot, codes: BuildCodes, a: str, b: str | None) -> BuildLink:

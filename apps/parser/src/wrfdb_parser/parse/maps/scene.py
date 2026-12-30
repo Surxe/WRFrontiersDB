@@ -8,6 +8,7 @@ Coordinates are Unreal's: centimeters, left-handed, +Z up, +X forward. A
 transform is ``{"t": [x, y, z], "q": [x, y, z, w], "s": [x, y, z]}`` and maps a
 local point to ``t + rotate(q, s * point)``.
 """
+
 import json
 from pathlib import Path
 from typing import Dict, Iterable, Iterator, List, Optional, Tuple
@@ -24,11 +25,13 @@ INSTANCE_KIND = "level_instance"
 def quat_matrix(q) -> np.ndarray:
     """3x3 rotation matrix of quaternion [x, y, z, w], for column vectors."""
     x, y, z, w = (float(v) for v in q)
-    return np.array([
-        [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
-        [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
-        [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
-    ])
+    return np.array(
+        [
+            [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+            [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+            [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+        ]
+    )
 
 
 def trs_matrix(t, q, s) -> np.ndarray:
@@ -87,7 +90,7 @@ class Scene:
         """Min and max corner of the navigation mesh, i.e. of where a robot can stand;
         None for a map without one. Pass the navmesh actors when they are already at hand."""
         points = []
-        for actor in (self.actors() if actors is None else actors):
+        for actor in self.actors() if actors is None else actors:
             if "navmesh" not in actor:
                 continue
             with open(self.file(actor["navmesh"]["file"]), encoding="utf-8") as navmesh_file:

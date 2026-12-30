@@ -5,6 +5,7 @@ from wrfdb_parser.parse.parsers.localization_table import parse_localization
 from wrfdb_parser.parse.parsers.customization_type import CustomizationType
 from wrfdb_parser.parse.parsers.customization_rarity import CustomizationRarity
 
+
 class Decal(ParseObject):
     objects = dict()  # Dictionary to hold all Decal instances
 
@@ -12,7 +13,7 @@ class Decal(ParseObject):
         props = self.source_data["Properties"]
 
         key_to_parser_function = {
-            "DecalName": (parse_localization, "name"), 
+            "DecalName": (parse_localization, "name"),
             "DecalDescription": (parse_localization, "description"),
             "DecalIcon": (parse_image_asset_path, "icon_path"),
             "Type": (self._p_type, "customization_type_ref"),

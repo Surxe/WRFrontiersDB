@@ -11,6 +11,7 @@ without game modes keeps its spawn points there (the Firing Range's four
 player starts, the Tutorial's checkpoints). On battle maps it holds only the
 spectator start and, on some, an editor ``PlayerStart`` the game never uses.
 """
+
 import math
 from typing import Dict, List, Optional
 
@@ -69,7 +70,13 @@ def _zone(scene: Scene, component: dict) -> Optional[dict]:
 
     world = component["world"]
     scale = np.abs(np.asarray(world["s"], dtype=float))
-    zone = {"component": component["name"], "class": component["class"], "kind": kind, "center": world["t"], "q": world["q"]}
+    zone = {
+        "component": component["name"],
+        "class": component["class"],
+        "kind": kind,
+        "center": world["t"],
+        "q": world["q"],
+    }
     shape = component.get("shape") or {}
     if kind == "box":
         zone["half_extent"] = (np.asarray(shape["box_extent"]) * scale).tolist()
@@ -173,7 +180,7 @@ def extract(scene: Scene) -> dict:
         # Sublevels with nothing recognizable are lighting, audio, camera or debug levels.
         if all(point["type"] == "other" for point in points):
             continue
-        mode = level_name[len(prefix):] if level_name.startswith(prefix) else level_name
+        mode = level_name[len(prefix) :] if level_name.startswith(prefix) else level_name
         modes[mode] = {"level": level_name, "counts": _counts(points), "points": points}
 
     persistent_points = [_point(scene, actor, persistent_names) for actor in persistent]
@@ -185,7 +192,11 @@ def extract(scene: Scene) -> dict:
         "display_name": ((settings.get("LocalizedName") or {}).get("SourceString")),
         "units": "centimeters, Unreal axes (left-handed, +Z up, yaw 0 faces +X)",
         "modes": modes,
-        "persistent": {"level": scene.levels[0]["name"], "counts": _counts(persistent_points), "points": persistent_points},
+        "persistent": {
+            "level": scene.levels[0]["name"],
+            "counts": _counts(persistent_points),
+            "points": persistent_points,
+        },
     }
 
 

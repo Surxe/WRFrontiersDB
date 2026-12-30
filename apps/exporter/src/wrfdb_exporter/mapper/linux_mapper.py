@@ -19,6 +19,7 @@ Required env / options (see options_schema.py):
   options.proton_path              -- PROTONPATH path
   options.headless                 -- launch under gamescope's headless backend (no window)
 """
+
 import os
 import signal
 import shutil
@@ -79,10 +80,17 @@ def _build_launch_cmd(shipping_exe: Path, headless: bool) -> list:
         )
 
     return [
-        "gamescope", "--backend", "headless",
-        "-W", str(_GAMESCOPE_W), "-H", str(_GAMESCOPE_H),
-        "-r", "60",
-        "--", *umu,
+        "gamescope",
+        "--backend",
+        "headless",
+        "-W",
+        str(_GAMESCOPE_W),
+        "-H",
+        str(_GAMESCOPE_H),
+        "-r",
+        "60",
+        "--",
+        *umu,
     ]
 
 
@@ -139,17 +147,19 @@ def main(options: Options) -> str:
         RuntimeError: On any other unrecoverable failure.
     """
     if os.path.exists(options.output_mapper_file) and not options.force_get_mapper:
-        logger.info(f"Mapper file already exists at {options.output_mapper_file} and FORCE_GET_MAPPER is False. Skipping mapper creation.")
+        logger.info(
+            f"Mapper file already exists at {options.output_mapper_file} and FORCE_GET_MAPPER is False. Skipping mapper creation."
+        )
         return options.output_mapper_file
 
     # WINE_PREFIX / PROTON_PATH are optional in the schema, so enforce them here: a run
     # that finds its mapper file needs neither.
-    missing = [name for name, val in (("WINE_PREFIX", options.wine_prefix),
-                                      ("PROTON_PATH", options.proton_path)) if not val]
+    missing = [
+        name for name, val in (("WINE_PREFIX", options.wine_prefix), ("PROTON_PATH", options.proton_path)) if not val
+    ]
     if missing:
         raise ValueError(
-            f"{', '.join(missing)} must be set for the mapper step. "
-            "See the 'Linux setup' section of the README."
+            f"{', '.join(missing)} must be set for the mapper step. See the 'Linux setup' section of the README."
         )
 
     win64_dir = _get_win64_dir(options)
@@ -157,8 +167,7 @@ def main(options: Options) -> str:
 
     if not shipping_exe.exists():
         raise FileNotFoundError(
-            f"Shipping.exe not found at: {shipping_exe}\n"
-            f"Is the game downloaded to {options.steam_game_download_dir}?"
+            f"Shipping.exe not found at: {shipping_exe}\nIs the game downloaded to {options.steam_game_download_dir}?"
         )
 
     # 1. Deploy UE4SS (copies DLLs + Lua mod, idempotent)

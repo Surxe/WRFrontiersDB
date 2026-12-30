@@ -40,11 +40,20 @@ class TestProfiles(unittest.TestCase):
 
     def test_parse_struct_nested_lists_quotes_and_empty_values(self):
         value = parse_struct('(Name="A b",List=((Channel="X",Response=ECR_Ignore),(Channel="Y")),Empty=,Flag=False)')
-        self.assertEqual(value, {"Name": "A b", "List": [{"Channel": "X", "Response": "ECR_Ignore"}, {"Channel": "Y"}],
-                                 "Empty": "", "Flag": "False"})
+        self.assertEqual(
+            value,
+            {
+                "Name": "A b",
+                "List": [{"Channel": "X", "Response": "ECR_Ignore"}, {"Channel": "Y"}],
+                "Empty": "",
+                "Flag": "False",
+            },
+        )
 
     def test_layering_removes_and_adds(self):
-        arrays = layered_arrays([["+Profiles=a", "+Profiles=b"], ["-Profiles=a", "+Profiles=b", "+Profiles=c", ".Profiles=c"]])
+        arrays = layered_arrays(
+            [["+Profiles=a", "+Profiles=b"], ["-Profiles=a", "+Profiles=b", "+Profiles=c", ".Profiles=c"]]
+        )
         self.assertEqual(arrays["Profiles"], ["b", "c", "c"])
 
     def test_channels_defaults_and_edit_profiles(self):
@@ -63,27 +72,73 @@ class TestProfiles(unittest.TestCase):
         self.assertEqual(self.profiles.profile("BlockingVolume"), self.profiles.profile("InvisibleWall"))  # redirect
 
     def test_robot_block_test(self):
-        blocks = {name: self.profiles.blocks_robot(self.profiles.profile(name))
-                  for name in ("BlockAll", "BlockAllDynamic", "InvisibleWall", "DestructibleBlockAll", "NoCollision",
-                               "OverlapAllDynamic", "Walking")}
-        self.assertEqual(blocks, {"BlockAll": True, "BlockAllDynamic": True, "InvisibleWall": True, "DestructibleBlockAll": True,
-                                  "NoCollision": False, "OverlapAllDynamic": False, "Walking": False})
+        blocks = {
+            name: self.profiles.blocks_robot(self.profiles.profile(name))
+            for name in (
+                "BlockAll",
+                "BlockAllDynamic",
+                "InvisibleWall",
+                "DestructibleBlockAll",
+                "NoCollision",
+                "OverlapAllDynamic",
+                "Walking",
+            )
+        }
+        self.assertEqual(
+            blocks,
+            {
+                "BlockAll": True,
+                "BlockAllDynamic": True,
+                "InvisibleWall": True,
+                "DestructibleBlockAll": True,
+                "NoCollision": False,
+                "OverlapAllDynamic": False,
+                "Walking": False,
+            },
+        )
 
     def test_visibility_block_test(self):
         # The aim trace: the component's Visibility response and the channel default of its object type.
-        blocks = {name: self.profiles.blocks_visibility(self.profiles.profile(name))
-                  for name in ("BlockAll", "BlockAllDynamic", "InvisibleWall", "DestructibleBlockAll", "NoCollision",
-                               "OverlapAllDynamic", "Walking", "Pawn")}
-        self.assertEqual(blocks, {"BlockAll": True, "BlockAllDynamic": True, "InvisibleWall": False, "DestructibleBlockAll": True,
-                                  "NoCollision": False, "OverlapAllDynamic": True, "Walking": False, "Pawn": False})
+        blocks = {
+            name: self.profiles.blocks_visibility(self.profiles.profile(name))
+            for name in (
+                "BlockAll",
+                "BlockAllDynamic",
+                "InvisibleWall",
+                "DestructibleBlockAll",
+                "NoCollision",
+                "OverlapAllDynamic",
+                "Walking",
+                "Pawn",
+            )
+        }
+        self.assertEqual(
+            blocks,
+            {
+                "BlockAll": True,
+                "BlockAllDynamic": True,
+                "InvisibleWall": False,
+                "DestructibleBlockAll": True,
+                "NoCollision": False,
+                "OverlapAllDynamic": True,
+                "Walking": False,
+                "Pawn": False,
+            },
+        )
 
 
 class TestResolve(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.profiles = profiles(Path(self.temp_dir.name))
-        self.infos = {ROCK: {"collision": {"default_profile": "NoCollision",
-                                           "default_instance": {"CollisionProfileName": "NoCollision"}}}}
+        self.infos = {
+            ROCK: {
+                "collision": {
+                    "default_profile": "NoCollision",
+                    "default_instance": {"CollisionProfileName": "NoCollision"},
+                }
+            }
+        }
 
     def tearDown(self):
         self.temp_dir.cleanup()
@@ -93,7 +148,12 @@ class TestResolve(unittest.TestCase):
 
     def test_static_mesh_actor_takes_its_meshes_default_body(self):
         actor = {"class": "StaticMeshActor", "class_chain": ["StaticMeshActor", "Actor"]}
-        component = {"name": "StaticMeshComponent0", "native": "UStaticMeshComponent", "kind": "static_mesh", "mesh": ROCK}
+        component = {
+            "name": "StaticMeshComponent0",
+            "native": "UStaticMeshComponent",
+            "kind": "static_mesh",
+            "mesh": ROCK,
+        }
         self.assertFalse(self.profiles.blocks_robot(self.resolve(actor, component)))
         # Once the level turns bUseDefaultCollision off, the actor constructor's BlockAll applies.
         component["collision"] = {"use_default": False}
@@ -103,11 +163,20 @@ class TestResolve(unittest.TestCase):
         # A landscape spline's boundary wall: Custom, query-enabled, MapBoundariesWall, but its
         # responses are the NoCollision default of a spline mesh, which ignore Pawn.
         actor = {"class": "Landscape", "class_chain": ["Landscape"]}
-        component = {"name": "SplineMeshComponent_0", "native": "USplineMeshComponent", "kind": "spline_mesh",
-                     "collision": {"profile": "Custom", "enabled": "ECollisionEnabled::QueryAndPhysics",
-                                   "object_type": "ECollisionChannel::ECC_GameTraceChannel7"}}
+        component = {
+            "name": "SplineMeshComponent_0",
+            "native": "USplineMeshComponent",
+            "kind": "spline_mesh",
+            "collision": {
+                "profile": "Custom",
+                "enabled": "ECollisionEnabled::QueryAndPhysics",
+                "object_type": "ECollisionChannel::ECC_GameTraceChannel7",
+            },
+        }
         resolved = self.resolve(actor, component)
-        self.assertEqual((resolved["enabled"], resolved["object_type"], resolved["responses"][2]), ("QueryAndPhysics", 20, "Ignore"))
+        self.assertEqual(
+            (resolved["enabled"], resolved["object_type"], resolved["responses"][2]), ("QueryAndPhysics", 20, "Ignore")
+        )
         self.assertFalse(self.profiles.blocks_robot(resolved))
         component["collision"]["responses"] = 0
         self.assertTrue(self.profiles.blocks_robot(self.resolve(actor, component, [{"Visibility": "Ignore"}])))
@@ -123,15 +192,24 @@ class TestResolve(unittest.TestCase):
 
     def test_volumes_by_actor_class(self):
         brush = {"name": "BrushComponent0", "native": "UBrushComponent", "kind": "brush"}
-        blocking = self.resolve({"class": "BlockingVolume", "class_chain": ["BlockingVolume", "Volume", "Brush"]}, brush)
-        kill = self.resolve({"class": "KillZVolume", "class_chain": ["KillZVolume", "PhysicsVolume", "Volume", "Brush"]}, brush)
+        blocking = self.resolve(
+            {"class": "BlockingVolume", "class_chain": ["BlockingVolume", "Volume", "Brush"]}, brush
+        )
+        kill = self.resolve(
+            {"class": "KillZVolume", "class_chain": ["KillZVolume", "PhysicsVolume", "Volume", "Brush"]}, brush
+        )
         self.assertTrue(self.profiles.blocks_robot(blocking))
         self.assertFalse(self.profiles.blocks_robot(kill))
 
     def test_unknown_native_default_is_counted(self):
         unknown = collision.Counter()
         actor = {"class": "BP_New_C", "class_chain": ["BP_New_C", "SNewActor", "Actor"]}
-        component = {"name": "Mesh", "native": "UStaticMeshComponent", "kind": "static_mesh", "template": "/Game/BP_New.Default__BP_New_C:Mesh"}
+        component = {
+            "name": "Mesh",
+            "native": "UStaticMeshComponent",
+            "kind": "static_mesh",
+            "template": "/Game/BP_New.Default__BP_New_C:Mesh",
+        }
         collision.resolve(self.profiles, actor, component, [], self.infos.get, unknown)
         self.assertEqual(unknown, {"SNewActor.Mesh": 1})
 
@@ -139,8 +217,17 @@ class TestResolve(unittest.TestCase):
         self.assertIsNone(collision.queried_geometry({"boxes": [], "convex": []}))  # default flag, no simple shapes
         self.assertEqual(collision.queried_geometry({"boxes": [{}]}), "simple")
         trimesh = {"vertices": [0, 0, 0, 1, 0, 0, 0, 1, 0], "indices": [0, 1, 2]}
-        self.assertEqual(collision.queried_geometry({"trace_flag": "ECollisionTraceFlag::CTF_UseComplexAsSimple", "trimesh": trimesh}), "trimesh")
-        self.assertIsNone(collision.queried_geometry({"trace_flag": "ECollisionTraceFlag::CTF_UseSimpleAsComplex", "trimesh": trimesh}))
+        self.assertEqual(
+            collision.queried_geometry(
+                {"trace_flag": "ECollisionTraceFlag::CTF_UseComplexAsSimple", "trimesh": trimesh}
+            ),
+            "trimesh",
+        )
+        self.assertIsNone(
+            collision.queried_geometry(
+                {"trace_flag": "ECollisionTraceFlag::CTF_UseSimpleAsComplex", "trimesh": trimesh}
+            )
+        )
 
 
 class TestScale(unittest.TestCase):
@@ -160,19 +247,24 @@ class TestScale(unittest.TestCase):
     def test_capsule_radius_from_xy_and_length_from_z(self):
         # Radius 10, cylinder 40: total half height (40 + 20) / 2 = 30, times |sz| 2 = 60.
         center, rotation, radius, half_length = collision.scaled_capsule(
-            {"center": [0, 0, 5], "q": [0, 0, 0, 1], "radius": 10, "length": 40}, [3, -1, 2])
+            {"center": [0, 0, 5], "q": [0, 0, 0, 1], "radius": 10, "length": 40}, [3, -1, 2]
+        )
         np.testing.assert_allclose(center, [0, 0, 10])
         self.assertAlmostEqual(radius, 30)
         self.assertAlmostEqual(half_length, 30)  # (60 - 30) * 2 / 2
         # A radius scaled beyond the half height is clamped to it.
-        _, _, radius, half_length = collision.scaled_capsule({"center": [0, 0, 0], "radius": 10, "length": 0}, [10, 10, 1])
+        _, _, radius, half_length = collision.scaled_capsule(
+            {"center": [0, 0, 0], "radius": 10, "length": 0}, [10, 10, 1]
+        )
         self.assertAlmostEqual(radius, 10)
         self.assertAlmostEqual(half_length, 0.05)  # the 0.1 minimum cylinder length
 
     def test_shape_components(self):
         box = collision.shape_body({"kind": "box", "shape": {"box_extent": [10, 0, 30]}})
         self.assertEqual(box["boxes"][0]["size"], [20, 2.0, 60])  # a zero extent becomes 1
-        capsule = collision.shape_body({"kind": "capsule", "shape": {"capsule_radius": 600, "capsule_half_height": 700}})
+        capsule = collision.shape_body(
+            {"kind": "capsule", "shape": {"capsule_radius": 600, "capsule_half_height": 700}}
+        )
         self.assertEqual((capsule["capsules"][0]["radius"], capsule["capsules"][0]["length"]), (600, 200))
 
 
@@ -189,12 +281,29 @@ class TestBuild(unittest.TestCase):
         assets.mkdir()
         hull = {"vertices": CUBE, "indices": [0, 1, 2, 1, 3, 2]}
         infos = {
-            ROCK: {"collision": {"default_profile": "BlockAll", "boxes": [{"center": [0, 0, 50], "q": QUARTER_Z, "size": [100, 40, 20]}],
-                                 "spheres": [{"center": [0, 0, 0], "radius": 10}], "capsules": [], "convex": [hull]}},
-            GRASS: {"collision": {"default_profile": "BlockAll", "boxes": [], "spheres": [], "capsules": [], "convex": []}},
-            WALL: {"collision": {"default_profile": "BlockAll", "trace_flag": "ECollisionTraceFlag::CTF_UseComplexAsSimple",
-                                 "boxes": [], "spheres": [], "capsules": [], "convex": [],
-                                 "trimesh": {"vertices": [0, 0, 0, 0, 100, 0, 100, 0, 0], "indices": [0, 1, 2]}}},
+            ROCK: {
+                "collision": {
+                    "default_profile": "BlockAll",
+                    "boxes": [{"center": [0, 0, 50], "q": QUARTER_Z, "size": [100, 40, 20]}],
+                    "spheres": [{"center": [0, 0, 0], "radius": 10}],
+                    "capsules": [],
+                    "convex": [hull],
+                }
+            },
+            GRASS: {
+                "collision": {"default_profile": "BlockAll", "boxes": [], "spheres": [], "capsules": [], "convex": []}
+            },
+            WALL: {
+                "collision": {
+                    "default_profile": "BlockAll",
+                    "trace_flag": "ECollisionTraceFlag::CTF_UseComplexAsSimple",
+                    "boxes": [],
+                    "spheres": [],
+                    "capsules": [],
+                    "convex": [],
+                    "trimesh": {"vertices": [0, 0, 0, 0, 100, 0, 100, 0, 0], "indices": [0, 1, 2]},
+                }
+            },
         }
         meshes = {}
         for path, info in infos.items():
@@ -228,13 +337,34 @@ class TestBuild(unittest.TestCase):
         ]
 
         def mesh_actor(actor_id, level, mesh, component_world, cls="StaticMeshActor", chain=None, **extra):
-            return {"id": actor_id, "level": level, "name": f"A{actor_id}", "class": cls, "class_chain": chain or [cls, "Actor"],
-                    "world": component_world, "components": [{"name": "StaticMeshComponent0", "native": "UStaticMeshComponent",
-                                                              "kind": "static_mesh", "mesh": mesh, "world": component_world, **extra}]}
+            return {
+                "id": actor_id,
+                "level": level,
+                "name": f"A{actor_id}",
+                "class": cls,
+                "class_chain": chain or [cls, "Actor"],
+                "world": component_world,
+                "components": [
+                    {
+                        "name": "StaticMeshComponent0",
+                        "native": "UStaticMeshComponent",
+                        "kind": "static_mesh",
+                        "mesh": mesh,
+                        "world": component_world,
+                        **extra,
+                    }
+                ],
+            }
 
         actors = [
-            {"id": 0, "level": 0, "name": "WorldSettings", "class": "SWorldSettings", "components": [],
-             "props": {"LightingVariants": {"Variants": [{"SubLevelSuffix": "_Sunset_Light", "Weight": 2}]}}},
+            {
+                "id": 0,
+                "level": 0,
+                "name": "WorldSettings",
+                "class": "SWorldSettings",
+                "components": [],
+                "props": {"LightingVariants": {"Variants": [{"SubLevelSuffix": "_Sunset_Light", "Weight": 2}]}},
+            },
             mesh_actor(1, 0, ROCK, world([100, 0, 0], QUARTER_Z, [2, 3, 0.5])),
             mesh_actor(2, 0, GRASS, world([0, 0, 0])),  # blocks by profile, no simple shapes: nothing
             mesh_actor(3, 0, WALL, world([0, 500, 0], s=[2, 2, 2])),
@@ -242,31 +372,125 @@ class TestBuild(unittest.TestCase):
             mesh_actor(5, 2, ROCK, world([0, 0, 0])),  # a lighting variant
             mesh_actor(6, 3, ROCK, world([0, 0, 0])),  # loaded by nothing: dropped
             mesh_actor(7, 0, ROCK, world([0, 0, 0]), hidden_in_game=True),
-            mesh_actor(8, 0, ROCK, world([0, 0, 0]), cls="BP_Crate_C", chain=["BP_Crate_C", "SDestructibleActor", "Actor"],
-                       collision={"profile": "DestructibleBlockAll"}),
-            {"id": 9, "level": 0, "name": "Platform", "class": "BP_Lift_C", "class_chain": ["BP_Lift_C", "SMovingPlatform", "Actor"],
-             "world": IDENTITY, "components": [{"name": "MeshComponent", "native": "UStaticMeshComponent", "kind": "static_mesh",
-                                                 "mesh": ROCK, "world": world([0, 0, 900])}]},
-            {"id": 10, "level": 0, "name": "Volume", "class": "BlockingVolume", "class_chain": ["BlockingVolume", "Volume", "Brush", "Actor"],
-             "world": IDENTITY, "components": [{"name": "BrushComponent0", "native": "UBrushComponent", "kind": "brush",
-                                                 "world": world([0, 0, 0], s=[2, 1, 1]), "convex": [hull]}]},
-            {"id": 11, "level": 0, "name": "Trigger", "class": "BP_Gate_C", "class_chain": ["BP_Gate_C", "Actor"],
-             "world": IDENTITY, "components": [{"name": "Box", "native": "UBoxComponent", "kind": "box", "world": world([0, 0, 0], s=[1, 2, 3]),
-                                                 "shape": {"box_extent": [10, 10, 10]}, "collision": {"profile": "BlockAll"}}]},
-            {"id": 13, "level": 0, "name": "Sight", "class": "BP_Screen_C", "class_chain": ["BP_Screen_C", "Actor"],
-             "world": IDENTITY, "components": [{"name": "Box", "native": "UBoxComponent", "kind": "box", "world": world([0, 0, 2000]),
-                                                 "shape": {"box_extent": [10, 10, 10]}, "collision": {"profile": "OverlapAllDynamic"}}]},
-            {"id": 12, "level": 0, "name": "Landscape", "class": "Landscape", "class_chain": ["Landscape", "Actor"], "world": landscape_world,
-             "components": [
-                 {"name": "LandscapeHeightfieldCollisionComponent_0", "native": "CookedLandscapeCollisionComponent",
-                  "kind": "landscape_collision", "world": landscape_world,
-                  "landscape_collision": {"type": "heightfield", "section_base": [0, 0], "collision_scale": 4.0, "rows": 3, "cols": 3,
-                                          "min_value": -32768.0, "height_per_unit": 2.0, "heights": heights, "holes": 1,
-                                          "cell_materials": materials}},
-                 {"name": "LandscapeMeshCollisionComponent_0", "native": "CookedLandscapeMeshCollisionComponent",
-                  "kind": "landscape_collision", "world": landscape_world,
-                  "landscape_collision": {"type": "mesh", "collision_scale": 4.0, "vertices": mesh_vertices, "indices": mesh_indices}},
-             ]},
+            mesh_actor(
+                8,
+                0,
+                ROCK,
+                world([0, 0, 0]),
+                cls="BP_Crate_C",
+                chain=["BP_Crate_C", "SDestructibleActor", "Actor"],
+                collision={"profile": "DestructibleBlockAll"},
+            ),
+            {
+                "id": 9,
+                "level": 0,
+                "name": "Platform",
+                "class": "BP_Lift_C",
+                "class_chain": ["BP_Lift_C", "SMovingPlatform", "Actor"],
+                "world": IDENTITY,
+                "components": [
+                    {
+                        "name": "MeshComponent",
+                        "native": "UStaticMeshComponent",
+                        "kind": "static_mesh",
+                        "mesh": ROCK,
+                        "world": world([0, 0, 900]),
+                    }
+                ],
+            },
+            {
+                "id": 10,
+                "level": 0,
+                "name": "Volume",
+                "class": "BlockingVolume",
+                "class_chain": ["BlockingVolume", "Volume", "Brush", "Actor"],
+                "world": IDENTITY,
+                "components": [
+                    {
+                        "name": "BrushComponent0",
+                        "native": "UBrushComponent",
+                        "kind": "brush",
+                        "world": world([0, 0, 0], s=[2, 1, 1]),
+                        "convex": [hull],
+                    }
+                ],
+            },
+            {
+                "id": 11,
+                "level": 0,
+                "name": "Trigger",
+                "class": "BP_Gate_C",
+                "class_chain": ["BP_Gate_C", "Actor"],
+                "world": IDENTITY,
+                "components": [
+                    {
+                        "name": "Box",
+                        "native": "UBoxComponent",
+                        "kind": "box",
+                        "world": world([0, 0, 0], s=[1, 2, 3]),
+                        "shape": {"box_extent": [10, 10, 10]},
+                        "collision": {"profile": "BlockAll"},
+                    }
+                ],
+            },
+            {
+                "id": 13,
+                "level": 0,
+                "name": "Sight",
+                "class": "BP_Screen_C",
+                "class_chain": ["BP_Screen_C", "Actor"],
+                "world": IDENTITY,
+                "components": [
+                    {
+                        "name": "Box",
+                        "native": "UBoxComponent",
+                        "kind": "box",
+                        "world": world([0, 0, 2000]),
+                        "shape": {"box_extent": [10, 10, 10]},
+                        "collision": {"profile": "OverlapAllDynamic"},
+                    }
+                ],
+            },
+            {
+                "id": 12,
+                "level": 0,
+                "name": "Landscape",
+                "class": "Landscape",
+                "class_chain": ["Landscape", "Actor"],
+                "world": landscape_world,
+                "components": [
+                    {
+                        "name": "LandscapeHeightfieldCollisionComponent_0",
+                        "native": "CookedLandscapeCollisionComponent",
+                        "kind": "landscape_collision",
+                        "world": landscape_world,
+                        "landscape_collision": {
+                            "type": "heightfield",
+                            "section_base": [0, 0],
+                            "collision_scale": 4.0,
+                            "rows": 3,
+                            "cols": 3,
+                            "min_value": -32768.0,
+                            "height_per_unit": 2.0,
+                            "heights": heights,
+                            "holes": 1,
+                            "cell_materials": materials,
+                        },
+                    },
+                    {
+                        "name": "LandscapeMeshCollisionComponent_0",
+                        "native": "CookedLandscapeMeshCollisionComponent",
+                        "kind": "landscape_collision",
+                        "world": landscape_world,
+                        "landscape_collision": {
+                            "type": "mesh",
+                            "collision_scale": 4.0,
+                            "vertices": mesh_vertices,
+                            "indices": mesh_indices,
+                        },
+                    },
+                ],
+            },
         ]
         write_scene(str(self.root), "Arena", levels, actors, meshes=meshes)
         scene_file = map_dir / "scene.json"
@@ -285,8 +509,10 @@ class TestBuild(unittest.TestCase):
         return meta
 
     def test_parts_modes_lighting_and_dropped(self):
-        self.assertEqual([(part["id"], part["kind"]) for part in self.document["parts"]],
-                         [("base", "base"), ("Arena_Spearhead", "sublevel"), ("Arena_Sunset_Light", "lighting")])
+        self.assertEqual(
+            [(part["id"], part["kind"]) for part in self.document["parts"]],
+            [("base", "base"), ("Arena_Spearhead", "sublevel"), ("Arena_Sunset_Light", "lighting")],
+        )
         self.assertEqual(self.document["parts"][2]["weight"], 2.0)
         self.assertEqual(self.document["modes"], {"Spearhead": ["Arena_Spearhead"]})
         self.assertEqual(self.document["lighting"], ["Arena_Sunset_Light"])
@@ -297,7 +523,9 @@ class TestBuild(unittest.TestCase):
         counts = self.document["counts"]
         # Boxes: plus the trigger box and the Visibility-only box.
         self.assertEqual((counts["boxes"], counts["spheres"], counts["hull_instances"]), (6 + 2, 6, 6 + 1))
-        self.assertEqual((counts["hulls"], counts["meshes"], counts["mesh_instances"], counts["heightfields"]), (2, 2, 2, 1))
+        self.assertEqual(
+            (counts["hulls"], counts["meshes"], counts["mesh_instances"], counts["heightfields"]), (2, 2, 2, 1)
+        )
         parts = self.read(self.document["spheres"]["meta"])[:, 0]
         self.assertEqual(sorted(parts.tolist()), [0, 0, 0, 0, 1, 2])
 
@@ -308,7 +536,9 @@ class TestBuild(unittest.TestCase):
         np.testing.assert_allclose(first[:3], [100, 0, 25], atol=1e-4)
         expected_q = collision.quat_multiply(QUARTER_Z, QUARTER_Z)
         np.testing.assert_allclose(first[3:7], expected_q, atol=1e-6)
-        np.testing.assert_allclose(first[7:], [100, 60, 5], atol=1e-4)  # (100, 40, 20) / 2 * |(2, 3, 0.5)| on the box's own axes
+        np.testing.assert_allclose(
+            first[7:], [100, 60, 5], atol=1e-4
+        )  # (100, 40, 20) / 2 * |(2, 3, 0.5)| on the box's own axes
 
     def test_hull_instance_keeps_the_full_scale_and_render_winding(self):
         instances = self.read(self.document["hull_instances"]["transform"])
@@ -354,7 +584,13 @@ class TestBuild(unittest.TestCase):
         self.assertFalse(volume[0][1] & names["visibility_only"])
         # Meshes and the landscape block both.
         for kind in ("spheres", "mesh_instances", "heightfields"):
-            self.assertFalse((self.read(self.document[kind]["meta"])[:, 1] & (names["visibility_only"] | names["visibility_ignore"])).any(), kind)
+            self.assertFalse(
+                (
+                    self.read(self.document[kind]["meta"])[:, 1]
+                    & (names["visibility_only"] | names["visibility_ignore"])
+                ).any(),
+                kind,
+            )
         self.assertEqual(self.built.stats["visibility only"], 1)
         self.assertEqual(self.document["version"], 2)
 

@@ -52,10 +52,10 @@ class Frontend:
         return self.url + "deploy.json"
 
 
-SITE = Frontend("Site", "Surxe/WRFrontiersDB", "https://wrf-db.info/",
-                STATE_DIR / "site_deploy_state.json")
-VISUALIZER = Frontend("Visualizer", "Surxe/WRFrontiers-Discount-Visualizer",
-                      "https://surxe.github.io/WRFrontiers-Discount-Visualizer/")
+SITE = Frontend("Site", "Surxe/WRFrontiersDB", "https://wrf-db.info/", STATE_DIR / "site_deploy_state.json")
+VISUALIZER = Frontend(
+    "Visualizer", "Surxe/WRFrontiers-Discount-Visualizer", "https://surxe.github.io/WRFrontiers-Discount-Visualizer/"
+)
 FRONTENDS = (SITE, VISUALIZER)
 
 
@@ -67,12 +67,17 @@ def download(repo: str, run_id: str) -> dict:
     """The deploy record a run uploaded as its `deploy-record` artifact."""
     with tempfile.TemporaryDirectory() as tmp:
         try:
-            subprocess.run(["gh", "run", "download", run_id, "-R", repo, "-n", ARTIFACT, "-D", tmp],
-                           check=True, capture_output=True, text=True)
+            subprocess.run(
+                ["gh", "run", "download", run_id, "-R", repo, "-n", ARTIFACT, "-D", tmp],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
         except (OSError, subprocess.CalledProcessError) as exc:
             detail = getattr(exc, "stderr", None) or exc
-            raise DeployRecordError(f"could not download the {ARTIFACT} artifact of run {run_id} "
-                                    f"on {repo}: {str(detail).strip()[:300]}") from exc
+            raise DeployRecordError(
+                f"could not download the {ARTIFACT} artifact of run {run_id} on {repo}: {str(detail).strip()[:300]}"
+            ) from exc
         return _parse(Path(tmp) / "deploy.json", f"run {run_id}'s {ARTIFACT} artifact")
 
 
@@ -99,16 +104,19 @@ def record(frontend: Frontend, run: gh_runs.WorkflowRun) -> int:
     try:
         state = download(frontend.repo, run.run_id)
         if state.get("run_id") != run.run_id:
-            raise DeployRecordError(f"the artifact is from run {state.get('run_id')}, "
-                                    f"not run {run.run_id}")
+            raise DeployRecordError(f"the artifact is from run {state.get('run_id')}, not run {run.run_id}")
         state["deployed_at_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         _write_atomic(frontend.state_file, state)
     except (DeployRecordError, OSError) as exc:
-        logger.error(f"{frontend.name} deployed, but its deploy was not recorded in "
-                     f"{frontend.state_file}: {exc}; consumers will not pick it up")
+        logger.error(
+            f"{frontend.name} deployed, but its deploy was not recorded in "
+            f"{frontend.state_file}: {exc}; consumers will not pick it up"
+        )
         return 1
-    logger.info(f"Recorded {frontend.name} run {run.run_id} (data {state['data_commit'][:7]}, "
-                f"version {state['data_version']}) in {frontend.state_file}")
+    logger.info(
+        f"Recorded {frontend.name} run {run.run_id} (data {state['data_commit'][:7]}, "
+        f"version {state['data_version']}) in {frontend.state_file}"
+    )
     return 0
 
 

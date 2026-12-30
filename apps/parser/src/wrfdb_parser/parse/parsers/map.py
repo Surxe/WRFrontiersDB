@@ -84,8 +84,11 @@ def map_entries(export_dir: str) -> Dict[str, dict]:
     """``{map folder: {"localization": ..., "queued": bool}}`` for every released map, queued
     ones first in the game's order. Raises if the queue asset lists no maps."""
     queue = _properties(join_path(export_dir, QUEUE_COMMON_DATA_FILE), "SQueueModesCommonDataAsset")
-    maps = {item["Key"]: {"localization": item["Value"], "queued": True}
-            for item in queue.get("MapsLocalization") or [] if item.get("Key")}
+    maps = {
+        item["Key"]: {"localization": item["Value"], "queued": True}
+        for item in queue.get("MapsLocalization") or []
+        if item.get("Key")
+    }
     if not maps:
         raise ValueError(f"No maps in MapsLocalization of {QUEUE_COMMON_DATA_FILE}")
 
@@ -93,7 +96,7 @@ def map_entries(export_dir: str) -> Dict[str, dict]:
     if os.path.exists(names_file):
         table = next(entry for entry in get_json_data(names_file) if entry.get("Type") == "StringTable")
         for key in table["StringTable"]["KeysToEntries"]:
-            folder = key[len(MAP_NAME_KEY_PREFIX):] if key.startswith(MAP_NAME_KEY_PREFIX) else None
+            folder = key[len(MAP_NAME_KEY_PREFIX) :] if key.startswith(MAP_NAME_KEY_PREFIX) else None
             if folder and folder not in maps:
                 maps[folder] = {"localization": {"TableId": MAP_NAMES_TABLE_ID, "Key": key}, "queued": False}
     for folder in UNNAMED_MAPS:
@@ -109,17 +112,27 @@ def game_mode_sublevels(export_dir: str) -> Dict[str, List[str]]:
     for bp_file in sorted(glob.glob(pattern, recursive=True)):
         if any(skipped in os.path.basename(bp_file) for skipped in SKIPPED_GAME_MODE_BPS):
             continue
-        sublevels = next((entry["Properties"]["SubLevels"] for entry in get_json_data(bp_file)
-                          if "SubLevels" in entry.get("Properties", {})), None)
+        sublevels = next(
+            (
+                entry["Properties"]["SubLevels"]
+                for entry in get_json_data(bp_file)
+                if "SubLevels" in entry.get("Properties", {})
+            ),
+            None,
+        )
         if not sublevels:
             continue
         suffixes = [sublevel["Suffix"].lstrip("_") for sublevel in sublevels if sublevel.get("bVisible", True)]
         mode = sublevels[0]["Suffix"].lstrip("_")
         if not suffixes or suffixes[0] != mode:
-            logger.warning(f"Game mode Blueprint {os.path.basename(bp_file)} does not load its own sublevel _{mode} visibly; skipped")
+            logger.warning(
+                f"Game mode Blueprint {os.path.basename(bp_file)} does not load its own sublevel _{mode} visibly; skipped"
+            )
             continue
         if mode in modes:
-            logger.warning(f"Game mode {mode} is loaded by more than one Blueprint; keeping the first, skipping {os.path.basename(bp_file)}")
+            logger.warning(
+                f"Game mode {mode} is loaded by more than one Blueprint; keeping the first, skipping {os.path.basename(bp_file)}"
+            )
             continue
         modes[mode] = suffixes
     return modes
@@ -141,7 +154,9 @@ def mode_info(export_dir: str, mode: str, queue_modes: Dict[str, dict]) -> dict:
     info = {"id": mode}
     code = MODE_CODES.get(mode)
     if code is None:
-        logger.warning(f"Game mode {mode} has no queue code in MODE_CODES; add it so the mode gets the queue screen's name")
+        logger.warning(
+            f"Game mode {mode} has no queue code in MODE_CODES; add it so the mode gets the queue screen's name"
+        )
     name = parse_localization(queue_modes[code]) if code in queue_modes else None
     game_mode_file = _game_mode_asset(export_dir, mode)
     if not _resolved(name) and game_mode_file:
@@ -186,8 +201,10 @@ def parse_maps():
     # The queue screen's order, then any mode it does not list.
     order = [mode for code in queue_modes for mode, mode_code in MODE_CODES.items() if mode_code == code]
     mode_sublevels = {mode: mode_sublevels[mode] for mode in order + sorted(mode_sublevels) if mode in mode_sublevels}
-    logger.info(f"Maps: {', '.join(entries)}; game modes: "
-                + "; ".join(f"{mode} ({', '.join(suffixes)})" for mode, suffixes in mode_sublevels.items()))
+    logger.info(
+        f"Maps: {', '.join(entries)}; game modes: "
+        + "; ".join(f"{mode} ({', '.join(suffixes)})" for mode, suffixes in mode_sublevels.items())
+    )
 
     gltfpack_cmd = ensure_gltfpack()
     physics = physics_settings(maps_export_dir)
@@ -195,7 +212,9 @@ def parse_maps():
     modes_by_id = {}
     for map_id, entry in entries.items():
         if not (maps_export_dir / "maps" / map_id / "scene.json").is_file():
-            logger.error(f"Map {map_id} is in the game's map list but not in the map export {maps_export_dir}; not cooked")
+            logger.error(
+                f"Map {map_id} is in the game's map list but not in the map export {maps_export_dir}; not cooked"
+            )
             continue
         logger.debug(f"Parsing {Map.__name__} {map_id}")
         game_map = Map(map_id, entry)

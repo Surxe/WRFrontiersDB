@@ -27,8 +27,7 @@ class FakeDataRepoError(RuntimeError):
     pass
 
 
-def _fake_tools(*, slugs=None, nicks=None, aliases=None, abbrevs=None, codes=None, releases_error=False,
-                new_bots=()):
+def _fake_tools(*, slugs=None, nicks=None, aliases=None, abbrevs=None, codes=None, releases_error=False, new_bots=()):
     slugs = slugs or SimpleNamespace(slug_map={"a": "a"}, skipped=[], collisions=[], changed=True)
     nicks = nicks or SimpleNamespace(nicknames={}, conflicts=[], ambiguous=[], changed=False)
     aliases = aliases or SimpleNamespace(aliases={}, changed=False)
@@ -63,8 +62,9 @@ def _fake_tools(*, slugs=None, nicks=None, aliases=None, abbrevs=None, codes=Non
     def record_releases(data_dir, version, manifest_id):
         if releases_error:
             raise FakeDataRepoError("roster unreadable")
-        return SimpleNamespace(new_bots=list(new_bots), backfilled=[], orphaned_refs=[],
-                               changed=bool(new_bots), suspected_rename=False)
+        return SimpleNamespace(
+            new_bots=list(new_bots), backfilled=[], orphaned_refs=[], changed=bool(new_bots), suspected_rename=False
+        )
 
     def record_patch_manifests(data_dir, builds):
         return SimpleNamespace(added=[], filled=[], conflicts=[], changed=False)
@@ -76,8 +76,7 @@ def _fake_tools(*, slugs=None, nicks=None, aliases=None, abbrevs=None, codes=Non
         robot_parts=SimpleNamespace(write_aliases=write_aliases),
         abbreviations=SimpleNamespace(write_abbreviations=write_abbreviations),
         build_codes=SimpleNamespace(write_build_codes=write_build_codes),
-        releases=SimpleNamespace(record_releases=record_releases,
-                                 record_patch_manifests=record_patch_manifests),
+        releases=SimpleNamespace(record_releases=record_releases, record_patch_manifests=record_patch_manifests),
     )
 
 
@@ -91,14 +90,15 @@ class IndexStageTests(unittest.TestCase):
             published.append((paths, branch, message))
             return True
 
-        options = SimpleNamespace(should_push_data=push, gh_data_repo_pat="pat",
-                                  target_branch="main")
+        options = SimpleNamespace(should_push_data=push, gh_data_repo_pat="pat", target_branch="main")
         with tempfile.TemporaryDirectory() as tmp:
             repos = Repos(wrf_root=Path(tmp), repos_dir=Path(tmp))
             runlog = SimpleNamespace(stage_sink=lambda stage: contextlib.nullcontext())
-            with mock.patch.object(data_repo, "import_tools", lambda d: tools), \
-                 mock.patch.object(data_repo, "publish", publish), \
-                 mock.patch.object(index_stage, "_collect_builds", lambda m, v: {}):
+            with (
+                mock.patch.object(data_repo, "import_tools", lambda d: tools),
+                mock.patch.object(data_repo, "publish", publish),
+                mock.patch.object(index_stage, "_collect_builds", lambda m, v: {}),
+            ):
                 rc = index_stage.run(options, repos, "2026-10-06", runlog)
         return rc, published
 
@@ -116,8 +116,7 @@ class IndexStageTests(unittest.TestCase):
         self.assertEqual((rc, published), (0, []))
 
     def test_collision_fails_before_pushing(self):
-        clash = SimpleNamespace(slug_map={}, skipped=[], changed=True,
-                                collisions=[("Pilot", "same", ["a", "b"])])
+        clash = SimpleNamespace(slug_map={}, skipped=[], changed=True, collisions=[("Pilot", "same", ["a", "b"])])
         rc, published = self._run(_fake_tools(slugs=clash))
         self.assertEqual((rc, published), (1, []))
 
@@ -126,8 +125,7 @@ class IndexStageTests(unittest.TestCase):
         self.assertEqual((rc, published), (1, []))
 
     def test_skipped_objects_only_warn(self):
-        skipped = SimpleNamespace(slug_map={}, skipped=[("p1", "Pilot: empty slug")],
-                                  collisions=[], changed=True)
+        skipped = SimpleNamespace(slug_map={}, skipped=[("p1", "Pilot: empty slug")], collisions=[], changed=True)
         rc, published = self._run(_fake_tools(slugs=skipped))
         self.assertEqual((rc, len(published)), (0, 1))
 
@@ -143,8 +141,7 @@ class IndexStageTests(unittest.TestCase):
         self.assertIn("update nicknames", published[0][2])
 
     def test_nickname_conflict_is_advisory(self):
-        nicks = SimpleNamespace(nicknames={}, conflicts=[("marcus", ["a", "b"])], ambiguous=[],
-                                changed=True)
+        nicks = SimpleNamespace(nicknames={}, conflicts=[("marcus", ["a", "b"])], ambiguous=[], changed=True)
         with self._loguru_errors() as errors:
             rc, published = self._run(_fake_tools(nicks=nicks))
         self.assertEqual((rc, len(published)), (0, 1))  # the slug map still goes out
@@ -188,15 +185,18 @@ class IndexStageTests(unittest.TestCase):
 
     def test_changed_build_codes_are_pushed(self):
         unchanged = SimpleNamespace(slug_map={}, skipped=[], collisions=[], changed=False)
-        codes = SimpleNamespace(registry={"modules": {"m": {}}}, appended=["module m"], errors=[],
-                                changed=True)
+        codes = SimpleNamespace(registry={"modules": {"m": {}}}, appended=["module m"], errors=[], changed=True)
         rc, published = self._run(_fake_tools(slugs=unchanged, codes=codes))
         self.assertEqual((rc, len(published)), (0, 1))
         self.assertIn("update build codes", published[0][2])
 
     def test_build_code_break_fails_before_pushing(self):
-        codes = SimpleNamespace(registry={"modules": {}}, appended=[], changed=False,
-                                errors=["DA_Module_TorsoAres.1 lost its Ability socket"])
+        codes = SimpleNamespace(
+            registry={"modules": {}},
+            appended=[],
+            changed=False,
+            errors=["DA_Module_TorsoAres.1 lost its Ability socket"],
+        )
         rc, published = self._run(_fake_tools(codes=codes))
         self.assertEqual((rc, published), (1, []))  # the changed slug map isn't pushed either
 
@@ -205,16 +205,14 @@ class IndexStageTests(unittest.TestCase):
         self.assertEqual((rc, published), (1, []))
 
     def test_failed_push_fails(self):
-        rc, _published = self._run(_fake_tools(),
-                                   publish_error=data_repo.DataRepoGitError("rejected"))
+        rc, _published = self._run(_fake_tools(), publish_error=data_repo.DataRepoGitError("rejected"))
         self.assertEqual(rc, 1)
 
     def test_missing_tools_fail(self):
         with tempfile.TemporaryDirectory() as tmp:
             repos = Repos(wrf_root=Path(tmp), repos_dir=Path(tmp))
             runlog = SimpleNamespace(stage_sink=lambda stage: contextlib.nullcontext())
-            options = SimpleNamespace(should_push_data=True, gh_data_repo_pat="pat",
-                                      target_branch="main")
+            options = SimpleNamespace(should_push_data=True, gh_data_repo_pat="pat", target_branch="main")
             with mock.patch.dict(sys.modules, {"wrfdb_data": None}):
                 rc = index_stage.run(options, repos, "2026-10-06", runlog)
         self.assertEqual(rc, 1)
@@ -225,16 +223,15 @@ class ImportToolsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             package = Path(tmp) / "tools" / "wrfdb_data"
             package.mkdir(parents=True)
-            for name in ("__init__", "abbreviations", "build_codes", "nicknames", "paths", "releases",
-                         "robot_parts"):
+            for name in ("__init__", "abbreviations", "build_codes", "nicknames", "paths", "releases", "robot_parts"):
                 (package / f"{name}.py").write_text("", encoding="utf-8")
-            (package / "slug_map.py").write_text("def write_slug_map(d):\n    return 'built'\n",
-                                                  encoding="utf-8")
+            (package / "slug_map.py").write_text("def write_slug_map(d):\n    return 'built'\n", encoding="utf-8")
             with mock.patch.dict(sys.modules), mock.patch.object(sys, "path", list(sys.path)):
                 for name in [m for m in sys.modules if m.startswith("wrfdb_data")]:
                     del sys.modules[name]
                 tools = data_repo.import_tools(Path(tmp))
                 self.assertEqual(tools.slug_map.write_slug_map(None), "built")
+
 
 if __name__ == "__main__":
     unittest.main()

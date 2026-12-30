@@ -4,6 +4,7 @@ from wrfdb_parser.parse.parsers.image import parse_image_asset_path
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 from wrfdb_parser.parse.parsers.group_reward import GroupReward
 
+
 class ContentUnlock(ParseObject):
     objects = dict()  # Dictionary to hold all ContentUnlock instances
 
@@ -11,14 +12,17 @@ class ContentUnlock(ParseObject):
         props = self.source_data["Properties"]
 
         key_to_parser_function = {
-            "Slot": None, # not really necessary
+            "Slot": None,  # not really necessary
             "UnlockType": parse_localization,
             "UnlockImage": (parse_image_asset_path, "image_path"),
             "Description": parse_localization,
             "TypeName": (parse_localization, "type_name"),
-            "UnlockMesh": None, 
+            "UnlockMesh": None,
             "VisibleInUI": "value",
-            "GroupReward": (lambda group_reward: GroupReward.create_from_asset(group_reward).to_ref(), "group_reward_ref"),
+            "GroupReward": (
+                lambda group_reward: GroupReward.create_from_asset(group_reward).to_ref(),
+                "group_reward_ref",
+            ),
             "ID": None,
         }
 

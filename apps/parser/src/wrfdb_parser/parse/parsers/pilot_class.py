@@ -3,6 +3,7 @@ from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 from wrfdb_parser.parse.parsers.image import parse_badge_visual_info
 
+
 class PilotClass(ParseObject):
     objects = dict()  # Dictionary to hold all PilotClass instances
 

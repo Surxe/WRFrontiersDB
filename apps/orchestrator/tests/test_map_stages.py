@@ -22,13 +22,30 @@ VERSION = "2026-10-06"
 
 def _options(**over):
     base = dict(
-        log_level="INFO", should_download_dependencies=False, should_download_steam_game=False,
-        should_get_mapper=False, should_batch_export=False, should_export_textures=False,
-        force_download_dependencies=False, batch_export_release="latest", batch_export_memory_max="1536M",
-        force_steam_download=False, force_get_mapper=False, force_export=False,
-        headless=True, manifest_id="latest", steam_username=None, steam_password=None,
-        should_export=False, should_parse=True, should_parse_maps=True, should_push_data=False,
-        target_branch="main", gh_data_repo_pat=None, should_build_site=False, should_deploy_site=False,
+        log_level="INFO",
+        should_download_dependencies=False,
+        should_download_steam_game=False,
+        should_get_mapper=False,
+        should_batch_export=False,
+        should_export_textures=False,
+        force_download_dependencies=False,
+        batch_export_release="latest",
+        batch_export_memory_max="1536M",
+        force_steam_download=False,
+        force_get_mapper=False,
+        force_export=False,
+        headless=True,
+        manifest_id="latest",
+        steam_username=None,
+        steam_password=None,
+        should_export=False,
+        should_parse=True,
+        should_parse_maps=True,
+        should_push_data=False,
+        target_branch="main",
+        gh_data_repo_pat=None,
+        should_build_site=False,
+        should_deploy_site=False,
     )
     base.update(over)
     return SimpleNamespace(**base)
@@ -60,8 +77,7 @@ class StageCommandTests(unittest.TestCase):
         self.assertEqual(_arg(cmd, "--batch-export-memory-max"), "2G")
         self.assertEqual(_arg(cmd, "--output-data-dir"), "/wrf/data/exports/2026-10-06")
         # The export writes the maps itself; no map or texture flags are forwarded.
-        for removed in ("--should-export-maps", "--force-export-maps", "--output-maps-dir",
-                        "--should-export-textures"):
+        for removed in ("--should-export-maps", "--force-export-maps", "--output-maps-dir", "--should-export-textures"):
             self.assertNotIn(removed, cmd)
 
     def test_parse_cooks_the_map_export_inside_the_export(self):
@@ -77,7 +93,9 @@ class RetentionTests(unittest.TestCase):
             for version in ("2026-09-15", "2026-09-29", "2026-10-06"):
                 (repos.maps_dir_for_version(version) / "maps").mkdir(parents=True)
             repos.prune_old_versions(keep=2)
-            self.assertEqual(sorted(p.name for p in (repos.data_root / "exports").iterdir()), ["2026-09-29", "2026-10-06"])
+            self.assertEqual(
+                sorted(p.name for p in (repos.data_root / "exports").iterdir()), ["2026-09-29", "2026-10-06"]
+            )
             self.assertFalse(repos.maps_dir_for_version("2026-09-15").exists())
 
 

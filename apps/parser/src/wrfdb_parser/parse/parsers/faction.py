@@ -4,6 +4,7 @@ from wrfdb_parser.utils import parse_hex
 from wrfdb_parser.parse.parsers.image import parse_badge_visual_info, parse_image_asset_path
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 
+
 class Faction(ParseObject):
     objects = dict()  # Dictionary to hold all Faction instances
 

@@ -30,6 +30,7 @@ Shapes are scaled the way UE scales them (``FKBoxElem::GetFinalScaled`` and its 
 The file is a GLB-style container (magic ``WRFC``): a JSON chunk describing the parts and arrays,
 then a binary chunk holding them. Units and axes are Unreal's. See ``FORMAT`` for the layout.
 """
+
 import json
 import re
 import struct
@@ -64,9 +65,16 @@ FLAG_DOUBLE_SIDED = 32
 # spline walls block it, blocking volumes go either way.
 FLAG_VISIBILITY_IGNORE = 64  # blocks the robot; a Visibility trace passes through it
 FLAG_VISIBILITY_ONLY = 128  # blocks a Visibility trace only; the robot passes through it
-FLAG_NAMES = {"hidden": FLAG_HIDDEN, "boundary": FLAG_BOUNDARY, "ceiling": FLAG_CEILING,
-              "destructible": FLAG_DESTRUCTIBLE, "moving": FLAG_MOVING, "double_sided": FLAG_DOUBLE_SIDED,
-              "visibility_ignore": FLAG_VISIBILITY_IGNORE, "visibility_only": FLAG_VISIBILITY_ONLY}
+FLAG_NAMES = {
+    "hidden": FLAG_HIDDEN,
+    "boundary": FLAG_BOUNDARY,
+    "ceiling": FLAG_CEILING,
+    "destructible": FLAG_DESTRUCTIBLE,
+    "moving": FLAG_MOVING,
+    "double_sided": FLAG_DOUBLE_SIDED,
+    "visibility_ignore": FLAG_VISIBILITY_IGNORE,
+    "visibility_only": FLAG_VISIBILITY_ONLY,
+}
 
 SIMPLE_AS_COMPLEX = "CTF_UseSimpleAsComplex"
 COMPLEX_AS_SIMPLE = "CTF_UseComplexAsSimple"
@@ -142,8 +150,16 @@ ACTOR_DEFAULTS: Dict[Tuple[str, str], Tuple[str, Optional[str], bool]] = {
 }
 # A template "<...>Default__<Class>:<Name>" is a default subobject inherited from a native constructor.
 _NATIVE_SUBOBJECT_TEMPLATE = re.compile(r"Default__[^:/]+:[^.:/]+$")
-_GEOMETRY_KINDS = ("static_mesh", "instanced_static_mesh", "spline_mesh", "brush", "box", "sphere", "capsule",
-                   "landscape_collision")
+_GEOMETRY_KINDS = (
+    "static_mesh",
+    "instanced_static_mesh",
+    "spline_mesh",
+    "brush",
+    "box",
+    "sphere",
+    "capsule",
+    "landscape_collision",
+)
 
 FORMAT = {
     "units": "centimeters, Unreal axes (left-handed, +Z up)",
@@ -154,16 +170,20 @@ FORMAT = {
     "boxes": "data: centre (3), rotation (4), half extents (3), world space",
     "spheres": "data: centre (3), radius",
     "capsules": "data: centre (3), rotation (4), radius, half length of the cylinder along local Z",
-    "hulls": ("convex hull library, body space: vertices (3), triangles (3, vertex indices local to the hull; uint16 or "
-              "uint32), ranges [first vertex, vertex count, first triangle, triangle count]. Hull triangles may be empty: "
-              "build the hull from its points"),
+    "hulls": (
+        "convex hull library, body space: vertices (3), triangles (3, vertex indices local to the hull; uint16 or "
+        "uint32), ranges [first vertex, vertex count, first triangle, triangle count]. Hull triangles may be empty: "
+        "build the hull from its points"
+    ),
     "hull_instances": "hull index and transform (10: t, q, s) per placed hull",
     "meshes": "triangle mesh library: same layout as hulls",
     "mesh_instances": "mesh index and transform per placed mesh",
-    "heightfields": ("grid [rows, cols, first height, first hole cell or -1]; decode [min_value, height_per_unit]; "
-                     "transform (t, q, s). Vertex (x, y) has height h = heights[first + y * cols + x]; "
-                     "local point (x, y, min_value + h * height_per_unit), then the transform. Cells split along "
-                     "(x, y) to (x + 1, y + 1); a hole cell (holes value 1, (rows - 1) * (cols - 1) per grid) has no collision"),
+    "heightfields": (
+        "grid [rows, cols, first height, first hole cell or -1]; decode [min_value, height_per_unit]; "
+        "transform (t, q, s). Vertex (x, y) has height h = heights[first + y * cols + x]; "
+        "local point (x, y, min_value + h * height_per_unit), then the transform. Cells split along "
+        "(x, y) to (x + 1, y + 1); a hole cell (holes value 1, (rows - 1) * (cols - 1) per grid) has no collision"
+    ),
 }
 
 
@@ -188,6 +208,7 @@ def queried_geometry(body: Optional[dict]) -> Optional[str]:
 
 # ---------------- collision settings ----------------
 
+
 def native_default(actor: dict, component: dict, unknown: Optional[Counter] = None) -> Tuple[str, Optional[str], bool]:
     """(profile, collision enabled set after it, bUseDefaultCollision) of a component whose
     template chain sets nothing."""
@@ -196,9 +217,13 @@ def native_default(actor: dict, component: dict, unknown: Optional[Counter] = No
         if hit:
             return hit
     if unknown is not None and _NATIVE_SUBOBJECT_TEMPLATE.search(component.get("template") or ""):
-        native_actor = next((cls for cls in actor.get("class_chain") or [] if not cls.endswith("_C")), actor.get("class"))
+        native_actor = next(
+            (cls for cls in actor.get("class_chain") or [] if not cls.endswith("_C")), actor.get("class")
+        )
         unknown[f"{native_actor}.{component['name']}"] += 1
-    profile = COMPONENT_CLASS_DEFAULTS.get(component.get("class") or "") or COMPONENT_DEFAULTS.get(component.get("native") or "")
+    profile = COMPONENT_CLASS_DEFAULTS.get(component.get("class") or "") or COMPONENT_DEFAULTS.get(
+        component.get("native") or ""
+    )
     if profile is None:
         if unknown is not None:
             unknown[f"component class {component.get('native')}"] += 1
@@ -228,8 +253,14 @@ def body_instance_collision(profiles: CollisionProfiles, instance: dict) -> dict
     }
 
 
-def resolve(profiles: CollisionProfiles, actor: dict, component: dict, response_sets: List[dict],
-            mesh_info: Callable[[str], Optional[dict]], unknown: Optional[Counter] = None) -> dict:
+def resolve(
+    profiles: CollisionProfiles,
+    actor: dict,
+    component: dict,
+    response_sets: List[dict],
+    mesh_info: Callable[[str], Optional[dict]],
+    unknown: Optional[Counter] = None,
+) -> dict:
     """A component's effective collision: ``{"enabled", "object_type", "responses"}``.
 
     1. the native default (``native_default``);
@@ -261,14 +292,19 @@ def resolve(profiles: CollisionProfiles, actor: dict, component: dict, response_
 
 # ---------------- shapes ----------------
 
+
 def quat_multiply(a, b) -> np.ndarray:
     """Hamilton product a * b of [x, y, z, w] quaternions (apply b, then a)."""
     ax, ay, az, aw = a
     bx, by, bz, bw = b
-    return np.array([aw * bx + ax * bw + ay * bz - az * by,
-                     aw * by - ax * bz + ay * bw + az * bx,
-                     aw * bz + ax * by - ay * bx + az * bw,
-                     aw * bw - ax * bx - ay * by - az * bz])
+    return np.array(
+        [
+            aw * bx + ax * bw + ay * bz - az * by,
+            aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw,
+            aw * bw - ax * bx - ay * by - az * bz,
+        ]
+    )
 
 
 def scaled_box(box: dict, scale) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -282,7 +318,9 @@ def scaled_box(box: dict, scale) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
 def scaled_sphere(sphere: dict, scale) -> Tuple[np.ndarray, float]:
     """``FKSphereElem::GetFinalScaled``: radius times the smallest |scale|."""
     scale = np.asarray(scale, dtype=float)
-    return np.asarray(sphere["center"], dtype=float) * scale, max(float(sphere["radius"]) * float(np.abs(scale).min()), _SMALL)
+    return np.asarray(sphere["center"], dtype=float) * scale, max(
+        float(sphere["radius"]) * float(np.abs(scale).min()), _SMALL
+    )
 
 
 def scaled_capsule(capsule: dict, scale) -> Tuple[np.ndarray, np.ndarray, float, float]:
@@ -293,8 +331,12 @@ def scaled_capsule(capsule: dict, scale) -> Tuple[np.ndarray, np.ndarray, float,
     half_total = max((length + radius * 2.0) * absolute[2] * 0.5, 0.1)
     scaled_radius = min(max(radius * max(absolute[0], absolute[1]), 0.1), half_total)
     cylinder = max(0.1, (half_total - scaled_radius) * 2.0)
-    return (np.asarray(capsule["center"], dtype=float) * scale, np.asarray(capsule.get("q", [0, 0, 0, 1]), dtype=float),
-            max(scaled_radius, _SMALL), max(cylinder * 0.5, _SMALL))
+    return (
+        np.asarray(capsule["center"], dtype=float) * scale,
+        np.asarray(capsule.get("q", [0, 0, 0, 1]), dtype=float),
+        max(scaled_radius, _SMALL),
+        max(cylinder * 0.5, _SMALL),
+    )
 
 
 def shape_body(component: dict) -> Optional[dict]:
@@ -309,8 +351,11 @@ def shape_body(component: dict) -> Optional[dict]:
     if component["kind"] == "capsule":
         radius = shape.get("capsule_radius", 22.0)
         half_height = shape.get("capsule_half_height", 44.0)
-        return {"capsules": [{"center": [0, 0, 0], "q": [0, 0, 0, 1], "radius": radius,
-                              "length": 2 * max(half_height - radius, 0.0)}]}
+        return {
+            "capsules": [
+                {"center": [0, 0, 0], "q": [0, 0, 0, 1], "radius": radius, "length": 2 * max(half_height - radius, 0.0)}
+            ]
+        }
     return None
 
 
@@ -321,9 +366,11 @@ def _flat(values, width: int) -> np.ndarray:
 
 # ---------------- the collision of a map ----------------
 
+
 @dataclass
 class _Library:
     """Hulls or triangle meshes, each once: concatenated vertices and triangles plus ranges."""
+
     vertices: List[np.ndarray] = field(default_factory=list)
     triangles: List[np.ndarray] = field(default_factory=list)
     index: Dict[object, int] = field(default_factory=dict)
@@ -342,6 +389,7 @@ class _Library:
 @dataclass
 class MapCollision:
     """The robot-blocking collision of one map, before it is written."""
+
     map_name: str
     parts: List[dict] = field(default_factory=list)
     modes: Dict[str, List[str]] = field(default_factory=dict)
@@ -373,15 +421,21 @@ class MapCollision:
 
     def counts(self) -> dict:
         return {
-            "boxes": len(self.boxes), "spheres": len(self.spheres), "capsules": len(self.capsules),
-            "hulls": len(self.hulls.vertices), "hull_instances": len(self.hull_instances),
-            "meshes": len(self.meshes.vertices), "mesh_instances": len(self.mesh_instances),
+            "boxes": len(self.boxes),
+            "spheres": len(self.spheres),
+            "capsules": len(self.capsules),
+            "hulls": len(self.hulls.vertices),
+            "hull_instances": len(self.hull_instances),
+            "meshes": len(self.meshes.vertices),
+            "mesh_instances": len(self.mesh_instances),
             "heightfields": len(self.heightfield_grids),
         }
 
     def collider_count(self) -> int:
         counts = self.counts()
-        return sum(counts[key] for key in ("boxes", "spheres", "capsules", "hull_instances", "mesh_instances", "heightfields"))
+        return sum(
+            counts[key] for key in ("boxes", "spheres", "capsules", "hull_instances", "mesh_instances", "heightfields")
+        )
 
 
 class _Builder:
@@ -408,20 +462,29 @@ class _Builder:
 
     def array(self, reference: dict) -> np.ndarray:
         if self.blob is None:
-            raise ValueError(f"Map {self.scene.map_name}: landscape collision refers to a collision file the scene does not name")
+            raise ValueError(
+                f"Map {self.scene.map_name}: landscape collision refers to a collision file the scene does not name"
+            )
         dtype = np.dtype({"uint8": "<u1", "uint16": "<u2", "int32": "<i4", "float32": "<f4"}[reference["type"]])
         start = int(reference["offset"])
-        return np.frombuffer(self.blob[start:start + reference["count"] * dtype.itemsize].tobytes(), dtype=dtype)
+        return np.frombuffer(self.blob[start : start + reference["count"] * dtype.itemsize].tobytes(), dtype=dtype)
 
     # -- placing a body --
 
-    def add_body(self, body: dict, transforms: Iterable[Tuple[np.ndarray, np.ndarray, np.ndarray]], meta: list,
-                 key: Optional[str]) -> None:
+    def add_body(
+        self,
+        body: dict,
+        transforms: Iterable[Tuple[np.ndarray, np.ndarray, np.ndarray]],
+        meta: list,
+        key: Optional[str],
+    ) -> None:
         """A body (``.meshinfo.json`` collision layout) at each world transform (t, q, s)."""
         geometry = queried_geometry(body)
         if geometry == "trimesh":
             trimesh = body["trimesh"]
-            mesh = self.out.meshes.add(key and ("mesh", key), _flat(trimesh["vertices"], 3), _flat(trimesh["indices"], 3))
+            mesh = self.out.meshes.add(
+                key and ("mesh", key), _flat(trimesh["vertices"], 3), _flat(trimesh["indices"], 3)
+            )
             if body.get("double_sided"):
                 meta = [meta[0], meta[1] | FLAG_DOUBLE_SIDED, *meta[2:]]
             for t, q, s in transforms:
@@ -459,8 +522,9 @@ class _Builder:
         s = np.asarray(world["s"], dtype=float)
         cell = float(collision["collision_scale"])
         if collision["type"] == "mesh":
-            mesh = self.out.meshes.add(None, self.array(collision["vertices"]).reshape(-1, 3),
-                                       self.array(collision["indices"]).reshape(-1, 3))
+            mesh = self.out.meshes.add(
+                None, self.array(collision["vertices"]).reshape(-1, 3), self.array(collision["indices"]).reshape(-1, 3)
+            )
             self.out.mesh_instances.append([mesh, *t, *q, *(s * [cell, cell, 1.0])])
             # Landscape mesh collision is cooked with back-face culling off (ChaosCooking.cpp, default
             # bCullsBackFaceRaycast false; the landscape never sets it), so it blocks from both sides.
@@ -469,7 +533,9 @@ class _Builder:
         heights = self.array(collision["heights"])
         rows, cols = int(collision["rows"]), int(collision["cols"])
         if len(heights) != rows * cols:
-            raise ValueError(f"Map {self.scene.map_name}: landscape collision {component['name']} has {len(heights)} heights for {rows} x {cols}")
+            raise ValueError(
+                f"Map {self.scene.map_name}: landscape collision {component['name']} has {len(heights)} heights for {rows} x {cols}"
+            )
         first_hole = -1
         if collision.get("holes"):
             materials = self.array(collision["cell_materials"])
@@ -487,7 +553,11 @@ def _transform(world: dict) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
 
 
 def _instance_transform(instance) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    return np.asarray(instance[0:3], dtype=float), np.asarray(instance[3:7], dtype=float), np.asarray(instance[7:10], dtype=float)
+    return (
+        np.asarray(instance[0:3], dtype=float),
+        np.asarray(instance[3:7], dtype=float),
+        np.asarray(instance[7:10], dtype=float),
+    )
 
 
 def lighting_variants(scene: Scene) -> List[Tuple[str, float]]:
@@ -533,9 +603,11 @@ def build(scene: Scene, profiles: CollisionProfiles, modes: Dict[str, List[str]]
             return 0
         return part_of_level.get(root["name"].lower())
 
-    out.dropped_sublevels = sorted(level["name"] for level in scene.levels
-                                   if level["kind"] == DYNAMIC_KIND and not level.get("missing")
-                                   and level["name"].lower() not in part_of_level)
+    out.dropped_sublevels = sorted(
+        level["name"]
+        for level in scene.levels
+        if level["kind"] == DYNAMIC_KIND and not level.get("missing") and level["name"].lower() not in part_of_level
+    )
 
     # Blocking volumes, to tell the wall and the ceiling from the other volumes afterwards.
     volumes: List[Tuple[str, int, np.ndarray, int]] = []  # (kind, index into its list, world box, hull count)
@@ -567,12 +639,17 @@ def build(scene: Scene, profiles: CollisionProfiles, modes: Dict[str, List[str]]
             if not robot:
                 flags |= FLAG_VISIBILITY_ONLY
                 out.stats["visibility only"] += 1
-            if component.get("visible") is False or component.get("hidden_in_game") or kind in ("brush", "box", "sphere", "capsule"):
+            if (
+                component.get("visible") is False
+                or component.get("hidden_in_game")
+                or kind in ("brush", "box", "sphere", "capsule")
+            ):
                 flags |= FLAG_HIDDEN
             if profiles.channel_names[collision["object_type"]] == "Destructible":
                 flags |= FLAG_DESTRUCTIBLE
-            if (profiles.channel_names[collision["object_type"]] == "MapBoundariesWall"
-                    or (kind in ("static_mesh", "instanced_static_mesh", "spline_mesh") and _is_map_boundary(component))):
+            if profiles.channel_names[collision["object_type"]] == "MapBoundariesWall" or (
+                kind in ("static_mesh", "instanced_static_mesh", "spline_mesh") and _is_map_boundary(component)
+            ):
                 flags |= FLAG_BOUNDARY
             mesh_path = component.get("mesh") or ""
             label = mesh_path.rsplit(".", 1)[-1] if mesh_path else component["name"]
@@ -589,8 +666,11 @@ def build(scene: Scene, profiles: CollisionProfiles, modes: Dict[str, List[str]]
                 if queried_geometry(body) is None:
                     out.stats["blocking, no queried geometry"] += 1
                     continue
-                transforms = ([_transform(component["world"])] if kind == "static_mesh"
-                              else [_instance_transform(instance) for instance in component.get("instances") or []])
+                transforms = (
+                    [_transform(component["world"])]
+                    if kind == "static_mesh"
+                    else [_instance_transform(instance) for instance in component.get("instances") or []]
+                )
                 builder.add_body(body, transforms, meta, mesh_path)
             elif kind == "spline_mesh":
                 body = component.get("body")
@@ -608,27 +688,35 @@ def build(scene: Scene, profiles: CollisionProfiles, modes: Dict[str, List[str]]
                     corners = np.concatenate([_flat(hull["vertices"], 3) for hull in hulls])
                     t, q, s = _transform(component["world"])
                     world = (corners * s) @ quat_matrix(q).T + t
-                    volumes.append(("hull_instances", first, np.stack([world.min(axis=0), world.max(axis=0)]), len(hulls)))
+                    volumes.append(
+                        ("hull_instances", first, np.stack([world.min(axis=0), world.max(axis=0)]), len(hulls))
+                    )
             else:
                 builder.add_body(shape_body(component), [_transform(component["world"])], meta, None)
             out.stats[f"blocking {kind}"] += 1
 
     navmesh = scene.navmesh_bounds()
     if navmesh is not None and volumes:
-        enclosing = enclosing_volume_flags(np.array([volume[2] for volume in volumes]),
-                                           np.array([volume[3] for volume in volumes]), *navmesh)
+        enclosing = enclosing_volume_flags(
+            np.array([volume[2] for volume in volumes]), np.array([volume[3] for volume in volumes]), *navmesh
+        )
         for (list_name, first, _, hull_count), bake_flags in zip(volumes, enclosing, strict=True):
-            extra = (FLAG_BOUNDARY if bake_flags & FLAG_MAP_BOUNDARY else 0) | (FLAG_CEILING if bake_flags & FLAG_MAP_CEILING else 0)
-            for row in out.meta[list_name][first:first + hull_count]:
+            extra = (FLAG_BOUNDARY if bake_flags & FLAG_MAP_BOUNDARY else 0) | (
+                FLAG_CEILING if bake_flags & FLAG_MAP_CEILING else 0
+            )
+            for row in out.meta[list_name][first : first + hull_count]:
                 row[1] |= extra
 
     for name, count in builder.unknown.most_common():
-        logger.warning(f"Map {scene.map_name}: no known native collision default for {name} ({count} components); "
-                       f"used its component class default. Add it to maps/collision.py ACTOR_DEFAULTS after checking the constructor")
+        logger.warning(
+            f"Map {scene.map_name}: no known native collision default for {name} ({count} components); "
+            f"used its component class default. Add it to maps/collision.py ACTOR_DEFAULTS after checking the constructor"
+        )
     return out
 
 
 # ---------------- the file ----------------
+
 
 def _view(blob: bytearray, array: np.ndarray, type_name: str) -> dict:
     blob.extend(b"\0" * (-len(blob) % 8))
@@ -654,8 +742,11 @@ def _library(blob: bytearray, library: _Library) -> dict:
     return {
         "vertices": _view(blob, vertices.astype("<f4"), "float32"),
         # Indices are local to their item: uint16 when every item has few enough vertices.
-        "triangles": (_view(blob, triangles.astype("<u2"), "uint16") if all(len(v) <= 65536 for v in library.vertices)
-                      else _view(blob, triangles.astype("<u4"), "uint32")),
+        "triangles": (
+            _view(blob, triangles.astype("<u2"), "uint16")
+            if all(len(v) <= 65536 for v in library.vertices)
+            else _view(blob, triangles.astype("<u4"), "uint32")
+        ),
         "ranges": _view(blob, _rows(ranges, 4, "<u4"), "uint32"),
     }
 
@@ -679,10 +770,12 @@ def encode(collision: MapCollision) -> bytes:
         "format": "wrf-collision",
         "version": FORMAT_VERSION,
         "map": collision.map_name,
-        "query": ("what a robot's movement capsule (collision profile Pawn) blocks on, and what a Visibility "
-                  "line trace (the crosshair's aim) blocks on: simple shapes, complex-as-simple triangle meshes and "
-                  "the landscape collision. Flag visibility_only: the robot passes through it; visibility_ignore: "
-                  "the Visibility trace passes through it"),
+        "query": (
+            "what a robot's movement capsule (collision profile Pawn) blocks on, and what a Visibility "
+            "line trace (the crosshair's aim) blocks on: simple shapes, complex-as-simple triangle meshes and "
+            "the landscape collision. Flag visibility_only: the robot passes through it; visibility_ignore: "
+            "the Visibility trace passes through it"
+        ),
         "layout": FORMAT,
         "flags": FLAG_NAMES,
         "channels": collision.channels,
@@ -692,12 +785,18 @@ def encode(collision: MapCollision) -> bytes:
         "dropped_sublevels": collision.dropped_sublevels,
         "sources": collision.sources,
         "counts": collision.counts(),
-        "boxes": {"data": _view(blob, _rows(collision.boxes, 10, "<f4"), "float32"),
-                  "meta": _view(blob, _rows(meta["boxes"], 4, "<u4"), "uint32")},
-        "spheres": {"data": _view(blob, _rows(collision.spheres, 4, "<f4"), "float32"),
-                    "meta": _view(blob, _rows(meta["spheres"], 4, "<u4"), "uint32")},
-        "capsules": {"data": _view(blob, _rows(collision.capsules, 9, "<f4"), "float32"),
-                     "meta": _view(blob, _rows(meta["capsules"], 4, "<u4"), "uint32")},
+        "boxes": {
+            "data": _view(blob, _rows(collision.boxes, 10, "<f4"), "float32"),
+            "meta": _view(blob, _rows(meta["boxes"], 4, "<u4"), "uint32"),
+        },
+        "spheres": {
+            "data": _view(blob, _rows(collision.spheres, 4, "<f4"), "float32"),
+            "meta": _view(blob, _rows(meta["spheres"], 4, "<u4"), "uint32"),
+        },
+        "capsules": {
+            "data": _view(blob, _rows(collision.capsules, 9, "<f4"), "float32"),
+            "meta": _view(blob, _rows(meta["capsules"], 4, "<u4"), "uint32"),
+        },
         "hulls": _library(blob, collision.hulls),
         "hull_instances": _instances(blob, collision.hull_instances, meta["hull_instances"], "hull"),
         "meshes": _library(blob, collision.meshes),
@@ -715,11 +814,15 @@ def encode(collision: MapCollision) -> bytes:
     json_bytes += b" " * (-len(json_bytes) % 8)
     blob.extend(b"\0" * (-len(blob) % 8))
     total = 12 + 8 + len(json_bytes) + 8 + len(blob)
-    return b"".join([
-        MAGIC + struct.pack("<II", FORMAT_VERSION, total),
-        struct.pack("<II", len(json_bytes), _JSON_CHUNK), json_bytes,
-        struct.pack("<II", len(blob), _BINARY_CHUNK), bytes(blob),
-    ])
+    return b"".join(
+        [
+            MAGIC + struct.pack("<II", FORMAT_VERSION, total),
+            struct.pack("<II", len(json_bytes), _JSON_CHUNK),
+            json_bytes,
+            struct.pack("<II", len(blob), _BINARY_CHUNK),
+            bytes(blob),
+        ]
+    )
 
 
 def decode(data: bytes) -> Tuple[dict, Callable[[dict], np.ndarray]]:
@@ -730,14 +833,14 @@ def decode(data: bytes) -> Tuple[dict, Callable[[dict], np.ndarray]]:
     json_length, chunk = struct.unpack_from("<II", data, 12)
     if chunk != _JSON_CHUNK:
         raise ValueError("WRFC: no JSON chunk first")
-    document = json.loads(data[20:20 + json_length])
+    document = json.loads(data[20 : 20 + json_length])
     binary_start = 20 + json_length + 8
     dtypes = {"float32": "<f4", "float64": "<f8", "uint32": "<u4", "int32": "<i4", "uint16": "<u2", "uint8": "<u1"}
 
     def read(view: dict) -> np.ndarray:
         dtype = np.dtype(dtypes[view["type"]])
         start = binary_start + view["offset"]
-        array = np.frombuffer(data[start:start + view["count"] * view["width"] * dtype.itemsize], dtype=dtype)
+        array = np.frombuffer(data[start : start + view["count"] * view["width"] * dtype.itemsize], dtype=dtype)
         return array.reshape(-1, view["width"]) if view["width"] > 1 else array
 
     return document, read

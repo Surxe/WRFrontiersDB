@@ -13,7 +13,7 @@ SlugMap = dict[str, str]
 
 class SiteLinks:
     def __init__(self, site_url: str, slug_map: SlugMap):
-        self.site_url = site_url.rstrip('/')
+        self.site_url = site_url.rstrip("/")
         self.slug_map = slug_map
 
     def page_url(self, object_type: ObjectType, object_id: str) -> str | None:
@@ -21,4 +21,4 @@ class SiteLinks:
         slug = self.slug_map.get(object_id)
         if not slug:
             return None
-        return f'{self.site_url}/{object_type.site_route}/{slug}/'
+        return f"{self.site_url}/{object_type.site_route}/{slug}/"

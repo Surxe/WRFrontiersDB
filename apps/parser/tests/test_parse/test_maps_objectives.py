@@ -17,7 +17,9 @@ class TestClassify(unittest.TestCase):
         self.assertEqual(objectives.classify(["BP_WarpProbe_C", "SSpawnPointBase", "Actor"]), "warp_probe")
 
     def test_classify_by_native_ancestor(self):
-        self.assertEqual(objectives.classify(["BP_TeamPlayerStart_C", "STeamPlayerStart", "PlayerStart", "Actor"]), "spawn")
+        self.assertEqual(
+            objectives.classify(["BP_TeamPlayerStart_C", "STeamPlayerStart", "PlayerStart", "Actor"]), "spawn"
+        )
 
     def test_classify_prefers_the_most_derived_class(self):
         self.assertEqual(objectives.classify(["BP_PowerUpSpawner_C", "SSpawner", "Actor"]), "powerup_spawner")
@@ -38,46 +40,112 @@ class TestExtract(unittest.TestCase):
             {"index": 2, "name": "Arena_Sunset_Light", "kind": "streaming_dynamic", "parent": 0},
         ]
         start = {
-            "id": 2, "level": 1, "name": "Start_1", "label": "Start", "class": "BP_BlockablePlayerStart_C",
-            "class_chain": ["BP_BlockablePlayerStart_C", "PlayerStart", "Actor"], "template": "Start",
+            "id": 2,
+            "level": 1,
+            "name": "Start_1",
+            "label": "Start",
+            "class": "BP_BlockablePlayerStart_C",
+            "class_chain": ["BP_BlockablePlayerStart_C", "PlayerStart", "Actor"],
+            "template": "Start",
             "world": {"t": [100, 200, 300], "q": [0, 0, 0.7071067811865476, 0.7071067811865476], "s": [1, 1, 1]},
             "props": {"TeamId": {"TeamId": 1}},
             "components": [
-                {"name": "Capsule", "class": "CapsuleComponent", "kind": "capsule",
-                 "world": {"t": [100, 200, 300], "q": [0, 0, 0, 1], "s": [2, 2, 3]},
-                 "shape": {"capsule_radius": 22.0, "capsule_half_height": 44.0}},
+                {
+                    "name": "Capsule",
+                    "class": "CapsuleComponent",
+                    "kind": "capsule",
+                    "world": {"t": [100, 200, 300], "q": [0, 0, 0, 1], "s": [2, 2, 3]},
+                    "shape": {"capsule_radius": 22.0, "capsule_half_height": 44.0},
+                },
                 {"name": "Logic", "class": "SFocusComponent", "kind": "logic"},
             ],
         }
         probe = {
-            "id": 3, "level": 1, "name": "Probe_0", "class": "BP_WarpProbe_C", "class_chain": ["BP_WarpProbe_C", "Actor"],
-            "template": "Probe", "world": IDENTITY,
-            "props": {"Order": 2, "PlayerSpawns": [reference("BP_BlockablePlayerStart_C", "Arena_Spearhead", "Start_1")]},
+            "id": 3,
+            "level": 1,
+            "name": "Probe_0",
+            "class": "BP_WarpProbe_C",
+            "class_chain": ["BP_WarpProbe_C", "Actor"],
+            "template": "Probe",
+            "world": IDENTITY,
+            "props": {
+                "Order": 2,
+                "PlayerSpawns": [reference("BP_BlockablePlayerStart_C", "Arena_Spearhead", "Start_1")],
+            },
             "components": [
-                {"name": "Zone", "class": "StaticMeshComponent", "kind": "static_mesh", "mesh": "/Game/SM_Cylinder.SM_Cylinder",
-                 "world": {"t": [0, 0, 0], "q": [0, 0, 0, 1], "s": [10, 10, 2]}, "hidden_in_game": True},
+                {
+                    "name": "Zone",
+                    "class": "StaticMeshComponent",
+                    "kind": "static_mesh",
+                    "mesh": "/Game/SM_Cylinder.SM_Cylinder",
+                    "world": {"t": [0, 0, 0], "q": [0, 0, 0, 1], "s": [10, 10, 2]},
+                    "hidden_in_game": True,
+                },
             ],
         }
         actors = [
-            {"id": 0, "level": 0, "name": "Settings", "class": "SWorldSettings", "class_chain": ["SWorldSettings"],
-             "world": IDENTITY, "props": {"LocalizedName": {"SourceString": "The Arena"}}, "components": []},
-            {"id": 1, "level": 1, "name": "Settings", "class": "SWorldSettings", "class_chain": ["SWorldSettings"],
-             "world": IDENTITY, "components": []},
+            {
+                "id": 0,
+                "level": 0,
+                "name": "Settings",
+                "class": "SWorldSettings",
+                "class_chain": ["SWorldSettings"],
+                "world": IDENTITY,
+                "props": {"LocalizedName": {"SourceString": "The Arena"}},
+                "components": [],
+            },
+            {
+                "id": 1,
+                "level": 1,
+                "name": "Settings",
+                "class": "SWorldSettings",
+                "class_chain": ["SWorldSettings"],
+                "world": IDENTITY,
+                "components": [],
+            },
             start,
             probe,
-            {"id": 4, "level": 2, "name": "Sun", "class": "DirectionalLight", "class_chain": ["DirectionalLight", "Actor"],
-             "world": IDENTITY, "components": []},
-            {"id": 5, "level": 0, "name": "Spectator", "class": "SSpectatorPlayerStart",
-             "class_chain": ["SSpectatorPlayerStart", "Actor", "Object"], "world": moved(0, 0, 9000), "components": []},
-            {"id": 6, "level": 0, "name": "Rock", "class": "StaticMeshActor", "class_chain": ["StaticMeshActor", "Actor"],
-             "world": IDENTITY, "components": []},
+            {
+                "id": 4,
+                "level": 2,
+                "name": "Sun",
+                "class": "DirectionalLight",
+                "class_chain": ["DirectionalLight", "Actor"],
+                "world": IDENTITY,
+                "components": [],
+            },
+            {
+                "id": 5,
+                "level": 0,
+                "name": "Spectator",
+                "class": "SSpectatorPlayerStart",
+                "class_chain": ["SSpectatorPlayerStart", "Actor", "Object"],
+                "world": moved(0, 0, 9000),
+                "components": [],
+            },
+            {
+                "id": 6,
+                "level": 0,
+                "name": "Rock",
+                "class": "StaticMeshActor",
+                "class_chain": ["StaticMeshActor", "Actor"],
+                "world": IDENTITY,
+                "components": [],
+            },
         ]
         templates = {
             "Start": {"TeamId": {"TeamId": 0}, "UberGraphFrame": {}},
-            "Probe": {"Score": 5, "CaptureSound": reference("AkAudioEvent", "Sounds", "AKE_Capture"),
-                      "Root": reference("SceneComponent", "Arena_Spearhead", "Probe_0.Zone")},
+            "Probe": {
+                "Score": 5,
+                "CaptureSound": reference("AkAudioEvent", "Sounds", "AKE_Capture"),
+                "Root": reference("SceneComponent", "Arena_Spearhead", "Probe_0.Zone"),
+            },
         }
-        meshes = {"/Game/SM_Cylinder.SM_Cylinder": {"bounds": {"origin": [0, 0, 50], "box_extent": [50, 50, 50], "sphere_radius": 87}}}
+        meshes = {
+            "/Game/SM_Cylinder.SM_Cylinder": {
+                "bounds": {"origin": [0, 0, 50], "box_extent": [50, 50, 50], "sphere_radius": 87}
+            }
+        }
         write_scene(self.temp_dir.name, "Arena", levels, actors, templates, meshes)
         self.extracted = objectives.extract(scene.Scene(self.temp_dir.name, "Arena"))
 

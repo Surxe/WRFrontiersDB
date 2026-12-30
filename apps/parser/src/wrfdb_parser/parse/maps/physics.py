@@ -14,6 +14,7 @@ The engine resolves them like this (UE 5.4):
 engine's base files, then the project's ``DefaultEngine.ini``, then its Windows file. Later
 files win.
 """
+
 import json
 from pathlib import Path
 from typing import Dict, Iterable, Optional
@@ -67,8 +68,10 @@ def physics_settings(maps_export_dir: Path) -> Dict[str, float]:
     values = ini_section_values(Path(maps_export_dir) / "config", ENGINE_INI_LAYERS, PHYSICS_SETTINGS_SECTION)
     missing = [key for key in PHYSICS_KEYS if key not in values]
     if missing:
-        logger.error(f"[{PHYSICS_SETTINGS_SECTION}] {', '.join(missing)} not found in the map export's config "
-                     f"({Path(maps_export_dir) / 'config'}); maps are published without it")
+        logger.error(
+            f"[{PHYSICS_SETTINGS_SECTION}] {', '.join(missing)} not found in the map export's config "
+            f"({Path(maps_export_dir) / 'config'}); maps are published without it"
+        )
     return {key: float(values[key]) for key in PHYSICS_KEYS if key in values}
 
 
@@ -110,6 +113,8 @@ def parse_map_physics(maps_export_dir: Path, map_id: str, physics: Dict[str, flo
     """``map_physics`` for one map of the map export; logs an error when it has no world settings."""
     settings = world_settings(Path(maps_export_dir) / "maps" / map_id)
     if settings is None:
-        logger.error(f"Map {map_id} has no world settings actor in its persistent level; its gravity falls back to "
-                     f"PhysicsSettings, which is only right if the map sets no override")
+        logger.error(
+            f"Map {map_id} has no world settings actor in its persistent level; its gravity falls back to "
+            f"PhysicsSettings, which is only right if the map sets no override"
+        )
     return map_physics(settings, physics)

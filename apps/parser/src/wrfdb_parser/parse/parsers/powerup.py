@@ -6,6 +6,7 @@ from wrfdb_parser.parse.parsers.localization_table import parse_localization
 
 from wrfdb_parser.parse.parsers.object import ParseObject
 
+
 class Powerup(ParseObject):
     objects = dict()
 
@@ -14,12 +15,12 @@ class Powerup(ParseObject):
         overlayed_data = self._parse_from_data(self.source_data)
         for key, value in overlayed_data.items():
             setattr(self, key, value)
-    
+
     def _parse_from_data(self, source_data: dict):
         props = source_data["Properties"]
 
         template_ability_data = None
-        if 'Template' in source_data:
+        if "Template" in source_data:
             template_ability_data = self._parse_and_merge_template(source_data["Template"])
 
         key_to_parser_function = {
@@ -31,20 +32,20 @@ class Powerup(ParseObject):
             "OverlapComponent": None,
             "MeshComponent": None,
             "ReactionTypeTouchedActor": None,
-            "CapturedByFriendlyTeamMessage": (p_capture_message, "capture_message"), # announcer subtitle, not a name
+            "CapturedByFriendlyTeamMessage": (p_capture_message, "capture_message"),  # announcer subtitle, not a name
             "RootComponent": None,
             "UberGraphFrame": None,
-            "Level": None, #"HighGround" for all, unknown usage
+            "Level": None,  # "HighGround" for all, unknown usage
             "SpawnSound": None,
             "ConsumeSound": None,
             "RotationSpeed": None,
             "SpawnAnnouncer": None,
-            "CapturedByEnemyTeamMessage": None, #only the generic announce, which has no text
+            "CapturedByEnemyTeamMessage": None,  # only the generic announce, which has no text
             "Score": "value",
             "VFXClass": None,
             "CorpseDuration": None,
             "VFXLocation": None,
-            "ReactionType": None, #voiceline
+            "ReactionType": None,  # voiceline
             "ID": None,
         }
 
@@ -56,6 +57,7 @@ class Powerup(ParseObject):
 
     def _p_actor_class(self, data: dict):
         return p_actor_class(data)
+
 
 def p_capture_message(data: dict):
     """
@@ -70,23 +72,27 @@ def p_capture_message(data: dict):
         return None
     return parse_localization(text)
 
+
 def parse_powerup_wrapper(full_path, id):
-    if 'Indicator' in full_path:
+    if "Indicator" in full_path:
         return
     logger.debug(f"Parsing {Powerup.__name__} {id} from {full_path}")
     powerup_data = asset_to_data(get_json_data(full_path, index=0)["ClassDefaultObject"])
     powerup = Powerup(id, powerup_data)
     return powerup
 
+
 def parse_powerups():
     powerups_source_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow\Mechanics\PowerUps")
-    
+
     # Maybe in the future the map files can be parsed directly which contains paths to the powerups. For now this will do.
-    subdirs = ['Personal', 'Teams']
+    subdirs = ["Personal", "Teams"]
     # Check if Personal & Teams folders exist first
-    use_subdirs = all(os.path.exists(os.path.join(powerups_source_path, subdir)) for subdir in subdirs) #they don't exist
-    #pre 8-26-2025 there were only personal powerups which were stored here directly, not in subdirs
-        
+    use_subdirs = all(
+        os.path.exists(os.path.join(powerups_source_path, subdir)) for subdir in subdirs
+    )  # they don't exist
+    # pre 8-26-2025 there were only personal powerups which were stored here directly, not in subdirs
+
     if use_subdirs:
         for subdir in subdirs:
             powerups_subdir_path = os.path.join(powerups_source_path, subdir)
@@ -97,10 +103,10 @@ def parse_powerups():
                 # Skip if its a file and not a dir, like Powerups/Teams/BP_PowerUp_TeamBuffs (a template file)
                 if not os.path.isdir(os.path.join(powerups_subdir_path, dir)):
                     continue
-                
+
                 for file in os.listdir(os.path.join(powerups_subdir_path, dir)):
                     file_path = os.path.join(powerups_subdir_path, dir, file)
-                    id = file.split('.')[0]
+                    id = file.split(".")[0]
                     parse_powerup_wrapper(file_path, id)
 
     else:
@@ -108,5 +114,5 @@ def parse_powerups():
             if not file.startswith("BP_PowerUp_"):
                 continue
             file_path = os.path.join(powerups_source_path, file)
-            id = file.split('.')[0]
+            id = file.split(".")[0]
             parse_powerup_wrapper(file_path, id)

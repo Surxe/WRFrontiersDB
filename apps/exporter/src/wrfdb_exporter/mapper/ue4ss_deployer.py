@@ -14,6 +14,7 @@ This module:
 
 All operations are idempotent: re-deploying over an existing install is safe.
 """
+
 from __future__ import annotations  # allow "str | Path" annotations on Python < 3.10
 import shutil
 from pathlib import Path
@@ -198,10 +199,7 @@ def deploy(win64_dir: str | Path) -> None:
         raise FileNotFoundError(f"Win64 dir not found: {win64_dir}")
 
     if not is_staged():
-        raise RuntimeError(
-            f"UE4SS not staged at {_STAGED_DIR}. "
-            "Run: python src/dependency_manager.py --install-ue4ss"
-        )
+        raise RuntimeError(f"UE4SS not staged at {_STAGED_DIR}. Run: python src/dependency_manager.py --install-ue4ss")
 
     logger.info(f"Deploying UE4SS to: {win64_dir}")
 

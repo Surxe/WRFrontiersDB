@@ -34,8 +34,7 @@ class TestGitAuth(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 0, stdout=" M index\n", stderr="")
 
         with mock.patch.object(data_repo.subprocess, "run", side_effect=fake_run):
-            pushed = data_repo.publish(Path("/tmp/data"), [Path("index")], pat=FAKE_PAT,
-                                       branch="main", message="m")
+            pushed = data_repo.publish(Path("/tmp/data"), [Path("index")], pat=FAKE_PAT, branch="main", message="m")
 
         self.assertTrue(pushed)
 
@@ -74,14 +73,17 @@ class TestGitAuth(unittest.TestCase):
             (repo / "index" / "x.json").write_text("{}")
 
             with mock.patch.object(data_repo.subprocess, "run", side_effect=run_except_push):
-                self.assertTrue(data_repo.publish(repo, [Path("index")], pat=FAKE_PAT,
-                                                  branch="main", message="m"))
+                self.assertTrue(data_repo.publish(repo, [Path("index")], pat=FAKE_PAT, branch="main", message="m"))
 
             config = (repo / ".git" / "config").read_text()
             self.assertNotIn("[user]", config)
             self.assertNotIn("orchestrator@example.com", config)
-            log = subprocess.run(["git", "-C", repo_dir, "log", "-1", "--format=%an <%ae> / %cn <%ce>"],
-                                 capture_output=True, text=True, check=True).stdout.strip()
+            log = subprocess.run(
+                ["git", "-C", repo_dir, "log", "-1", "--format=%an <%ae> / %cn <%ce>"],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout.strip()
             self.assertEqual(log, "Orchestrator <orchestrator@example.com> / Orchestrator <orchestrator@example.com>")
 
     def test_real_git_sees_header_and_config_stays_clean(self):

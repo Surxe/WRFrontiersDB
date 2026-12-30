@@ -2,9 +2,9 @@ import os
 import unittest
 from unittest import mock
 
-os.environ['SHOULD_PARSE'] = 'false'
-os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')
-os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')
+os.environ["SHOULD_PARSE"] = "false"
+os.environ.setdefault("EXPORT_DIR", "/tmp/test_export")
+os.environ.setdefault("OUTPUT_DIR", "/tmp/test_output")
 
 
 from wrfdb_parser.parse import analysis  # noqa: E402
@@ -20,8 +20,8 @@ class TestModuleCurrencyRefs(unittest.TestCase):
         patches = [
             mock.patch.dict(Currency.objects, clear=True),
             # Keep the export off disk: any currency asset path resolves to an empty asset
-            mock.patch.object(object_parser, 'asset_path_to_file_path_and_index', return_value=("currency.json", 0)),
-            mock.patch.object(object_parser, 'get_json_data', return_value={"Properties": {}}),
+            mock.patch.object(object_parser, "asset_path_to_file_path_and_index", return_value=("currency.json", 0)),
+            mock.patch.object(object_parser, "get_json_data", return_value={"Properties": {}}),
         ]
         for patch in patches:
             patch.start()
@@ -34,7 +34,8 @@ class TestModuleCurrencyRefs(unittest.TestCase):
 
     def test_ref_matches_an_object_path_reference(self):
         by_path = Currency.create_from_asset(
-            {"ObjectPath": "/Game/Sparrow/Mechanics/Meta/Entities/Currency/DA_Meta_Currency_Intel.0"})
+            {"ObjectPath": "/Game/Sparrow/Mechanics/Meta/Entities/Currency/DA_Meta_Currency_Intel.0"}
+        )
         self.assertEqual(currency_name_to_ref("DA_Meta_Currency_Intel"), by_path.to_ref())
         self.assertEqual(len(Currency.objects), 1)
 
@@ -45,5 +46,5 @@ class TestModuleCurrencyRefs(unittest.TestCase):
         self.assertEqual(analysis.INTEL_CURRENCY_REF, currency_name_to_ref("DA_Meta_Currency_Intel"))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

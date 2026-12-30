@@ -16,7 +16,6 @@ def python(code: str) -> list[str]:
 
 
 class TestRunProcess(unittest.TestCase):
-
     def setUp(self):
         patcher = patch.object(utils, "logger")
         self.logger = patcher.start()
@@ -100,8 +99,9 @@ class TestRunProcess(unittest.TestCase):
         process = run_process(["sleep", "30"], name="bg", background=True)
         try:
             self.assertIsNone(process.poll())
-            self.assertEqual(self.logger.info.call_args.args[0],
-                             f"Started background process bg with PID {process.pid}")
+            self.assertEqual(
+                self.logger.info.call_args.args[0], f"Started background process bg with PID {process.pid}"
+            )
         finally:
             process.kill()
             process.wait()

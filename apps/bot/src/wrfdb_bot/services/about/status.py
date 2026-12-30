@@ -30,7 +30,9 @@ class Status:
     frontends: tuple[FrontendStatus, ...]
 
 
-def gather(snapshot: DataSnapshot, data_repo: DataRepo, frontends: dict[str, str], fetch_live=deploys.fetch_live) -> Status:
+def gather(
+    snapshot: DataSnapshot, data_repo: DataRepo, frontends: dict[str, str], fetch_live=deploys.fetch_live
+) -> Status:
     """Read everything /about shows. Blocks (git and network)."""
     bot_commit = data_repo.read_commit()
     statuses = []
@@ -38,7 +40,7 @@ def gather(snapshot: DataSnapshot, data_repo: DataRepo, frontends: dict[str, str
         try:
             record = fetch_live(url)
         except DeployError as e:
-            statuses.append(FrontendStatus(name, url, None, f'unreadable: {e}'))
+            statuses.append(FrontendStatus(name, url, None, f"unreadable: {e}"))
             continue
         statuses.append(FrontendStatus(name, url, record, relation(data_repo, bot_commit, record.data_commit)))
     return Status(snapshot.version, bot_commit, snapshot.meta_descriptions.build_id, tuple(statuses))
@@ -49,9 +51,9 @@ def relation(data_repo: DataRepo, bot_commit: str | None, commit: str) -> str:
     if bot_commit is None:
         return "the bot's Data commit is unknown"
     if commit == bot_commit:
-        return 'same as the bot'
+        return "same as the bot"
     if data_repo.is_ancestor(commit, bot_commit):
-        return f'{data_repo.count_commits(commit, bot_commit)} commit(s) behind the bot'
+        return f"{data_repo.count_commits(commit, bot_commit)} commit(s) behind the bot"
     if data_repo.is_ancestor(bot_commit, commit):
-        return f'{data_repo.count_commits(bot_commit, commit)} commit(s) ahead of the bot'
+        return f"{data_repo.count_commits(bot_commit, commit)} commit(s) ahead of the bot"
     return "not in the bot's Data clone"

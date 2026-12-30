@@ -5,9 +5,9 @@ import re
 MAX_QUERIES_PER_MESSAGE = 5
 MAX_QUERY_LENGTH = 100
 
-_CODE_BLOCK = re.compile(r'```.*?```', re.DOTALL)
-_INLINE_CODE = re.compile(r'`[^`\n]*`')
-_QUERY = re.compile(r'\[\[([^\[\]\n]+?)\]\]')
+_CODE_BLOCK = re.compile(r"```.*?```", re.DOTALL)
+_INLINE_CODE = re.compile(r"`[^`\n]*`")
+_QUERY = re.compile(r"\[\[([^\[\]\n]+?)\]\]")
 
 
 def extract_queries(content: str) -> list[str]:
@@ -15,10 +15,10 @@ def extract_queries(content: str) -> list[str]:
 
     Text inside code blocks and inline code is ignored, so people can show the syntax.
     """
-    content = _INLINE_CODE.sub('', _CODE_BLOCK.sub('', content))
+    content = _INLINE_CODE.sub("", _CODE_BLOCK.sub("", content))
     queries: list[str] = []
     for match in _QUERY.finditer(content):
-        query = ' '.join(match.group(1).split())
+        query = " ".join(match.group(1).split())
         if not query or len(query) > MAX_QUERY_LENGTH or query.lower() in (q.lower() for q in queries):
             continue
         queries.append(query)
@@ -32,7 +32,7 @@ def split_type_prefix(query: str) -> tuple[str | None, str]:
 
     Whether the prefix names a real type is up to the caller.
     """
-    prefix, colon, name = query.partition(':')
+    prefix, colon, name = query.partition(":")
     if not colon or not prefix.strip() or not name.strip():
         return None, query.strip()
     return prefix.strip(), name.strip()

@@ -63,8 +63,7 @@ def write_json(path: Path, data) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Snapshot the WRF news feed to a data dir.")
     ap.add_argument("--out", default="data", type=Path, help="base output directory (default: data)")
-    ap.add_argument("--date", default=None,
-                    help="day subfolder as YYYY-MM-DD (default: today, local time)")
+    ap.add_argument("--date", default=None, help="day subfolder as YYYY-MM-DD (default: today, local time)")
     ap.add_argument("--page", type=int, default=1, help="news list page to snapshot (default: 1)")
     ap.add_argument("--latest", type=int, default=3, help="number of latest articles to fetch in full (default: 3)")
     args = ap.parse_args()
@@ -89,8 +88,10 @@ def main() -> int:
     write_json(out / "news_list.json", listing)
     items = listing.get("data", [])
     meta = listing.get("meta", {})
-    print(f"  list page {meta.get('current_page')}/{meta.get('last_page')} "
-          f"({len(items)} items, {meta.get('total')} total)")
+    print(
+        f"  list page {meta.get('current_page')}/{meta.get('last_page')} "
+        f"({len(items)} items, {meta.get('total')} total)"
+    )
 
     latest = items[: args.latest]
     for it in latest:

@@ -1,4 +1,3 @@
-
 from loguru import logger
 from wrfdb_parser.utils import get_json_data, OPTIONS, parse_colon_colon, join_path
 
@@ -9,17 +8,18 @@ from wrfdb_parser.parse.parsers.module import Module
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 from wrfdb_parser.utils import asset_to_data
 
+
 class CharacterPreset(ParseObject):
     objects = dict()
 
     def _parse(self):
         props = self.source_data["Properties"]
-        
+
         key_to_parser_function = {
             "Icon": parse_image_asset_path,
             "Name": parse_localization,
-            "bShowInProgressDiscover": None, #can't figure out its use, as TitanPro lvl13 presets have this as true
-            "RobotAIDataAsset": None, #voiceline
+            "bShowInProgressDiscover": None,  # can't figure out its use, as TitanPro lvl13 presets have this as true
+            "RobotAIDataAsset": None,  # voiceline
             "TemplateType": None,
             "CharacterTypeAsset": None,
             "CharacterType": parse_colon_colon,
@@ -44,14 +44,16 @@ class CharacterPreset(ParseObject):
             module_ref = Module.create_from_asset(module_entry["Module"], sub_index=False).to_ref()
             socket_name = module_entry["ParentSocket"]
             parent_socket_index = module_entry["ParentModuleIndex"]
-            modules.append({
-                "module_ref": module_ref,
-                "socket_name": socket_name,
-                "parent_socket_index": parent_socket_index,
-                "level": module_entry["Level"]
-            })
+            modules.append(
+                {
+                    "module_ref": module_ref,
+                    "socket_name": socket_name,
+                    "parent_socket_index": parent_socket_index,
+                    "level": module_entry["Level"],
+                }
+            )
         return modules
-    
+
     def _p_pilot(self, data):
         pilot_ref = Pilot.create_from_asset(data["PilotAsset"]).to_ref()
         if pilot_ref:
@@ -62,19 +64,20 @@ class CharacterPreset(ParseObject):
             if level:
                 parsed_pilot["level"] = level
             return parsed_pilot
-    
+
     def set_is_factory_preset(self, is_factory_preset):
         self.is_factory_preset = is_factory_preset
+
 
 def parse_factory_presets():
     root_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow\Mechanics\DA_Meta_Root.json")
     root_data = get_json_data(root_path)
     props = root_data[0]["Properties"]
-    
-    if 'DefaultPresets' in props:
+
+    if "DefaultPresets" in props:
         character_presets_data = asset_to_data(props["DefaultPresets"])
-    elif 'InitialPlayerRobots' in props:#older structure
-        character_presets_data = asset_to_data(props["InitialPlayerRobots"]) 
+    elif "InitialPlayerRobots" in props:  # older structure
+        character_presets_data = asset_to_data(props["InitialPlayerRobots"])
     else:
         logger.error("No default presets found in DA_Meta_Root data.")
         return
@@ -83,18 +86,18 @@ def parse_factory_presets():
     def make_bot_preset(bot_preset_asset):
         bot_preset = CharacterPreset.create_from_asset(bot_preset_asset)
         bot_preset.set_is_factory_preset(True)
-    
-    if 'Presets' in props: #newer structure
+
+    if "Presets" in props:  # newer structure
         presets = props["Presets"]
         for bot_preset_entry in presets:
             make_bot_preset(bot_preset_entry)
-            
-    elif 'Robots' in props: #older structure
+
+    elif "Robots" in props:  # older structure
         robots = props["Robots"]
         for robot in robots:
             unlock_asset = robot["UnlockAsset"]
             if unlock_asset is not None:
-                continue # only include presets that are available from the start
+                continue  # only include presets that are available from the start
             make_bot_preset(robot["PresetAsset"])
 
     else:

@@ -20,7 +20,7 @@ MAX_CHOICE_LENGTH = 100
 
 
 class LookupCog(commands.Cog):
-    def __init__(self, bot: 'WrfBot'):
+    def __init__(self, bot: "WrfBot"):
         self.bot = bot
         self._index: LookupIndex | None = None
         self._index_snapshot: DataSnapshot | None = None
@@ -45,42 +45,40 @@ class LookupCog(commands.Cog):
         results = [index.resolve(q) for q in queries]
         await message.reply(mention_author=False, **reply_kwargs(results, index.version))
 
-    @app_commands.command(name='wrf', description='Look up a War Robots: Frontiers robot, pilot, module, ...')
-    @app_commands.describe(query='Name to look up, optionally with a type prefix (talent:Vanguard)')
+    @app_commands.command(name="wrf", description="Look up a War Robots: Frontiers robot, pilot, module, ...")
+    @app_commands.describe(query="Name to look up, optionally with a type prefix (talent:Vanguard)")
     async def wrf(self, interaction: discord.Interaction, query: str) -> None:
         index = self.index
         result = index.resolve(query)
-        await interaction.response.send_message(
-            ephemeral=result.entry is None, **reply_kwargs([result], index.version)
-        )
+        await interaction.response.send_message(ephemeral=result.entry is None, **reply_kwargs([result], index.version))
 
     async def answer_click(self, interaction: discord.Interaction, type_name: str, object_id: str) -> None:
         """A lookup button was clicked: answer as if its object's hint had been typed."""
         index = self.index
         entry = index.entry(type_name, object_id)
         if entry is None:
-            await interaction.response.send_message('That is no longer in the data.', ephemeral=True)
+            await interaction.response.send_message("That is no longer in the data.", ephemeral=True)
             return
         result = index.resolve(entry.hint)
         if result.entry is not entry:
             result = LookupResult(entry.hint, entry)
         await interaction.response.send_message(**reply_kwargs([result], index.version))
 
-    @wrf.autocomplete('query')
+    @wrf.autocomplete("query")
     async def wrf_autocomplete(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         return [
             app_commands.Choice(
-                name=f'{e.display_name} ({e.object_type.label})'[:MAX_CHOICE_LENGTH],
+                name=f"{e.display_name} ({e.object_type.label})"[:MAX_CHOICE_LENGTH],
                 value=e.hint[:MAX_CHOICE_LENGTH],
             )
             for e in self.index.autocomplete(current)
         ]
 
 
-async def setup(bot: 'WrfBot') -> None:
+async def setup(bot: "WrfBot") -> None:
     bot.add_dynamic_items(LookupButton)
     await bot.add_cog(LookupCog(bot))
 
 
-async def teardown(bot: 'WrfBot') -> None:
+async def teardown(bot: "WrfBot") -> None:
     bot.remove_dynamic_items(LookupButton)

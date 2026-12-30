@@ -104,8 +104,7 @@ def resolve_exclusive_module_socket_assignments(
             type_id = next(iter(remaining))
             if type_id in type_to_socket:
                 raise ExclusiveAssignmentError(
-                    f"Module type '{type_id}' would be assigned to both "
-                    f"'{type_to_socket[type_id]}' and '{socket_id}'."
+                    f"Module type '{type_id}' would be assigned to both '{type_to_socket[type_id]}' and '{socket_id}'."
                 )
 
             socket_to_type[socket_id] = type_id
@@ -115,11 +114,7 @@ def resolve_exclusive_module_socket_assignments(
         if progress:
             continue
 
-        unassigned = [
-            socket_id
-            for socket_id in socket_to_compatible_type_ids
-            if socket_id not in socket_to_type
-        ]
+        unassigned = [socket_id for socket_id in socket_to_compatible_type_ids if socket_id not in socket_to_type]
         if not unassigned:
             break
 
@@ -128,10 +123,7 @@ def resolve_exclusive_module_socket_assignments(
             remaining = socket_to_compatible_type_ids[socket_id] - set(type_to_socket.keys())
             unresolved[socket_id] = sorted(remaining)
 
-        details = "; ".join(
-            f"{socket_id}: remaining {pools}"
-            for socket_id, pools in unresolved.items()
-        )
+        details = "; ".join(f"{socket_id}: remaining {pools}" for socket_id, pools in unresolved.items())
         raise ExclusiveAssignmentError(
             "Could not resolve exclusive module socket assignments. "
             f"Unassigned sockets and their remaining compatible types: {details}"

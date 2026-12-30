@@ -4,6 +4,7 @@ Downloaded on first use into the Parser's ``build/gltfpack/`` and checked by the
 version it reports, so every machine cooks with the same build and the output
 stays byte-identical across runs (git then dedupes unchanged maps in the data repo).
 """
+
 import io
 import os
 import stat
@@ -57,8 +58,9 @@ def ensure_gltfpack(gltfpack_dir: Path = GLTFPACK_DIR) -> Path:
 
 def run_gltfpack(gltfpack_cmd: Path, input_file: Path, output_file: Path, options: List[str]) -> str:
     """Run gltfpack; returns its output (warnings). Raises on failure."""
-    result = subprocess.run([str(gltfpack_cmd), "-i", str(input_file), "-o", str(output_file), *options],
-                            capture_output=True, text=True)
+    result = subprocess.run(
+        [str(gltfpack_cmd), "-i", str(input_file), "-o", str(output_file), *options], capture_output=True, text=True
+    )
     output = (result.stdout + result.stderr).strip()
     if result.returncode != 0:
         raise RuntimeError(f"gltfpack failed on {input_file} ({result.returncode}): {output}")

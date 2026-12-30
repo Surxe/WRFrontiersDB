@@ -3,6 +3,7 @@
 No network and no scraper: the two stages are stubbed to write a canned stage
 log, and alerts.send_report is stubbed to record whether the run emailed.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -22,16 +23,22 @@ from optionsconfig import ArgumentWriter
 from wrfdb_orchestrator.repos import Repos
 from wrfdb_orchestrator.stages import discount as discount_stage
 
+
 @contextlib.contextmanager
 def _null_sink(path):
     yield path
 
 
 ANNOUNCED = {
-    "event": "discount-announced", "id": 999, "title": "Intel & Salvage: TEST",
-    "url": "https://example.invalid/news/999-test", "week_id": "2026-10-06",
-    "week": "October 6 - 13", "date_range": "10-06 10-13",
-    "items": ["Angler", "Some <Item>"], "first_run": False,
+    "event": "discount-announced",
+    "id": 999,
+    "title": "Intel & Salvage: TEST",
+    "url": "https://example.invalid/news/999-test",
+    "week_id": "2026-10-06",
+    "week": "October 6 - 13",
+    "date_range": "10-06 10-13",
+    "items": ["Angler", "Some <Item>"],
+    "first_run": False,
     "level_discount_note": "available only for items at level 9 or higher",
 }
 
@@ -45,8 +52,7 @@ def _args(log_dir: Path, repos_dir: Path) -> argparse.Namespace:
 
 
 def _vis(conclusion: str):
-    return discount_stage.VisualizerRun(url="https://example.invalid/run/1",
-                                        status="completed", conclusion=conclusion)
+    return discount_stage.VisualizerRun(url="https://example.invalid/run/1", status="completed", conclusion=conclusion)
 
 
 class FollowVisualizerTests(unittest.TestCase):
@@ -69,35 +75,44 @@ class FollowVisualizerTests(unittest.TestCase):
             if args[:2] == ["run", "list"]:
                 return lists.pop(0) if len(lists) > 1 else lists[0]
             return views.pop(0) if len(views) > 1 else views[0]
+
         return gh
 
     def _iso(self, ts):
         from datetime import datetime, timezone
+
         return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     def _follow(self, lists, views, timeout=1800):
         return discount_stage.follow_visualizer(
-            self.now, self.runlog, gh=self._gh(lists, views),
-            sleep=self._sleep, clock=self._clock, timeout=timeout)
+            self.now, self.runlog, gh=self._gh(lists, views), sleep=self._sleep, clock=self._clock, timeout=timeout
+        )
 
     def test_waits_for_new_run_then_completion(self):
         old = {"databaseId": 1, "createdAt": self._iso(self.now - 86400), "url": "u1"}
         new = {"databaseId": 2, "createdAt": self._iso(self.now + 5), "url": "u2"}
-        res = self._follow([[old], [new, old]],
-                           [{"status": "queued", "conclusion": ""},
-                            {"status": "in_progress", "conclusion": ""},
-                            {"status": "completed", "conclusion": "success", "jobs": []}])
+        res = self._follow(
+            [[old], [new, old]],
+            [
+                {"status": "queued", "conclusion": ""},
+                {"status": "in_progress", "conclusion": ""},
+                {"status": "completed", "conclusion": "success", "jobs": []},
+            ],
+        )
         self.assertTrue(res.ok)
-        self.assertEqual(res.url, "u2")       # the fresh run, not yesterday's
+        self.assertEqual(res.url, "u2")  # the fresh run, not yesterday's
 
     def test_failure_reports_failed_jobs(self):
         new = {"databaseId": 2, "createdAt": self._iso(self.now), "url": "u2"}
-        jobs = [{"name": "map", "conclusion": "failure",
-                 "steps": [{"name": "Run Orchestrator Pipeline", "conclusion": "failure"}]}]
-        with mock.patch.object(gh_runs.subprocess, "run",
-                               side_effect=OSError("no gh")):
-            res = self._follow([[new]], [{"status": "completed",
-                                          "conclusion": "failure", "jobs": jobs}])
+        jobs = [
+            {
+                "name": "map",
+                "conclusion": "failure",
+                "steps": [{"name": "Run Orchestrator Pipeline", "conclusion": "failure"}],
+            }
+        ]
+        with mock.patch.object(gh_runs.subprocess, "run", side_effect=OSError("no gh")):
+            res = self._follow([[new]], [{"status": "completed", "conclusion": "failure", "jobs": jobs}])
         self.assertFalse(res.ok)
         self.assertEqual(res.describe(), "failure - u2")
 
@@ -108,20 +123,19 @@ class FollowVisualizerTests(unittest.TestCase):
 
     def test_times_out(self):
         new = {"databaseId": 2, "createdAt": self._iso(self.now), "url": "u2"}
-        res = self._follow([[new]], [{"status": "in_progress", "conclusion": ""}],
-                           timeout=60)
+        res = self._follow([[new]], [{"status": "in_progress", "conclusion": ""}], timeout=60)
         self.assertEqual(res.status, "timed out")
         self.assertFalse(res.ok)
 
 
 class OutcomeTests(unittest.TestCase):
     def test_last_event_decides(self):
-        self.assertEqual(discount.outcome([ANNOUNCED, {"event": "dispatched"}]),
-                         ("DISPATCHED", True))
+        self.assertEqual(discount.outcome([ANNOUNCED, {"event": "dispatched"}]), ("DISPATCHED", True))
         self.assertEqual(discount.outcome([{"event": "no-change"}]), ("NO CHANGE", True))
         self.assertEqual(
             discount.outcome([ANNOUNCED, {"event": "already-published"}]),
-            ("ALREADY PUBLISHED (deployed by hand)", True))
+            ("ALREADY PUBLISHED (deployed by hand)", True),
+        )
         self.assertFalse(discount.outcome([ANNOUNCED, {"event": "dispatch-error"}])[1])
         self.assertFalse(discount.outcome([ANNOUNCED, {"event": "dispatch-skipped"}])[1])
 
@@ -131,19 +145,21 @@ class OutcomeTests(unittest.TestCase):
 
     def test_read_events_skips_non_json(self):
         log = Path(tempfile.mkdtemp()) / "03-watch.log"
-        log.write_text("$ python watch_discount.py\n"
-                       + json.dumps(ANNOUNCED) + "\n{not json\n"
-                       + json.dumps({"event": "dispatched"}) + "\n[watch] exit=0\n")
-        self.assertEqual([e["event"] for e in discount_stage.read_events(log)],
-                         ["discount-announced", "dispatched"])
+        log.write_text(
+            "$ python watch_discount.py\n"
+            + json.dumps(ANNOUNCED)
+            + "\n{not json\n"
+            + json.dumps({"event": "dispatched"})
+            + "\n[watch] exit=0\n"
+        )
+        self.assertEqual([e["event"] for e in discount_stage.read_events(log)], ["discount-announced", "dispatched"])
 
 
 class DiscountReportTests(unittest.TestCase):
     def _report(self) -> DiscountReport:
         tmp = Path(tempfile.mkdtemp())
         (tmp / "02-scrape.log").write_text("ERROR fetching article 1: timeout\n")
-        runlog = SimpleNamespace(run_dir=tmp, run_log=tmp / "run.log",
-                                 stage_logs=[("scrape", tmp / "02-scrape.log")])
+        runlog = SimpleNamespace(run_dir=tmp, run_log=tmp / "run.log", stage_logs=[("scrape", tmp / "02-scrape.log")])
         rep = DiscountReport(runlog)
         rep.announced = ANNOUNCED
         rep.finalize("DISPATCHED")
@@ -151,16 +167,15 @@ class DiscountReportTests(unittest.TestCase):
 
     def test_subject_and_body(self):
         rep = self._report()
-        self.assertEqual(rep.subject(),
-                         "WRF discount 2026-10-06 - DISPATCHED: 0 warnings, 1 errors")
+        self.assertEqual(rep.subject(), "WRF discount 2026-10-06 - DISPATCHED: 0 warnings, 1 errors")
         body = rep.body()
         self.assertIn("discount run report", body)
         self.assertIn("Range:", body)
         self.assertIn("10-06 10-13", body)
         self.assertIn("  Angler", body)
-        self.assertIn("level 9 or higher", body)   # level note is quoted
-        self.assertNotIn("unknown", body)          # no parser, no unknown column
-        self.assertIn("timeout", body)             # error line is inline
+        self.assertIn("level 9 or higher", body)  # level note is quoted
+        self.assertNotIn("unknown", body)  # no parser, no unknown column
+        self.assertIn("timeout", body)  # error line is inline
 
     def test_no_level_note_reports_all_levels(self):
         rep = self._report()
@@ -186,15 +201,17 @@ class EmailDecisionTests(unittest.TestCase):
             def run(repos, runlog, latest):
                 runlog.stage_log_path(stage).write_text(text)
                 return rc
+
             return run
 
         watch_text = "".join(json.dumps(e) + "\n" for e in events)
-        with mock.patch.object(discount_stage, "scrape", fake_stage("scrape", 0, "Done.\n")), \
-             mock.patch.object(discount_stage, "watch", fake_stage("watch", watch_rc, watch_text)), \
-             mock.patch.object(discount_stage, "follow_visualizer",
-                               return_value=vis or _vis("success")) as follow, \
-             mock.patch.object(discount.alerts, "send_report") as send, \
-             mock.patch.object(discount, "Repos", functools.partial(Repos, apps_dir=tmp / "apps")):
+        with (
+            mock.patch.object(discount_stage, "scrape", fake_stage("scrape", 0, "Done.\n")),
+            mock.patch.object(discount_stage, "watch", fake_stage("watch", watch_rc, watch_text)),
+            mock.patch.object(discount_stage, "follow_visualizer", return_value=vis or _vis("success")) as follow,
+            mock.patch.object(discount.alerts, "send_report") as send,
+            mock.patch.object(discount, "Repos", functools.partial(Repos, apps_dir=tmp / "apps")),
+        ):
             rc = discount.main(_args(tmp / "logs", tmp / "repos"))
         self.followed = follow.called
         return rc, send, list((tmp / "logs").iterdir())
@@ -212,14 +229,12 @@ class EmailDecisionTests(unittest.TestCase):
         report = send.call_args.args[1]
         self.assertTrue(self.followed)
         self.assertEqual(report.result, "DISPATCHED")
-        self.assertIn(("Visualizer", "success - https://example.invalid/run/1"),
-                      report.facts())
+        self.assertIn(("Visualizer", "success - https://example.invalid/run/1"), report.facts())
         self.assertEqual(report.announced["week_id"], "2026-10-06")
         self.assertEqual(len(run_dirs), 1)
 
     def test_failed_visualizer_run_fails_the_run(self):
-        rc, send, _ = self._run([ANNOUNCED, {"event": "dispatched"}],
-                                vis=_vis("failure"))
+        rc, send, _ = self._run([ANNOUNCED, {"event": "dispatched"}], vis=_vis("failure"))
         self.assertEqual(rc, 1)
         self.assertEqual(send.call_args.args[1].result, "VISUALIZER FAILURE")
 

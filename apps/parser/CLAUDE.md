@@ -36,8 +36,8 @@ unknown-property warning. Map values (full syntax in the
 - `"value"` - store as-is (snake_case attribute by default).
 - a function (`p_actor_class`, `parse_colon_colon`, ...) - parse via that function.
 - `(function, "name")` or a config dict - custom target / `DICT_ENTRY` placement.
-- `None` - **deliberately skipped. Always add a `#reason` comment** (`#vfx`,
-  `#audio`, `#voice line`, `#dupe data`, ...). These comments are the record of
+- `None` - **deliberately skipped. Always add a `# reason` comment** (`# vfx`,
+  `# audio`, `# voice line`, `# dupe data`, ...). These comments are the record of
   every past skip decision.
 
 Decision rules, as established in past patch PRs:

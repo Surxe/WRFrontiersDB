@@ -2,9 +2,9 @@ import os
 import unittest
 from unittest import mock
 
-os.environ['SHOULD_PARSE'] = 'false'
-os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')
-os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')
+os.environ["SHOULD_PARSE"] = "false"
+os.environ.setdefault("EXPORT_DIR", "/tmp/test_export")
+os.environ.setdefault("OUTPUT_DIR", "/tmp/test_output")
 
 
 from wrfdb_parser.parse.parsers import ability as ability_parser  # noqa: E402
@@ -16,17 +16,23 @@ EXPORT = {
     DASH_PATH: {"ClassDefaultObject": {"ObjectPath": "/Game/Abilities/BP_Ability_Dash.1"}},
     "/Game/Abilities/BP_Ability_Dash.1": {"Properties": {"Name": "name data"}},
     CAMERA_PATH: {"ClassDefaultObject": {"ObjectPath": "/Game/Abilities/BP_CameraShake.1"}},
-    "/Game/Abilities/BP_CameraShake.1": {"Properties": {
-        "bSingleInstance": True,
-        "RootShakePattern": {"ObjectPath": "/Game/Abilities/BP_CameraShake.2"},
-    }},
-    "/Game/Abilities/BP_CameraShake.2": {"Properties": {
-        "ChildPatterns": [{"ObjectPath": "/Game/Abilities/BP_CameraShake.3"}],
-    }},
-    "/Game/Abilities/BP_CameraShake.3": {"Properties": {
-        "Pitch": {"Amplitude": -0.5, "InitialOffsetType": "EInitialWaveOscillatorOffsetType::Zero"},
-        "Duration": 0.5,
-    }},
+    "/Game/Abilities/BP_CameraShake.1": {
+        "Properties": {
+            "bSingleInstance": True,
+            "RootShakePattern": {"ObjectPath": "/Game/Abilities/BP_CameraShake.2"},
+        }
+    },
+    "/Game/Abilities/BP_CameraShake.2": {
+        "Properties": {
+            "ChildPatterns": [{"ObjectPath": "/Game/Abilities/BP_CameraShake.3"}],
+        }
+    },
+    "/Game/Abilities/BP_CameraShake.3": {
+        "Properties": {
+            "Pitch": {"Amplitude": -0.5, "InitialOffsetType": "EInitialWaveOscillatorOffsetType::Zero"},
+            "Duration": 0.5,
+        }
+    },
 }
 
 
@@ -42,19 +48,26 @@ class TestAbilityDeathFromAbove(unittest.TestCase):
 
     def test_blocked_abilities_create_no_ability(self):
         ability = ability_parser.Ability.__new__(ability_parser.Ability)
-        with mock.patch.object(ability_parser, "parse_localization", lambda name: f"parsed {name}"), \
-                mock.patch.object(ability_parser.Ability, "create_from_asset_path") as create:
+        with (
+            mock.patch.object(ability_parser, "parse_localization", lambda name: f"parsed {name}"),
+            mock.patch.object(ability_parser.Ability, "create_from_asset_path") as create,
+        ):
             blocked = ability._p_blocked_abilities([{"AssetPathName": DASH_PATH}])
         self.assertEqual(blocked, [{"class_id": "BP_Ability_Dash", "name": "parsed name data"}])
         create.assert_not_called()
 
     def test_camera_shake_follows_patterns(self):
-        self.assertEqual(ability_parser.p_camera_shake({"ObjectPath": CAMERA_PATH}), {
-            "bSingleInstance": True,
-            "RootShakePattern": {"ChildPatterns": [
-                {"Pitch": {"Amplitude": -0.5, "InitialOffsetType": "Zero"}, "Duration": 0.5},
-            ]},
-        })
+        self.assertEqual(
+            ability_parser.p_camera_shake({"ObjectPath": CAMERA_PATH}),
+            {
+                "bSingleInstance": True,
+                "RootShakePattern": {
+                    "ChildPatterns": [
+                        {"Pitch": {"Amplitude": -0.5, "InitialOffsetType": "Zero"}, "Duration": 0.5},
+                    ]
+                },
+            },
+        )
 
 
 if __name__ == "__main__":

@@ -6,9 +6,10 @@ from wrfdb_parser.utils import parse_hex
 
 CURRENCY_ASSET_DIR = "/Game/Sparrow/Mechanics/Meta/Entities/Currency"
 
+
 class Currency(ParseObject):
     objects = dict()  # Dictionary to hold all ModuleStat instances
-    
+
     def _parse(self):
         props = self.source_data["Properties"]
 
@@ -38,7 +39,8 @@ class Currency(ParseObject):
         for elem in list:
             parsed_localizations.append(parse_localization(elem))
         return parsed_localizations
-    
+
+
 def currency_name_to_ref(currency_name: str) -> str:
     """
     Module levels name their currency by bare asset name rather than by ObjectPath.
@@ -47,9 +49,10 @@ def currency_name_to_ref(currency_name: str) -> str:
     """
     return Currency.create_from_asset_path(f"{CURRENCY_ASSET_DIR}/{currency_name}.0").to_ref()
 
+
 def parse_currency(data):
     """
-    data may contain 
+    data may contain
     {
         "Currency": { ObjectPath: object path to Currency },
         "Amount": int
@@ -63,18 +66,17 @@ def parse_currency(data):
     """
     if "Currency" not in data or "Amount" not in data:
         return
-    
+
     currency_data = data["Currency"]
     current_amount = data["Amount"]
 
     if currency_data is None and current_amount == 0:
         return
     elif currency_data is None:
-        raise Exception(f"Structure change: {Currency.__class__.__name__} {Currency.id} has currency data with no Currency but Amount is {current_amount} and length of array is {len(data)}.")
-    
+        raise Exception(
+            f"Structure change: {Currency.__class__.__name__} {Currency.id} has currency data with no Currency but Amount is {current_amount} and length of array is {len(data)}."
+        )
+
     currency_ref = Currency.create_from_asset(currency_data).to_ref()
 
-    return {
-        "currency_ref": currency_ref,
-        "amount": current_amount
-    }
+    return {"currency_ref": currency_ref, "amount": current_amount}

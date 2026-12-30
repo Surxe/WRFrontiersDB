@@ -78,28 +78,36 @@ def published_weeks():
     """Week slugs (canonical `YYYY-MM-DD` start dates) already in the visualizer's
     weeks.json on its default branch, or None if it can't be read. A week deployed by
     hand (all.yml run manually, e.g. before the news post) is listed here."""
-    cmd = ["gh", "api", f"repos/{VIS_REPO}/contents/{VIS_WEEKS_PATH}",
-           "-H", "Accept: application/vnd.github.raw"]
+    cmd = ["gh", "api", f"repos/{VIS_REPO}/contents/{VIS_WEEKS_PATH}", "-H", "Accept: application/vnd.github.raw"]
     try:
         out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
         return {w.get("slug") for w in json.loads(out).get("weeks", [])}
-    except (FileNotFoundError, subprocess.CalledProcessError, json.JSONDecodeError,
-            AttributeError) as e:
+    except (FileNotFoundError, subprocess.CalledProcessError, json.JSONDecodeError, AttributeError) as e:
         print(json.dumps({"event": "published-check-error", "error": str(e)[:300]}))
         return None
 
 
-def dispatch_visualizer(items_csv: str, date_range: str, skip_deploy: bool,
-                        do_it: bool, level_discount_note: str = ""):
+def dispatch_visualizer(items_csv: str, date_range: str, skip_deploy: bool, do_it: bool, level_discount_note: str = ""):
     """Fire (or print) the visualizer workflow_dispatch.
 
     ``level_discount_note`` is appended only when non-empty, so a week with no
     level restriction dispatches the same three inputs as before (and can't hit
     an older visualizer workflow that predates the new input).
     """
-    cmd = ["gh", "workflow", "run", VIS_WORKFLOW, "-R", VIS_REPO,
-           "-f", f"items={items_csv}", "-f", f"target_date_range={date_range}",
-           "-f", f"skip_deploy={'true' if skip_deploy else 'false'}"]
+    cmd = [
+        "gh",
+        "workflow",
+        "run",
+        VIS_WORKFLOW,
+        "-R",
+        VIS_REPO,
+        "-f",
+        f"items={items_csv}",
+        "-f",
+        f"target_date_range={date_range}",
+        "-f",
+        f"skip_deploy={'true' if skip_deploy else 'false'}",
+    ]
     if level_discount_note:
         cmd += ["-f", f"level_discount_note={level_discount_note}"]
     if not do_it:
@@ -119,20 +127,31 @@ def dispatch_visualizer(items_csv: str, date_range: str, skip_deploy: bool,
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Detect a new WRF discount week and hand it to the visualizer.")
-    ap.add_argument("--archive", type=Path, default=REPO / "archive",
-                    help="archive dir produced by step 1 (default: archive)")
-    ap.add_argument("--state", type=Path, default=REPO / "data" / "watch_state.json",
-                    help="state file (default: data/watch_state.json, gitignored)")
-    ap.add_argument("--latest", type=int, default=3,
-                    help="how many latest persisted posts to check (default: 3)")
-    ap.add_argument("--dispatch", action="store_true",
-                    help="actually fire the visualizer workflow (default: dry-run). Can also be "
-                         "enabled by setting WRF_DISPATCH=1 in the environment (used by the unit).")
-    ap.add_argument("--prime", action="store_true",
-                    help="record the current week as already-handled WITHOUT dispatching, so the "
-                         "timer only fires on the next new week (use once at deploy time).")
-    ap.add_argument("--skip-deploy", action="store_true",
-                    help="pass skip_deploy=true to the visualizer (map only, no site deploy)")
+    ap.add_argument(
+        "--archive", type=Path, default=REPO / "archive", help="archive dir produced by step 1 (default: archive)"
+    )
+    ap.add_argument(
+        "--state",
+        type=Path,
+        default=REPO / "data" / "watch_state.json",
+        help="state file (default: data/watch_state.json, gitignored)",
+    )
+    ap.add_argument("--latest", type=int, default=3, help="how many latest persisted posts to check (default: 3)")
+    ap.add_argument(
+        "--dispatch",
+        action="store_true",
+        help="actually fire the visualizer workflow (default: dry-run). Can also be "
+        "enabled by setting WRF_DISPATCH=1 in the environment (used by the unit).",
+    )
+    ap.add_argument(
+        "--prime",
+        action="store_true",
+        help="record the current week as already-handled WITHOUT dispatching, so the "
+        "timer only fires on the next new week (use once at deploy time).",
+    )
+    ap.add_argument(
+        "--skip-deploy", action="store_true", help="pass skip_deploy=true to the visualizer (map only, no site deploy)"
+    )
     args = ap.parse_args()
 
     article = latest_discount_from_archive(args.archive, args.latest)
@@ -163,11 +182,23 @@ def main() -> int:
     if args.prime:
         # Deploy-time seeding: mark the current week handled, dispatch nothing.
         parsed.append(dedup)
-        args.state.write_text(json.dumps(
-            {"parsed_weeks": parsed,
-             "last": {"id": article["id"], "week_id": wid, "week": week,
-                      "dispatched": "primed", "checked_at": int(time.time())}},
-            indent=2) + "\n", encoding="utf-8")
+        args.state.write_text(
+            json.dumps(
+                {
+                    "parsed_weeks": parsed,
+                    "last": {
+                        "id": article["id"],
+                        "week_id": wid,
+                        "week": week,
+                        "dispatched": "primed",
+                        "checked_at": int(time.time()),
+                    },
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
         print(json.dumps({"event": "primed", "id": article["id"], "week_id": wid, "week": week}))
         return 0
 
@@ -179,9 +210,14 @@ def main() -> int:
 
     event = {
         "event": "discount-announced",
-        "id": article["id"], "title": article.get("title"), "url": article.get("url"),
-        "week_id": wid, "week": week, "date_range": date_range,
-        "items": items, "first_run": not prev,
+        "id": article["id"],
+        "title": article.get("title"),
+        "url": article.get("url"),
+        "week_id": wid,
+        "week": week,
+        "date_range": date_range,
+        "items": items,
+        "first_run": not prev,
     }
     if level_note:
         event["level_discount_note"] = level_note
@@ -194,32 +230,51 @@ def main() -> int:
     published = published_weeks() if wid else None
     if published is not None and wid in published:
         parsed.append(dedup)
-        args.state.write_text(json.dumps(
-            {"parsed_weeks": parsed,
-             "last": {"id": article["id"], "week_id": wid, "week": week,
-                      "date_range": date_range, "dispatched": "already-published",
-                      "checked_at": int(time.time())}},
-            indent=2) + "\n", encoding="utf-8")
+        args.state.write_text(
+            json.dumps(
+                {
+                    "parsed_weeks": parsed,
+                    "last": {
+                        "id": article["id"],
+                        "week_id": wid,
+                        "week": week,
+                        "date_range": date_range,
+                        "dispatched": "already-published",
+                        "checked_at": int(time.time()),
+                    },
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
         print(json.dumps({"event": "already-published", "week_id": wid}))
         return 0
 
     do_dispatch = args.dispatch or os.environ.get("WRF_DISPATCH") == "1"
     dispatched = "skipped"
     if date_range and items_csv:
-        dispatched = dispatch_visualizer(items_csv, date_range, args.skip_deploy,
-                                         do_dispatch, level_note or "")
+        dispatched = dispatch_visualizer(items_csv, date_range, args.skip_deploy, do_dispatch, level_note or "")
     else:
-        print(json.dumps({"event": "dispatch-skipped",
-                          "reason": "missing date_range or items", "date_range": date_range}))
+        print(
+            json.dumps({"event": "dispatch-skipped", "reason": "missing date_range or items", "date_range": date_range})
+        )
 
     # Only mark the week parsed once it's actually been handed off, so a dry-run or
     # a failed dispatch is retried on the next run rather than silently swallowed.
     if dispatched == "dispatched":
         parsed.append(dedup)
-    state = {"parsed_weeks": parsed,
-             "last": {"id": article["id"], "week_id": wid, "week": week,
-                      "date_range": date_range, "dispatched": dispatched,
-                      "checked_at": int(time.time())}}
+    state = {
+        "parsed_weeks": parsed,
+        "last": {
+            "id": article["id"],
+            "week_id": wid,
+            "week": week,
+            "date_range": date_range,
+            "dispatched": dispatched,
+            "checked_at": int(time.time()),
+        },
+    }
     args.state.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
     return 0
 

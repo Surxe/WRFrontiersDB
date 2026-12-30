@@ -45,7 +45,7 @@ class EmailConfig:
 
     host: str
     port: int
-    user: str          # authenticated account; also the From address
+    user: str  # authenticated account; also the From address
     password: str
     to_addr: str
 
@@ -136,8 +136,7 @@ def _attach_logs(message: EmailMessage, paths: list[Path], run_name: str) -> Non
 
     if sum(len(data) for _name, data in logs) <= _MAX_PLAIN_BYTES:
         for name, data in logs:
-            message.add_attachment(data, maintype="text", subtype="plain",
-                                   filename=name)
+            message.add_attachment(data, maintype="text", subtype="plain", filename=name)
         return
 
     buf = io.BytesIO()
@@ -151,8 +150,7 @@ def _attach_logs(message: EmailMessage, paths: list[Path], run_name: str) -> Non
             f"{_MAX_ZIP_BYTES}); sending without attachments."
         )
         return
-    message.add_attachment(archive, maintype="application", subtype="zip",
-                           filename=f"{run_name}-logs.zip")
+    message.add_attachment(archive, maintype="application", subtype="zip", filename=f"{run_name}-logs.zip")
 
 
 def send_report(options, report: RunReport) -> bool:
@@ -160,8 +158,7 @@ def send_report(options, report: RunReport) -> bool:
     config = EmailConfig.from_options(options)
     if config is None:
         logger.info(
-            "Email not configured (SMTP_USER / SMTP_PASSWORD / EMAIL_TO); "
-            "run report logged only:\n" + report.body()
+            "Email not configured (SMTP_USER / SMTP_PASSWORD / EMAIL_TO); run report logged only:\n" + report.body()
         )
         return False
     return EmailAlerter(config).send(report)

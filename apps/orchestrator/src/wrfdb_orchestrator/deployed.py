@@ -39,12 +39,24 @@ def commits_behind(data_commit: str, main_sha: str, gh=gh_runs.gh_json) -> int:
     return int(gh(["api", f"repos/{DATA_REPO}/compare/{data_commit}...{main_sha}"])["ahead_by"])
 
 
-def check(frontend: Frontend, main_sha: str, *, gh=gh_runs.gh_json,
-          fetch_live=deploy_record.fetch_live, read_state=deploy_record.read_state) -> dict:
+def check(
+    frontend: Frontend,
+    main_sha: str,
+    *,
+    gh=gh_runs.gh_json,
+    fetch_live=deploy_record.fetch_live,
+    read_state=deploy_record.read_state,
+) -> dict:
     """One frontend's live record, pipeline state and distance from Data main."""
-    out: dict = {"url": frontend.record_url, "has_state": frontend.state_file is not None,
-                 "live": None, "behind_main": None,
-                 "state": None, "state_matches_live": None, "error": None}
+    out: dict = {
+        "url": frontend.record_url,
+        "has_state": frontend.state_file is not None,
+        "live": None,
+        "behind_main": None,
+        "state": None,
+        "state_matches_live": None,
+        "error": None,
+    }
     try:
         out["state"] = read_state(frontend)
     except DeployRecordError as exc:
@@ -73,21 +85,25 @@ def report(main: dict, results: dict[str, dict], now: datetime | None = None) ->
             lines.append(f"{name:<11} ERROR: {r['error']}")
             continue
         behind = r["behind_main"]
-        where = ("on main" if behind == 0 else
-                 f"{behind} commit(s) behind main" if behind is not None else "vs main unknown")
-        lines.append(f"{name:<11} data {live['data_commit'][:7]}  version {live['data_version']}  "
-                     f"{where}")
-        lines.append(f"{'':<11} built {live['built_at_utc']} ({_ago(live['built_at_utc'], now)}) "
-                     f"by {live.get('trigger') or 'hand'}: {live.get('run_url') or '-'}")
+        where = (
+            "on main" if behind == 0 else f"{behind} commit(s) behind main" if behind is not None else "vs main unknown"
+        )
+        lines.append(f"{name:<11} data {live['data_commit'][:7]}  version {live['data_version']}  {where}")
+        lines.append(
+            f"{'':<11} built {live['built_at_utc']} ({_ago(live['built_at_utc'], now)}) "
+            f"by {live.get('trigger') or 'hand'}: {live.get('run_url') or '-'}"
+        )
         if not r["has_state"]:
             pass
         elif r["state"] is None:
             lines.append(f"{'':<11} pipeline state: none recorded")
         elif not r["state_matches_live"]:
             st = r["state"]
-            lines.append(f"{'':<11} pipeline state: run {st.get('run_id')} (data "
-                         f"{st.get('data_commit', '?')[:7]}), not the live run; deployed outside "
-                         "the pipeline since")
+            lines.append(
+                f"{'':<11} pipeline state: run {st.get('run_id')} (data "
+                f"{st.get('data_commit', '?')[:7]}), not the live run; deployed outside "
+                "the pipeline since"
+            )
         if r["error"]:
             lines.append(f"{'':<11} ERROR: {r['error']}")
     commits = {r["live"]["data_commit"] for r in results.values() if r["live"]}

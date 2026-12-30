@@ -5,6 +5,7 @@ from wrfdb_parser.parse.parsers.image import parse_image_asset_path
 from wrfdb_parser.parse.parsers.rarity import Rarity
 from wrfdb_parser.utils import OPTIONS, get_json_data, parse_colon_colon, join_path
 
+
 class ShopCard(ParseObject):
     objects = dict()  # Dictionary to hold all ShopCard instances
 
@@ -33,31 +34,32 @@ class ShopCard(ParseObject):
                 backgrounds[rarity_ref] = image_path
         self.backgrounds = backgrounds
 
+
 def parse_shop_cards():
     file_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow\UI\Screens\Offers\WBP_CommonOfferCard.json")
-    
+
     if not os.path.exists(file_path):
         return
 
     data = get_json_data(file_path)
-    
+
     # Find the default object
     default_obj = None
     for item in data:
         if item.get("Type") == "WBP_CommonOfferCard_C" and item.get("Name", "").startswith("Default__"):
             default_obj = item
             break
-            
+
     if not default_obj:
         return
-        
+
     props = default_obj.get("Properties", {})
     card_sizes = props.get("CardSizes", [])
-    
+
     for entry in card_sizes:
         enum_key = entry.get("Key")
         asset_ref = entry.get("Value")
-        
+
         if enum_key and asset_ref:
             shop_card = ShopCard.create_from_asset(asset_ref)
             if shop_card:

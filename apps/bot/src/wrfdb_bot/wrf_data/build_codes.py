@@ -13,7 +13,7 @@ import importlib.util
 from pathlib import Path
 from types import ModuleType
 
-CODEC_REL = Path('tools') / 'wrfdb_data' / 'build_code.py'
+CODEC_REL = Path("tools") / "wrfdb_data" / "build_code.py"
 """The reference codec in a Data clone; standalone (no package imports)."""
 
 Build = dict[str, str]
@@ -26,14 +26,14 @@ class BuildCodesError(RuntimeError):
 def load_codec_module(data_dir: Path) -> ModuleType:
     """Import Data's codec from the clone by path, without touching sys.path."""
     path = Path(data_dir) / CODEC_REL
-    spec = importlib.util.spec_from_file_location('wrfdb_data_build_code', path)
+    spec = importlib.util.spec_from_file_location("wrfdb_data_build_code", path)
     if spec is None or spec.loader is None:
-        raise BuildCodesError(f'No build-code codec at {path}')
+        raise BuildCodesError(f"No build-code codec at {path}")
     module = importlib.util.module_from_spec(spec)
     try:
         spec.loader.exec_module(module)
     except (OSError, SyntaxError) as e:
-        raise BuildCodesError(f'Could not load the build-code codec {path}: {e}') from e
+        raise BuildCodesError(f"Could not load the build-code codec {path}: {e}") from e
     return module
 
 

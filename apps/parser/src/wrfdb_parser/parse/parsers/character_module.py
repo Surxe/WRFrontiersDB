@@ -1,14 +1,30 @@
 from wrfdb_parser.parse.parsers.object import ParseObject
-from wrfdb_parser.parse.parsers.ability import Ability, p_movement_component, p_collision_component, p_actor_class, p_this_distance_setting
+from wrfdb_parser.parse.parsers.ability import (
+    Ability,
+    p_movement_component,
+    p_collision_component,
+    p_actor_class,
+    p_this_distance_setting,
+)
 from wrfdb_parser.parse.parsers.movement_type import MovementType
 from wrfdb_parser.parse.parsers.armor_zone import ArmorZone
 from wrfdb_parser.parse.parsers.chassis_animation import p_chassis_animation
-from wrfdb_parser.utils import ParseTarget, asset_to_data, parse_colon_colon, parse_curve, p_runtime_float_curve, merge_dicts, process_key_to_parser_function, asset_to_asset_path
+from wrfdb_parser.utils import (
+    ParseTarget,
+    asset_to_data,
+    parse_colon_colon,
+    parse_curve,
+    p_runtime_float_curve,
+    merge_dicts,
+    process_key_to_parser_function,
+    asset_to_asset_path,
+)
 from loguru import logger
+
 
 class CharacterModule(ParseObject):
     objects = dict()  # Dictionary to hold all CharacterModule instances
-    
+
     def _parse(self):
         class_default_object = self.source_data["ClassDefaultObject"]
         cdo_data = asset_to_data(class_default_object)
@@ -18,8 +34,8 @@ class CharacterModule(ParseObject):
             # Only a chassis has a movement type, and only its mesh's animation class walks the robot
             "RootComponent": (p_chassis_animation, "chassis_animation_ref") if "MovementType" in props else None,
             "ModuleScaler": (self._p_module_scalar, "module_scaler"),
-            "ModuleLevel": "value", #no clue what this means, its an integer like 17
-            "ModuleDataAsset": None, # references index 0 which ofc references this spot, so ignoring it
+            "ModuleLevel": "value",  # no clue what this means, its an integer like 17
+            "ModuleDataAsset": None,  # references index 0 which ofc references this spot, so ignoring it
             "Components": (self._p_components, "meshes"),
             "Abilities": (self._p_abilities, "abilities_refs"),
             "MovementType": (p_movement_type, "movement_type_ref"),
@@ -33,13 +49,16 @@ class CharacterModule(ParseObject):
             "DefaultMobility": None,
             "EngineOverloadSoundParams": None,
             "LegSocketNames": None,
-            "CameraParameters": (p_camera_parameters, "camera_parameters"), # torso: the 3P spring-arm rig, for the movement simulator's camera and aim
+            "CameraParameters": (
+                p_camera_parameters,
+                "camera_parameters",
+            ),  # torso: the 3P spring-arm rig, for the movement simulator's camera and aim
             "TowerRotationChannel": None,
             "DeathSoundEvent": None,
             "TowerRotationStartSound": None,
             "TowerRotationStopSound": None,
-            "ClipSize": None, #verified there are 0 results where clipsize is only specified here; also confirmed its always preferred in module scaler
-            "TimeToReload": None, #same
+            "ClipSize": None,  # verified there are 0 results where clipsize is only specified here; also confirmed its always preferred in module scaler
+            "TimeToReload": None,  # same
             "ReloadTimeChannel": None,
             "SpreadChannel": None,
             "FireRateChannel": None,
@@ -51,7 +70,7 @@ class CharacterModule(ParseObject):
             "CriticalDamageChannel": None,
             "CriticalDamageChanceChannel": None,
             "CameraShakeOnFire": None,
-            "FireModes": (self._p_fire_modes, "fire_modes"), # attrs will be set in the nested functions
+            "FireModes": (self._p_fire_modes, "fire_modes"),  # attrs will be set in the nested functions
             "HapticFeedbackData": None,
             "ShotSoundEvent": None,
             "ReloadingStartSoundEvent": None,
@@ -79,21 +98,34 @@ class CharacterModule(ParseObject):
             "NoShootingTime": "value",
             "AutoTargetingPolicy": parse_colon_colon,
             "WidgetComponent": None,
-            "bShouldUseCharactersFocusTarget": "value", #tesla coil weapon
-            "Muzzles": None, # list of sockets for tesla coil
+            "bShouldUseCharactersFocusTarget": "value",  # tesla coil weapon
+            "Muzzles": None,  # list of sockets for tesla coil
             "bUseCharacterWideMuzzleSearch": "value",
-            "bUseOwnerWideMuzzleSearch": "value", #angler tesla feed drone weapon
-            "Socket_Muzzle": None, #old tesla coil
-            "bShotMuzzleSwitch": None, #vfx horde
+            "bUseOwnerWideMuzzleSearch": "value",  # angler tesla feed drone weapon
+            "Socket_Muzzle": None,  # old tesla coil
+            "bShotMuzzleSwitch": None,  # vfx horde
         }
 
-        parsed_data = self._process_key_to_parser_function(key_to_parser_function, props, log_descriptor="CharacterModule", set_attrs=False, default_configuration={
-            'target': ParseTarget.MATCH_KEY
-        })
-        
+        parsed_data = self._process_key_to_parser_function(
+            key_to_parser_function,
+            props,
+            log_descriptor="CharacterModule",
+            set_attrs=False,
+            default_configuration={"target": ParseTarget.MATCH_KEY},
+        )
+
         # Store data that wasn't parsed separately into defaultable_data
         other_data = dict()
-        keys_to_store_as_attrs = ['module_scaler', 'fire_modes', 'abilities_refs', 'movement_type_ref', 'meshes', 'adapters', 'camera_parameters', 'chassis_animation_ref']
+        keys_to_store_as_attrs = [
+            "module_scaler",
+            "fire_modes",
+            "abilities_refs",
+            "movement_type_ref",
+            "meshes",
+            "adapters",
+            "camera_parameters",
+            "chassis_animation_ref",
+        ]
         for key, value in parsed_data.items():
             if key not in keys_to_store_as_attrs:
                 other_data[key] = value
@@ -111,7 +143,9 @@ class CharacterModule(ParseObject):
         BP_Module_Chassis_Base's ModuleScaler, DefaultFuelCapacity 16) holds the rest.
         """
         module_scalar_data = asset_to_data(data)
-        template_scalers = self._p_module_scalar(module_scalar_data["Template"]) if "Template" in module_scalar_data else None
+        template_scalers = (
+            self._p_module_scalar(module_scalar_data["Template"]) if "Template" in module_scalar_data else None
+        )
         if "Properties" not in module_scalar_data:
             return template_scalers
         own_scalers = self._p_own_module_scalar(module_scalar_data)
@@ -133,29 +167,29 @@ class CharacterModule(ParseObject):
             "bReceivesDecals": "value",
             "BodyInstance": None,
             "AssetUserData": None,
-            "ModuleName": "value", # can be a leftover of another module: the Angler, Inquisitor and Mercury torsos say BP_Module_Harpy_Torso (with its hull share / armor)
+            "ModuleName": "value",  # can be a leftover of another module: the Angler, Inquisitor and Mercury torsos say BP_Module_Harpy_Torso (with its hull share / armor)
         }
         key_to_parser_function.update(get_default_key_to_parser_function())
 
-        parsed_data = self._process_key_to_parser_function(key_to_parser_function, 
-                                                           props, 
-                                                           log_descriptor="ModuleScalar", 
-                                                           set_attrs=False, 
-                                                           default_configuration={
-                                                               'target': ParseTarget.MATCH_KEY_NO_DEFAULT
-                                                           })
+        parsed_data = self._process_key_to_parser_function(
+            key_to_parser_function,
+            props,
+            log_descriptor="ModuleScalar",
+            set_attrs=False,
+            default_configuration={"target": ParseTarget.MATCH_KEY_NO_DEFAULT},
+        )
         parsed_module_scalers = {}
-        if 'ModuleName' in parsed_data:
-            parsed_module_scalers['module_name'] = parsed_data['ModuleName']
-            del parsed_data['ModuleName']
-        
+        if "ModuleName" in parsed_data:
+            parsed_module_scalers["module_name"] = parsed_data["ModuleName"]
+            del parsed_data["ModuleName"]
+
         default_scalars = dict()
         for key, value in parsed_data.items():
             default_scalars[key] = value
 
         parsed_module_scalers["default_scalars"] = default_scalars
         return parsed_module_scalers
-    
+
     def _p_obstacle_dmg_modifier(self, data):
         return asset_to_data(data)["Properties"]["Value"]
 
@@ -218,15 +252,19 @@ class CharacterModule(ParseObject):
         for elem in data:
             mount_way = parse_colon_colon(elem["Key"])
             adapter_path = asset_to_asset_path(elem["Value"])
-            adapters.append({
-                "mount_way": mount_way,
-                "adapter_path": adapter_path,
-            })
+            adapters.append(
+                {
+                    "mount_way": mount_way,
+                    "adapter_path": adapter_path,
+                }
+            )
         return adapters
 
     def _p_fire_modes(self, data):
         if len(data) != 1:
-            raise ValueError(f"Structure changed for {self.__class__.__name__} {self.id}: expected 1 FireMode, got {len(data)}")
+            raise ValueError(
+                f"Structure changed for {self.__class__.__name__} {self.id}: expected 1 FireMode, got {len(data)}"
+            )
         fire_mode = data[0]
         fire_mode_data = asset_to_data(fire_mode)
 
@@ -246,7 +284,7 @@ class CharacterModule(ParseObject):
                 "bSingleShot": "value",
                 "ConsumeAllClipOnShot": "value",
                 "ProjectileMappings": self._p_projectile_mappings,
-                "ProjectileClass": None, #recursive called
+                "ProjectileClass": None,  # recursive called
                 "BallisticBehavior": self._p_ballistic_behavior,
                 "bEnableProximityFuse": "value",
                 "ProximityFuseRadius": "value",
@@ -270,14 +308,13 @@ class CharacterModule(ParseObject):
                 "HapticFeedbackData": None,
                 "HealthContextBuilderClass": None,
                 "HealthContextBuilder": None,
-                "BurstBehavior": None, #already parsed in burst behavior
-                "ChargingBehavior": None, #references data thats duplicate to whats in BurstBehavior. pulsar and bayonet use it
-                "Weapon": None, # essentially empty. RetributionAutoAim uses it
-                "TimeBetweenShakes": "value", #Bayonet- generally no clue what it means but its 1s
-                "HalfConeAngle": "value", # tesla coil
-                "bTargetPositionInEffectSpace": "value", # ShadowStrike laser firing behavior flag
-                "VictimReactionOnHoming": None, # voiceover reaction ref
-
+                "BurstBehavior": None,  # already parsed in burst behavior
+                "ChargingBehavior": None,  # references data thats duplicate to whats in BurstBehavior. pulsar and bayonet use it
+                "Weapon": None,  # essentially empty. RetributionAutoAim uses it
+                "TimeBetweenShakes": "value",  # Bayonet- generally no clue what it means but its 1s
+                "HalfConeAngle": "value",  # tesla coil
+                "bTargetPositionInEffectSpace": "value",  # ShadowStrike laser firing behavior flag
+                "VictimReactionOnHoming": None,  # voiceover reaction ref
                 # seen in template only
                 "ObstacleDamageModifier": self._p_obstacle_dmg_modifier,
                 "CollisionComponent": p_collision_component,
@@ -291,7 +328,7 @@ class CharacterModule(ParseObject):
                 "WaveRadiusParam": None,
                 "bShowIncomingMissilesWarning": "value",
                 "ImportedDistanceSettings": (p_distance_settings, "DistanceSettings"),
-                "RootComponent": None, #scatter, points to same CollisionComponent
+                "RootComponent": None,  # scatter, points to same CollisionComponent
                 "ExpansionDistanceSettingsDefault": None,
                 "EffectiveDistanceSettingsDefault": None,
                 "MaxDistanceSettingsDefault": None,
@@ -314,23 +351,22 @@ class CharacterModule(ParseObject):
                 "CruiseHeight": "value",
                 "CruiseRollAngle": "value",
                 "CruiseHeightMin": "value",
-                "MaxRicochets": "value", #jigsaw
+                "MaxRicochets": "value",  # jigsaw
                 "CorpseAttachOffset": None,
                 "DestroyTracerOnceDisabled": "value",
                 "CorpseTime": None,
-                "DelayTime": "value", #magneto
+                "DelayTime": "value",  # magneto
                 "VisualHitDamage": None,
                 "ExplosionHitSettings": None,
                 "StartOfDelaySoundEvent": None,
                 "bUseGravityChangeFromDistanceCurve": "value",
                 "VelocityByDistance": "value",
                 "FireFX_ColorParam": None,
-
                 # dont know where its at but it dont really matter
-                "MuzzleLaserInfos": None, #vfx of horde
-                "SpreadAngle": "value", #horde
-                "TracerOffsetTime": None, #zenit
-                "RangeReserve": "value", #zenit
+                "MuzzleLaserInfos": None,  # vfx of horde
+                "SpreadAngle": "value",  # horde
+                "TracerOffsetTime": None,  # zenit
+                "RangeReserve": "value",  # zenit
             }
 
             # Recursively parse template if present
@@ -340,9 +376,13 @@ class CharacterModule(ParseObject):
                 base = {}
             result = dict(base)
 
-            overlay = self._process_key_to_parser_function(key_to_parser_function, data, log_descriptor="FiringBehavior", set_attrs=False, default_configuration={
-                'target': ParseTarget.MATCH_KEY
-            })
+            overlay = self._process_key_to_parser_function(
+                key_to_parser_function,
+                data,
+                log_descriptor="FiringBehavior",
+                set_attrs=False,
+                default_configuration={"target": ParseTarget.MATCH_KEY},
+            )
 
             return merge_dicts(result, overlay)
 
@@ -355,11 +395,15 @@ class CharacterModule(ParseObject):
                 "TimeBetweenBursts": "value",
                 "bOneShotEffectPerBurst": "value",
             }
-            
-            return self._process_key_to_parser_function(key_to_parser_function, props, log_descriptor="BurstBehavior", set_attrs=False, default_configuration={
-                'target': ParseTarget.MATCH_KEY
-            })
-        
+
+            return self._process_key_to_parser_function(
+                key_to_parser_function,
+                props,
+                log_descriptor="BurstBehavior",
+                set_attrs=False,
+                default_configuration={"target": ParseTarget.MATCH_KEY},
+            )
+
         def p_charging_behavior(data):
             data = asset_to_data(data)
             props = data["Properties"]
@@ -379,25 +423,33 @@ class CharacterModule(ParseObject):
             key_to_parser_function = {
                 "TimeToCharge": "value",
                 "ShootOnFullCharge": "value",
-                "bAutoFireWhileCharged": "value", #relic punisher t, fires automatically once spun up
+                "bAutoFireWhileCharged": "value",  # relic punisher t, fires automatically once spun up
                 "ChargeModifiers": p_charge_modifiers,
                 "ChargedShotSound": None,
             }
 
-            return self._process_key_to_parser_function(key_to_parser_function, props, log_descriptor="ChargingBehavior", set_attrs=False, default_configuration={
-                'target': ParseTarget.MATCH_KEY
-            })
+            return self._process_key_to_parser_function(
+                key_to_parser_function,
+                props,
+                log_descriptor="ChargingBehavior",
+                set_attrs=False,
+                default_configuration={"target": ParseTarget.MATCH_KEY},
+            )
 
         key_to_parser_function = {
             "FiringBehavior": p_firing_behavior,
             "BurstBehavior": p_burst_behavior,
             "ChargingBehavior": p_charging_behavior,
-            "SwitchingType": parse_colon_colon
+            "SwitchingType": parse_colon_colon,
         }
-        
-        return self._process_key_to_parser_function(key_to_parser_function, fire_mode_data["Properties"], log_descriptor="FireMode", set_attrs=False, default_configuration={
-            'target': ParseTarget.MATCH_KEY
-        })
+
+        return self._process_key_to_parser_function(
+            key_to_parser_function,
+            fire_mode_data["Properties"],
+            log_descriptor="FireMode",
+            set_attrs=False,
+            default_configuration={"target": ParseTarget.MATCH_KEY},
+        )
 
     def _p_movement_component(self, data):
         return p_movement_component(data)
@@ -426,9 +478,13 @@ class CharacterModule(ParseObject):
                 "FireFX": None,
                 "FireSound": None,
             }
-            parsed_mapping = self._process_key_to_parser_function(key_to_parser_function, projectile_mapping, log_descriptor="ProjectileMapping", set_attrs=False, default_configuration={
-                'target': ParseTarget.MATCH_KEY
-            })
+            parsed_mapping = self._process_key_to_parser_function(
+                key_to_parser_function,
+                projectile_mapping,
+                log_descriptor="ProjectileMapping",
+                set_attrs=False,
+                default_configuration={"target": ParseTarget.MATCH_KEY},
+            )
             parsed_mappings.append(parsed_mapping)
 
         return parsed_mappings
@@ -449,10 +505,15 @@ class CharacterModule(ParseObject):
             "RangeReserve": "value",
         }
 
-        return self._process_key_to_parser_function(key_to_parser_function, props, log_descriptor="BallisticBehavior", set_attrs=False, default_configuration={
-            'target': ParseTarget.MATCH_KEY
-        })
-    
+        return self._process_key_to_parser_function(
+            key_to_parser_function,
+            props,
+            log_descriptor="BallisticBehavior",
+            set_attrs=False,
+            default_configuration={"target": ParseTarget.MATCH_KEY},
+        )
+
+
 def get_default_key_to_parser_function():
     return {
         "DefaultArmor": "value",
@@ -484,6 +545,7 @@ def get_default_key_to_parser_function():
         "DefaultChargeRegenDuration": "value",
     }
 
+
 def p_distance_settings(data):
     parsed_distance_settings = []
     prev_interp_mode = None
@@ -493,18 +555,19 @@ def p_distance_settings(data):
         parsed_distance_setting["DistanceState"] = distance_state
         interp_mode = parsed_distance_setting["InterpMode"]
         if prev_interp_mode is not None and interp_mode != prev_interp_mode:
-            logger.error(f"Error: Inconsistent InterpMode in DistanceSettings: previous {prev_interp_mode}, current {interp_mode}")
+            logger.error(
+                f"Error: Inconsistent InterpMode in DistanceSettings: previous {prev_interp_mode}, current {interp_mode}"
+            )
         prev_interp_mode = interp_mode
         del parsed_distance_setting["InterpMode"]
         parsed_distance_settings.append(parsed_distance_setting)
-    
-    return {
-        "InterpMode": prev_interp_mode,
-        "CurveData": parsed_distance_settings
-    }
+
+    return {"InterpMode": prev_interp_mode, "CurveData": parsed_distance_settings}
+
 
 def p_movement_type(data):
     return MovementType.create_from_asset(data).to_ref()
+
 
 def p_camera_parameters(data):
     """A torso's CameraParameters: the third-person spring-arm rig for the shoulder
@@ -521,7 +584,9 @@ def p_camera_parameters(data):
         "Camera3PCentral": (p_camera_3p, "central"),
         "Camera1PLocationOffset": (p_xyz, "first_person_location_offset"),
     }
-    return process_key_to_parser_function(key_to_parser_function, data, log_descriptor="CameraParameters", set_attrs=False)
+    return process_key_to_parser_function(
+        key_to_parser_function, data, log_descriptor="CameraParameters", set_attrs=False
+    )
 
 
 def p_camera_3p(data):
@@ -534,7 +599,9 @@ def p_camera_3p(data):
         "Camera3PArmLengthPitchModifier": (p_runtime_float_curve, "arm_length_pitch_modifier"),
         "Camera3PArmSocketOffsetZPitchModifier": (p_runtime_float_curve, "arm_socket_offset_z_pitch_modifier"),
     }
-    return process_key_to_parser_function(key_to_parser_function, data, log_descriptor="CameraParameters.Camera3P", set_attrs=False)
+    return process_key_to_parser_function(
+        key_to_parser_function, data, log_descriptor="CameraParameters.Camera3P", set_attrs=False
+    )
 
 
 def p_flag(data):

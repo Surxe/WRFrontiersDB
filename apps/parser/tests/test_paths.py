@@ -18,8 +18,10 @@ class TestPaths(unittest.TestCase):
         self.assertEqual(gltfpack.GLTFPACK_DIR, APP_DIR / "build" / "gltfpack")
 
     def test_launcher_uses_the_package_beside_it(self):
-        code = ("import runpy, sys; sys.path.insert(0, 'src'); runpy.run_path('src/run.py'); "
-                "import wrfdb_parser; print(wrfdb_parser.__file__)")
+        code = (
+            "import runpy, sys; sys.path.insert(0, 'src'); runpy.run_path('src/run.py'); "
+            "import wrfdb_parser; print(wrfdb_parser.__file__)"
+        )
         out = subprocess.run([sys.executable, "-c", code], cwd=APP_DIR, capture_output=True, text=True, check=True)
         self.assertEqual(Path(out.stdout.strip()), APP_DIR / "src" / "wrfdb_parser" / "__init__.py")
 

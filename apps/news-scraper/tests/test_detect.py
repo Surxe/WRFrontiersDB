@@ -56,7 +56,11 @@ class TestLevelDiscountNote(unittest.TestCase):
         self.assertIsNone(detect.level_discount_note(no_note))
 
     def test_none_for_a_week_without_any_level_mention(self):
-        self.assertIsNone(detect.level_discount_note("<h2>Featured Items (November 17\u201324)</h2><ul><li><strong>Weapons</strong>: Tusk</li></ul>"))
+        self.assertIsNone(
+            detect.level_discount_note(
+                "<h2>Featured Items (November 17\u201324)</h2><ul><li><strong>Weapons</strong>: Tusk</li></ul>"
+            )
+        )
 
     def test_none_for_non_discount_content(self):
         self.assertIsNone(detect.level_discount_note("<p>Patch notes for version 0.15.0</p>"))

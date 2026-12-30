@@ -27,8 +27,9 @@ class TestPaths(unittest.TestCase):
 
     def test_depot_downloader_is_the_exporters(self):
         """Its saved Steam login is tied to its path; the Exporter's test_paths.py pins the same one."""
-        self.assertEqual(probe.DEPOT_DOWNLOADER,
-                         APPS_DIR / "exporter" / "src" / "steam" / "DepotDownloader" / "DepotDownloader")
+        self.assertEqual(
+            probe.DEPOT_DOWNLOADER, APPS_DIR / "exporter" / "src" / "steam" / "DepotDownloader" / "DepotDownloader"
+        )
 
     def test_apps_dir_is_this_checkouts(self):
         self.assertEqual(repos.APPS_DIR, APPS_DIR)
@@ -42,18 +43,21 @@ class TestLaunchers(unittest.TestCase):
         for name, entry in LAUNCHERS.items():
             launcher = APP_DIR / "src" / f"{name}.py"
             with self.subTest(launcher=name):
-                code = (f"import runpy, sys; sys.path.insert(0, {str(launcher.parent)!r}); "
-                        f"ns = runpy.run_path({str(launcher)!r}); print(ns[{entry!r}].__code__.co_filename)")
-                out = subprocess.run([sys.executable, "-c", code], cwd=APP_DIR, env=env,
-                                     capture_output=True, text=True, check=True)
-                self.assertEqual(Path(out.stdout.strip()),
-                                 APP_DIR / "src" / "wrfdb_orchestrator" / f"{name}.py")
+                code = (
+                    f"import runpy, sys; sys.path.insert(0, {str(launcher.parent)!r}); "
+                    f"ns = runpy.run_path({str(launcher)!r}); print(ns[{entry!r}].__code__.co_filename)"
+                )
+                out = subprocess.run(
+                    [sys.executable, "-c", code], cwd=APP_DIR, env=env, capture_output=True, text=True, check=True
+                )
+                self.assertEqual(Path(out.stdout.strip()), APP_DIR / "src" / "wrfdb_orchestrator" / f"{name}.py")
 
                 # The units run in apps/orchestrator; only bin/wrf-deployed runs from anywhere.
                 with tempfile.TemporaryDirectory() as tmp:
                     cwd = tmp if name == "deployed" else APP_DIR
-                    out = subprocess.run([sys.executable, str(launcher), "--help"], cwd=cwd, env=env,
-                                         capture_output=True, text=True)
+                    out = subprocess.run(
+                        [sys.executable, str(launcher), "--help"], cwd=cwd, env=env, capture_output=True, text=True
+                    )
                 self.assertEqual(out.returncode, 0, out.stderr)
                 self.assertIn("usage:", out.stdout)
 

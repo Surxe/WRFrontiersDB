@@ -13,12 +13,16 @@ A robot's movement capsule uses the stock ``Pawn`` profile (``ACharacter``'s con
 ``ASCharacter`` and ``BP_Character`` change nothing) and sweeps on its own channel. A query hit blocks
 when both sides block: the capsule blocks the other's object type, and the other blocks ``Pawn``.
 """
+
 import re
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 
-ENGINE_CHANNELS = (["WorldStatic", "WorldDynamic", "Pawn", "Visibility", "Camera", "PhysicsBody", "Vehicle", "Destructible"]
-                   + [f"EngineTraceChannel{i}" for i in range(1, 7)] + [f"GameTraceChannel{i}" for i in range(1, 19)])
+ENGINE_CHANNELS = (
+    ["WorldStatic", "WorldDynamic", "Pawn", "Visibility", "Camera", "PhysicsBody", "Vehicle", "Destructible"]
+    + [f"EngineTraceChannel{i}" for i in range(1, 7)]
+    + [f"GameTraceChannel{i}" for i in range(1, 19)]
+)
 CHANNEL_COUNT = 32
 PAWN = 2
 VISIBILITY = 3
@@ -40,7 +44,7 @@ def _parse_value(text: str, i: int):
         return "", i
     if text[i] == '"':
         end = text.index('"', i + 1)
-        return text[i + 1:end], end + 1
+        return text[i + 1 : end], end + 1
     if text[i] != "(":
         end = i
         while end < len(text) and text[end] not in ",)":
@@ -80,7 +84,7 @@ def layered_arrays(texts: Iterable[List[str]]) -> Dict[str, List[str]]:
     for lines in texts:
         for line in lines:
             op = line[0] if line[0] in "+-." else ""
-            key, value = line[len(op):].split("=", 1)
+            key, value = line[len(op) :].split("=", 1)
             values = arrays.setdefault(key.strip(), [])
             if op == "-":
                 arrays[key.strip()] = [existing for existing in values if existing != value]
@@ -166,8 +170,11 @@ class CollisionProfiles:
         """A ``ResponseArray`` ({channel display name: response} or [{Channel, Response}]) over the
         default container (``FCollisionResponse::UpdateResponseContainerFromArray``)."""
         responses = list(self.default_responses if base is None else base)
-        items = response_array.items() if isinstance(response_array, dict) else (
-            (entry.get("Channel"), entry.get("Response")) for entry in response_array)
+        items = (
+            response_array.items()
+            if isinstance(response_array, dict)
+            else ((entry.get("Channel"), entry.get("Response")) for entry in response_array)
+        )
         for channel, response in items:
             if channel in self.channel_names:
                 responses[self.channel_names.index(channel)] = response_name(response)
@@ -182,9 +189,11 @@ class CollisionProfiles:
     def blocks_robot(self, collision: dict) -> bool:
         """Whether a resolved collision (``enabled``, ``object_type``, ``responses``) blocks a robot's sweep."""
         robot = self.robot()
-        return (collision["enabled"] in QUERY_ENABLED
-                and robot["responses"][collision["object_type"]] == "Block"
-                and collision["responses"][PAWN] == "Block")
+        return (
+            collision["enabled"] in QUERY_ENABLED
+            and robot["responses"][collision["object_type"]] == "Block"
+            and collision["responses"][PAWN] == "Block"
+        )
 
     def blocks_visibility(self, collision: dict) -> bool:
         """Whether a resolved collision blocks a line trace on the Visibility channel with default
@@ -193,6 +202,8 @@ class CollisionProfiles:
         ``FCollisionResponseContainer::DefaultResponseContainer``). The hit is the lesser of the
         component's response to Visibility and the query's response to the component's object type
         (the channel defaults)."""
-        return (collision["enabled"] in QUERY_ENABLED
-                and self.default_responses[collision["object_type"]] == "Block"
-                and collision["responses"][VISIBILITY] == "Block")
+        return (
+            collision["enabled"] in QUERY_ENABLED
+            and self.default_responses[collision["object_type"]] == "Block"
+            and collision["responses"][VISIBILITY] == "Block"
+        )

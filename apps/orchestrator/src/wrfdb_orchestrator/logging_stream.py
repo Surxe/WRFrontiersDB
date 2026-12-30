@@ -60,8 +60,11 @@ class RunLogger:
         logger.remove()
         logger.add(sys.stdout, level=self.log_level, format=LOG_FORMAT)
         logger.add(
-            str(self.run_log), level=self.log_level, format=LOG_FORMAT,
-            enqueue=False, mode="w",
+            str(self.run_log),
+            level=self.log_level,
+            format=LOG_FORMAT,
+            enqueue=False,
+            mode="w",
         )
 
     def _next_path(self, stage: str) -> Path:
@@ -87,8 +90,11 @@ class RunLogger:
         """
         path = self._next_path(stage)
         sink_id = logger.add(
-            str(path), level=self.log_level, format=LOG_FORMAT,
-            enqueue=False, mode="w",
+            str(path),
+            level=self.log_level,
+            format=LOG_FORMAT,
+            enqueue=False,
+            mode="w",
         )
         try:
             yield path

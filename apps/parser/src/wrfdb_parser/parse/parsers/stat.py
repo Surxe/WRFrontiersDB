@@ -1,9 +1,9 @@
-
 from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.module_stat import ModuleStat
 from wrfdb_parser.parse.parsers.module_stats_table import ModuleStatsTable
 from wrfdb_parser.parse.parsers.stat_maps import STAT_KEY_TO_MODULE_STAT_ID, SYNTHETIC_STAT_MORE_IS_BETTER
 from loguru import logger
+
 
 class Stat(ParseObject):
     objects = dict()  # Dict to hold all Stat instances keyed by short_key ID
@@ -19,40 +19,55 @@ class Stat(ParseObject):
         """
         distinct_stat_keys = set()
         superficial_keys = {
-            'Health', 'Level', 'Def', 'Atk', 'Mob', 'AbilityPower',
-            'ModuleClass_1', 'ModuleClass_2', 'ModuleTag_1', 'ModuleTag_2',
-            'ModuleFaction', 'FirePower', 'bIsPerk',
-            'ArmorDPS', 'ShieldDPS', 'scrap_rewards_refs', 'upgrade_cost_ref',
-            'PrimaryParameter', 'SecondaryParameter'
+            "Health",
+            "Level",
+            "Def",
+            "Atk",
+            "Mob",
+            "AbilityPower",
+            "ModuleClass_1",
+            "ModuleClass_2",
+            "ModuleTag_1",
+            "ModuleTag_2",
+            "ModuleFaction",
+            "FirePower",
+            "bIsPerk",
+            "ArmorDPS",
+            "ShieldDPS",
+            "scrap_rewards_refs",
+            "upgrade_cost_ref",
+            "PrimaryParameter",
+            "SecondaryParameter",
         }
 
         from wrfdb_parser.parse.parsers.module import Module
+
         for module in Module.objects.values():
-            if getattr(module, 'production_status', None) != 'Ready':
+            if getattr(module, "production_status", None) != "Ready":
                 continue
-            
-            level_data_attrs = ['module_scalars', 'abilities_scalars']
+
+            level_data_attrs = ["module_scalars", "abilities_scalars"]
             for attr in level_data_attrs:
                 attr_data = getattr(module, attr, None)
                 if attr_data is None:
                     continue
-                
+
                 # Handle lists of scalars (abilities_scalars) or a single dict (module_scalars)
                 items = attr_data if isinstance(attr_data, list) else [attr_data]
                 for item in items:
-                    if not isinstance(item, dict) or 'levels' not in item:
+                    if not isinstance(item, dict) or "levels" not in item:
                         continue
-                    levels_info = item['levels']
-                    if 'variables' in levels_info and levels_info['variables']:
-                        for key in levels_info['variables'][0].keys():
+                    levels_info = item["levels"]
+                    if "variables" in levels_info and levels_info["variables"]:
+                        for key in levels_info["variables"][0].keys():
                             if key not in superficial_keys:
                                 distinct_stat_keys.add(key)
                     # Constants are stats too (WeightDrain, LoadCapacity, ...); their
                     # string metadata (ID, Rarity) is not
-                    for key, value in levels_info.get('constants', {}).items():
+                    for key, value in levels_info.get("constants", {}).items():
                         if key not in superficial_keys and _is_number(value):
                             distinct_stat_keys.add(key)
-        
+
         for stat_key in distinct_stat_keys:
             if stat_key in cls.objects:
                 continue
@@ -76,12 +91,11 @@ class Stat(ParseObject):
             # Path C: 1-to-1 short_key match against existing ModuleStats
             if target_module_stat is None:
                 target_module_stat = next(
-                    (ms for ms in ModuleStat.objects.values() if getattr(ms, 'short_key', None) == stat_key),
-                    None
+                    (ms for ms in ModuleStat.objects.values() if getattr(ms, "short_key", None) == stat_key), None
                 )
 
             # Path D: Dynamic DPS prefix check (or synthetic lookup)
-            if target_module_stat is None and stat_key.startswith('DPS_'):
+            if target_module_stat is None and stat_key.startswith("DPS_"):
                 synthetic_id = f"DA_ModuleStat_Synthetic_{stat_key}"
                 target_module_stat = ModuleStat.get_from_id(synthetic_id)
                 if target_module_stat is None:
@@ -117,8 +131,11 @@ def _is_number(value) -> bool:
 def _module_stat_from_stats_tables(stat_key: str):
     """The ModuleStat the ModuleStatsTables map stat_key to, or None. Logs an error if
     the tables disagree."""
-    refs = {table.stats_refs[stat_key] for table in ModuleStatsTable.objects.values()
-            if stat_key in getattr(table, 'stats_refs', {})}
+    refs = {
+        table.stats_refs[stat_key]
+        for table in ModuleStatsTable.objects.values()
+        if stat_key in getattr(table, "stats_refs", {})
+    }
     if len(refs) > 1:
         logger.error(f"Stat key '{stat_key}' maps to different ModuleStats across ModuleStatsTables: {refs}")
         return None

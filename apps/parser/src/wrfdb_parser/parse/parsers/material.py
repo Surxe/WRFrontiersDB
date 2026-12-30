@@ -4,6 +4,7 @@ from wrfdb_parser.parse.parsers.localization_table import parse_localization
 from wrfdb_parser.parse.parsers.customization_type import CustomizationType
 from wrfdb_parser.parse.parsers.customization_rarity import CustomizationRarity
 
+
 class Material(ParseObject):
     objects = dict()  # Dictionary to hold all Material instances
 
@@ -24,6 +25,6 @@ class Material(ParseObject):
 
     def _p_customization_rarity(self, data):
         return CustomizationRarity.create_from_asset(data).to_ref()
-    
+
     def _p_customization_type(self, data):
         return CustomizationType.create_from_asset(data).to_ref()

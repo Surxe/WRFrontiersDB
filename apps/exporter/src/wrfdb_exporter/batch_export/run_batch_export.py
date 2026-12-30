@@ -16,7 +16,7 @@ EXIT_OUT_OF_MEMORY = 3
 # this is the cgroup OOM killer, when native memory runs out before the GC heap limit.
 EXIT_KILLED = (-9, 137)
 
-_SIZE_UNITS = {"": 1, "K": 1024, "M": 1024 ** 2, "G": 1024 ** 3, "T": 1024 ** 4}
+_SIZE_UNITS = {"": 1, "K": 1024, "M": 1024**2, "G": 1024**3, "T": 1024**4}
 
 
 def parse_memory_size(value: str) -> int:
@@ -34,24 +34,24 @@ class BatchExporter:
     The tool sizes its workers from its memory budget, so the only setting is the memory cap
     (BATCH_EXPORT_MEMORY_MAX). Its release is self-contained, so it runs without environment setup.
     """
-    
+
     def __init__(self, options: Optional[Options] = None, mapping_file_path: Optional[str] = None) -> None:
         """
         Initialize the BatchExporter.
-        
+
         Args:
             options (Options, optional): Options object containing configuration. If None, will create default.
             mapping_file_path (str): Path to the mapping file for UE4 assets (required)
         """
         if options is None:
             options = init_options()
-        
+
         if mapping_file_path is None:
             raise ValueError("mapping_file_path is required for BatchExporter")
-        
+
         self.options = options
         self.mapping_file_path = mapping_file_path
-        
+
         self.batch_export_dir = BATCH_EXPORT_DIR
         self.executable_path = self.batch_export_dir / BATCH_EXPORT_REPO
         self.memory_max = self.options.batch_export_memory_max
@@ -60,15 +60,18 @@ class BatchExporter:
         # Build the command once during initialization. The tool logs progress by default.
         export_command = [
             str(self.executable_path),
-            "--pak-files-directory", str(self.options.steam_game_download_dir),
-            "--export-output-path", str(self.options.output_data_dir),
-            "--mapping-file-path", str(self.mapping_file_path),
+            "--pak-files-directory",
+            str(self.options.steam_game_download_dir),
+            "--export-output-path",
+            str(self.options.output_data_dir),
+            "--mapping-file-path",
+            str(self.mapping_file_path),
         ]
         self.command, self.env = self._apply_memory_cap(export_command)
-        
+
         # Validate paths
         self._validate_setup()
-    
+
     def _use_systemd_scope(self) -> bool:
         """Whether to run the export in a systemd user scope (BATCH_EXPORT_MEMORY_SCOPE)."""
         scope = getattr(self.options, "batch_export_memory_scope", None) or "auto"
@@ -79,7 +82,8 @@ class BatchExporter:
             if not available:
                 raise RuntimeError(
                     "BATCH_EXPORT_MEMORY_SCOPE is 'systemd' but systemd-run is not available. "
-                    "Use 'none' to rely on the .NET GC heap limit (e.g. in a container).")
+                    "Use 'none' to rely on the .NET GC heap limit (e.g. in a container)."
+                )
             return True
         if scope == "auto":
             return bool(available)
@@ -100,8 +104,15 @@ class BatchExporter:
             # XDG_RUNTIME_DIR; systemd-run --user needs it to find the user bus.
             env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
             command = [
-                "systemd-run", "--user", "--scope", "--quiet",
-                "-p", f"MemoryMax={self.memory_max}", "-p", "MemorySwapMax=0", "--",
+                "systemd-run",
+                "--user",
+                "--scope",
+                "--quiet",
+                "-p",
+                f"MemoryMax={self.memory_max}",
+                "-p",
+                "MemorySwapMax=0",
+                "--",
             ] + export_command
             return command, env
 
@@ -115,32 +126,31 @@ class BatchExporter:
                 f"{BATCH_EXPORT_REPO} not found at {self.executable_path}. "
                 "Please use should_download_dependencies first to download it."
             )
-        
+
         if not os.path.exists(self.options.steam_game_download_dir):
             raise FileNotFoundError(
                 f"Steam game download path not found: {self.options.steam_game_download_dir}. "
                 "Please ensure steam_game_download_dir is set correctly in your environment."
             )
-        
+
         # Create output data directory if it doesn't exist
         os.makedirs(self.options.output_data_dir, exist_ok=True)
         logger.info(f"Ensured output data directory exists: {self.options.output_data_dir}")
-        
+
         # Ensure its parent dir exists, but not the file
         parent_dir = os.path.dirname(self.mapping_file_path)
         if not os.path.exists(parent_dir):
             raise FileNotFoundError(
-                f"Parent directory for mapping file not found: {parent_dir}. "
-                "Please ensure the directory exists."
+                f"Parent directory for mapping file not found: {parent_dir}. Please ensure the directory exists."
             )
-    
+
     def run(self) -> None:
         """
         Execute BatchExport with the configured options.
-        
+
         Returns:
             None: The process completes successfully or raises an exception
-            
+
         Raises:
             RuntimeError: If BatchExport execution fails
         """
@@ -158,7 +168,7 @@ class BatchExporter:
                 options=self.command,
                 name=BATCH_EXPORT_REPO,
                 timeout=3600,  # 1 hour timeout
-                env=self.env
+                env=self.env,
             )
             logger.success(f"{BATCH_EXPORT_REPO} completed successfully!")
 
@@ -174,52 +184,59 @@ class BatchExporter:
     def describe_exit(self, exit_code: int) -> str:
         """What a non-zero exit of the export means, for the log and the raised error."""
         if exit_code == EXIT_OUT_OF_MEMORY:
-            return (f"{BATCH_EXPORT_REPO} ran out of memory (exit {exit_code}) under the cap "
-                    f"{self.memory_max}. Raise BATCH_EXPORT_MEMORY_MAX.")
+            return (
+                f"{BATCH_EXPORT_REPO} ran out of memory (exit {exit_code}) under the cap "
+                f"{self.memory_max}. Raise BATCH_EXPORT_MEMORY_MAX."
+            )
         if exit_code in EXIT_KILLED:
-            return (f"{BATCH_EXPORT_REPO} was killed (exit {exit_code}), most likely by the kernel "
-                    f"for exceeding the memory cap {self.memory_max}. Raise BATCH_EXPORT_MEMORY_MAX.")
+            return (
+                f"{BATCH_EXPORT_REPO} was killed (exit {exit_code}), most likely by the kernel "
+                f"for exceeding the memory cap {self.memory_max}. Raise BATCH_EXPORT_MEMORY_MAX."
+            )
         if exit_code == EXIT_FAILURES:
-            return (f"{BATCH_EXPORT_REPO} finished with export failures (exit {exit_code}). "
-                    "Its summary above lists them.")
+            return (
+                f"{BATCH_EXPORT_REPO} finished with export failures (exit {exit_code}). Its summary above lists them."
+            )
         return f"{BATCH_EXPORT_REPO} failed with exit code {exit_code}."
-    
+
     def __str__(self) -> str:
         """Return the command that would be executed as a string."""
-        return ' '.join(f'"{arg}"' if ' ' in arg else arg for arg in self.command)
+        return " ".join(f'"{arg}"' if " " in arg else arg for arg in self.command)
 
 
 def main(options: Optional[Options] = None, mapping_file_path: Optional[str] = None) -> bool:
     """
     Main function to run BatchExport with the given options.
-    
+
     Args:
         options (Options, optional): Configuration options
         mapping_file_path (str): Path to the mapping file (required)
     """
     if options is None:
         raise ValueError("Options must be provided")
-    
+
     if mapping_file_path is None:
         raise ValueError("mapping_file_path must be provided")
-    
+
     # Check if export directory has contents and force is False
     if os.path.exists(options.output_data_dir) and os.listdir(options.output_data_dir) and not options.force_export:
-        logger.info(f"Export directory {options.output_data_dir} already has contents and FORCE_EXPORT is False. Skipping the export.")
+        logger.info(
+            f"Export directory {options.output_data_dir} already has contents and FORCE_EXPORT is False. Skipping the export."
+        )
         return True
-    
+
     try:
         batch_exporter = BatchExporter(options, mapping_file_path)
-        
+
         # Show command preview
         logger.info(f"Command to execute: {str(batch_exporter)}")
-        
+
         # Run BatchExport
         batch_exporter.run()
-        
+
         logger.success(f"{BATCH_EXPORT_REPO} export completed successfully!")
         return True
-        
+
     except Exception as e:
         logger.error(f"BatchExport failed: {e}")
         raise

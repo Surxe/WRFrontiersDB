@@ -101,8 +101,9 @@ def validate(options, repos: Repos, *, game_version: str) -> None:
         need = [k for k in ("STEAM_USERNAME", "STEAM_PASSWORD")]
         if options.should_download_steam_game:
             for k in missing_secrets(tuple(need)):
-                errors.append(f"Secret {k} required for the Steam download step "
-                              f"(inject it from {CANONICAL_SECRETS_PATH})")
+                errors.append(
+                    f"Secret {k} required for the Steam download step (inject it from {CANONICAL_SECRETS_PATH})"
+                )
 
     if options.should_parse or options.should_push_data:
         py = repos.venv_python(repos.parser_dir)
@@ -118,13 +119,11 @@ def validate(options, repos: Repos, *, game_version: str) -> None:
         if options.should_parse and options.should_parse_maps and not options.should_export:
             maps_dir = repos.maps_dir_for_version(game_version)
             if not (maps_dir / "maps").is_dir():
-                errors.append(f"Map export missing (run the export first, or "
-                              f"--should-parse-maps false): {maps_dir}")
+                errors.append(f"Map export missing (run the export first, or --should-parse-maps false): {maps_dir}")
 
     if options.should_push_data:
         for k in missing_secrets(("GH_DATA_REPO_PAT",)):
-            errors.append(f"Secret {k} required for the data push step "
-                          f"(inject it from {CANONICAL_SECRETS_PATH})")
+            errors.append(f"Secret {k} required for the data push step (inject it from {CANONICAL_SECRETS_PATH})")
         if not repos.data_dir.is_dir():
             errors.append(f"Data repo checkout missing: {repos.data_dir}")
 
@@ -136,8 +135,10 @@ def validate(options, repos: Repos, *, game_version: str) -> None:
         # The deploy is a `gh workflow run` dispatch; fail early if gh is absent
         # (auth/permission problems still only surface at dispatch time).
         if shutil.which("gh") is None:
-            errors.append("SHOULD_DEPLOY_SITE needs the `gh` CLI on PATH to dispatch "
-                          "the Site CI/Pages workflow, but it was not found.")
+            errors.append(
+                "SHOULD_DEPLOY_SITE needs the `gh` CLI on PATH to dispatch "
+                "the Site CI/Pages workflow, but it was not found."
+            )
 
     # BatchExport needs a mapper; if we won't generate one, it must already exist.
     if options.should_export and options.should_batch_export and not options.should_get_mapper:
@@ -150,7 +151,5 @@ def validate(options, repos: Repos, *, game_version: str) -> None:
             )
 
     if errors:
-        raise PreflightError(
-            "Preflight failed:\n" + "\n".join(f"  - {e}" for e in errors)
-        )
+        raise PreflightError("Preflight failed:\n" + "\n".join(f"  - {e}" for e in errors))
     logger.info("OK")

@@ -53,7 +53,15 @@ class TestScene(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         actors = [
             {"id": 0, "level": 0, "name": "A", "class": "Actor", "components": []},
-            {"id": 1, "level": 4, "name": "B", "class": "Actor", "template": "T", "props": {"Body": {"Profile": "Custom"}, "Order": 2}, "components": []},
+            {
+                "id": 1,
+                "level": 4,
+                "name": "B",
+                "class": "Actor",
+                "template": "T",
+                "props": {"Body": {"Profile": "Custom"}, "Order": 2},
+                "components": [],
+            },
         ]
         templates = {"T": {"Body": {"Profile": "BlockAll", "Enabled": True}, "Score": 5}}
         write_scene(self.temp_dir.name, "Arena", LEVELS, actors, templates)
@@ -94,14 +102,18 @@ class TestScene(unittest.TestCase):
         self.assertEqual(self.scene.active_levels().tolist(), [True, True, True, False, False, False, True])
 
     def test_active_levels_with_named_dynamic_level(self):
-        self.assertEqual(self.scene.active_levels(["Arena_Spearhead"]).tolist(), [True, True, True, True, True, False, True])
+        self.assertEqual(
+            self.scene.active_levels(["Arena_Spearhead"]).tolist(), [True, True, True, True, True, False, True]
+        )
 
     def test_level_names_skips_missing_levels(self):
         self.assertEqual(self.scene.level_names("streaming_dynamic"), ["Arena_Spearhead"])
 
     def test_effective_props_merges_structs_field_by_field(self):
         actor = list(self.scene.actors())[1]
-        self.assertEqual(self.scene.effective_props(actor), {"Body": {"Profile": "Custom", "Enabled": True}, "Score": 5, "Order": 2})
+        self.assertEqual(
+            self.scene.effective_props(actor), {"Body": {"Profile": "Custom", "Enabled": True}, "Score": 5, "Order": 2}
+        )
 
     def test_effective_props_does_not_modify_the_template(self):
         actor = list(self.scene.actors())[1]
@@ -114,11 +126,16 @@ class TestScene(unittest.TestCase):
 
 class TestObjectName(unittest.TestCase):
     def test_object_name_of_level_actor_reference(self):
-        reference = {"ObjectName": "BP_Start_C'Arena_Spearhead:PersistentLevel.BP_Start_C_1'", "ObjectPath": "/Game/Maps/Arena_Spearhead.2"}
+        reference = {
+            "ObjectName": "BP_Start_C'Arena_Spearhead:PersistentLevel.BP_Start_C_1'",
+            "ObjectPath": "/Game/Maps/Arena_Spearhead.2",
+        }
         self.assertEqual(scene.object_name(reference), "BP_Start_C_1")
 
     def test_object_name_of_asset_reference(self):
-        self.assertEqual(scene.object_name({"ObjectName": "Texture2D'T_Icon'", "ObjectPath": "/Game/UI/T_Icon.0"}), "T_Icon")
+        self.assertEqual(
+            scene.object_name({"ObjectName": "Texture2D'T_Icon'", "ObjectPath": "/Game/UI/T_Icon.0"}), "T_Icon"
+        )
 
     def test_object_name_of_non_reference(self):
         self.assertIsNone(scene.object_name({"X": 1}))

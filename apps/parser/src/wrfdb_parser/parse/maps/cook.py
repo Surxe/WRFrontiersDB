@@ -27,6 +27,7 @@ A map whose input is unchanged (same hash of its export, the meshes it uses and 
 cook's settings) is copied from the cache instead of cooked again, so unchanged maps
 stay byte-identical in the data repo.
 """
+
 import hashlib
 import json
 import shutil
@@ -76,6 +77,7 @@ _FROM_GLTF = np.linalg.inv(_TO_GLTF)
 
 # ---------------- what goes where ----------------
 
+
 def playable_box(baked: dict) -> Optional[Tuple[np.ndarray, np.ndarray]]:
     """Box around the space a match is played in; None for a map without a navigation mesh.
 
@@ -112,7 +114,9 @@ def sublevel_mask(baked: dict, level_names: Iterable[str]) -> np.ndarray:
     """Instances in the named streaming sublevels (case-insensitive: the game's own level
     names are not consistent, e.g. ``Crashsite_MightyBushesNew``)."""
     wanted = {name.lower() for name in level_names}
-    in_wanted = np.array([root["name"].lower() in wanted for root in baking.streaming_roots(baked)] + [False], dtype=bool)
+    in_wanted = np.array(
+        [root["name"].lower() in wanted for root in baking.streaming_roots(baked)] + [False], dtype=bool
+    )
     return in_wanted[baked["inst_level"]] if len(baked["inst_level"]) else np.zeros(0, dtype=bool)
 
 
@@ -129,6 +133,7 @@ def map_levels(map_name: str, suffixes: Iterable[str], scene_levels: Iterable[di
 
 
 # ---------------- glTF ----------------
+
 
 def _vertex_normals(vertices: np.ndarray, faces: np.ndarray) -> np.ndarray:
     """Area-weighted vertex normals; (0, 1, 0) where a vertex has no area around it."""
@@ -160,21 +165,40 @@ def instanced_glb(baked: dict, mask: np.ndarray) -> Tuple[bytes, dict]:
 
     mesh_index = {}
     for mesh in used:
-        local = baked["mesh_vertices"][vertex_offset[mesh]:vertex_offset[mesh + 1]].astype(np.float64)
+        local = baked["mesh_vertices"][vertex_offset[mesh] : vertex_offset[mesh + 1]].astype(np.float64)
         vertices = (local[:, [0, 2, 1]] * 0.01).astype(np.float32)
-        faces = baked["mesh_faces"][face_offset[mesh]:face_offset[mesh + 1]][:, [0, 2, 1]].astype(np.uint32)
+        faces = baked["mesh_faces"][face_offset[mesh] : face_offset[mesh + 1]][:, [0, 2, 1]].astype(np.uint32)
         normals = _vertex_normals(vertices, faces)
         first = len(accessors)
         accessors += [
-            {"bufferView": add_view(vertices.tobytes(), _ARRAY_BUFFER), "componentType": _FLOAT, "count": len(vertices),
-             "type": "VEC3", "min": vertices.min(axis=0).tolist(), "max": vertices.max(axis=0).tolist()},
-            {"bufferView": add_view(normals.tobytes(), _ARRAY_BUFFER), "componentType": _FLOAT, "count": len(normals),
-             "type": "VEC3"},
-            {"bufferView": add_view(faces.tobytes(), _ELEMENT_ARRAY_BUFFER), "componentType": _UNSIGNED_INT,
-             "count": faces.size, "type": "SCALAR"},
+            {
+                "bufferView": add_view(vertices.tobytes(), _ARRAY_BUFFER),
+                "componentType": _FLOAT,
+                "count": len(vertices),
+                "type": "VEC3",
+                "min": vertices.min(axis=0).tolist(),
+                "max": vertices.max(axis=0).tolist(),
+            },
+            {
+                "bufferView": add_view(normals.tobytes(), _ARRAY_BUFFER),
+                "componentType": _FLOAT,
+                "count": len(normals),
+                "type": "VEC3",
+            },
+            {
+                "bufferView": add_view(faces.tobytes(), _ELEMENT_ARRAY_BUFFER),
+                "componentType": _UNSIGNED_INT,
+                "count": faces.size,
+                "type": "SCALAR",
+            },
         ]
-        meshes.append({"primitives": [{"attributes": {"POSITION": first, "NORMAL": first + 1}, "indices": first + 2,
-                                       "material": 0}]})
+        meshes.append(
+            {
+                "primitives": [
+                    {"attributes": {"POSITION": first, "NORMAL": first + 1}, "indices": first + 2, "material": 0}
+                ]
+            }
+        )
         mesh_index[int(mesh)] = len(meshes) - 1
 
     nodes = []
@@ -188,8 +212,16 @@ def instanced_glb(baked: dict, mask: np.ndarray) -> Tuple[bytes, dict]:
         "scenes": [{"nodes": list(range(len(nodes)))}],
         "nodes": nodes,
         "meshes": meshes,
-        "materials": [{"doubleSided": True, "pbrMetallicRoughness": {
-            "baseColorFactor": [0.7, 0.7, 0.7, 1], "metallicFactor": 0, "roughnessFactor": 0.9}}],
+        "materials": [
+            {
+                "doubleSided": True,
+                "pbrMetallicRoughness": {
+                    "baseColorFactor": [0.7, 0.7, 0.7, 1],
+                    "metallicFactor": 0,
+                    "roughnessFactor": 0.9,
+                },
+            }
+        ],
         "accessors": accessors,
         "bufferViews": buffer_views,
         "buffers": [{"byteLength": len(blob)}],
@@ -208,11 +240,15 @@ def _glb(document: dict, binary: bytes) -> bytes:
     json_bytes = json.dumps(document, separators=(",", ":")).encode()
     json_bytes += b" " * (-len(json_bytes) % 4)
     binary += b"\0" * (-len(binary) % 4)
-    return b"".join([
-        struct.pack("<III", _GLB_MAGIC, 2, 12 + 8 + len(json_bytes) + 8 + len(binary)),
-        struct.pack("<II", len(json_bytes), _JSON_CHUNK), json_bytes,
-        struct.pack("<II", len(binary), _BINARY_CHUNK), binary,
-    ])
+    return b"".join(
+        [
+            struct.pack("<III", _GLB_MAGIC, 2, 12 + 8 + len(json_bytes) + 8 + len(binary)),
+            struct.pack("<II", len(json_bytes), _JSON_CHUNK),
+            json_bytes,
+            struct.pack("<II", len(binary), _BINARY_CHUNK),
+            binary,
+        ]
+    )
 
 
 def glb_document(glb_file: Path) -> dict:
@@ -229,8 +265,10 @@ def glb_triangles(glb_file: Path) -> Tuple[int, int]:
     """(unique, drawn) triangle counts of a .glb, counting EXT_mesh_gpu_instancing copies."""
     document = glb_document(glb_file)
     accessors = document.get("accessors", [])
-    mesh_triangles = [sum(accessors[primitive["indices"]]["count"] // 3 for primitive in mesh["primitives"])
-                      for mesh in document.get("meshes", [])]
+    mesh_triangles = [
+        sum(accessors[primitive["indices"]]["count"] // 3 for primitive in mesh["primitives"])
+        for mesh in document.get("meshes", [])
+    ]
     drawn = 0
     for node in document.get("nodes", []):
         if "mesh" not in node:
@@ -241,8 +279,9 @@ def glb_triangles(glb_file: Path) -> Tuple[int, int]:
     return sum(mesh_triangles), drawn
 
 
-def _pack(baked: dict, mask: np.ndarray, glb_file: Path, gltfpack_cmd: Path, work_dir: Path,
-          extra_options: List[str] = ()) -> Optional[dict]:
+def _pack(
+    baked: dict, mask: np.ndarray, glb_file: Path, gltfpack_cmd: Path, work_dir: Path, extra_options: List[str] = ()
+) -> Optional[dict]:
     """Write the selected instances to ``glb_file`` through gltfpack; None (nothing written)
     when nothing is selected."""
     if not mask.any():
@@ -264,6 +303,7 @@ def _pack(baked: dict, mask: np.ndarray, glb_file: Path, gltfpack_cmd: Path, wor
 
 
 # ---------------- pins ----------------
+
 
 def _team(point: dict) -> Optional[int]:
     if point.get("team") is not None:
@@ -336,6 +376,7 @@ def mode_pins(objectives: dict, levels: List[str]) -> List[dict]:
 
 # ---------------- input hash + cache ----------------
 
+
 def _hash_file(digest, file: Path) -> None:
     with open(file, "rb") as source:
         for block in iter(lambda: source.read(1 << 20), b""):
@@ -370,7 +411,12 @@ def pins_file_name(map_name: str) -> str:
 
 def cooked_files(pins: dict) -> List[str]:
     """Every file a cook wrote, the pins file included."""
-    files = [pins_file_name(pins["map"]), pins["files"]["base"], pins["files"]["foliage"], pins["files"].get("collision")]
+    files = [
+        pins_file_name(pins["map"]),
+        pins["files"]["base"],
+        pins["files"]["foliage"],
+        pins["files"].get("collision"),
+    ]
     files += [mode["file"] for mode in pins["modes"].values()]
     return [file for file in files if file]
 
@@ -401,8 +447,15 @@ def _copy_files(source_dir: Path, target_dir: Path, files: List[str]) -> None:
 
 # ---------------- the cook ----------------
 
-def cook_map(export_dir: Path, map_name: str, mode_sublevels: Dict[str, List[str]], out_dir: Path,
-             gltfpack_cmd: Path, cache_dir: Optional[Path] = None) -> dict:
+
+def cook_map(
+    export_dir: Path,
+    map_name: str,
+    mode_sublevels: Dict[str, List[str]],
+    out_dir: Path,
+    gltfpack_cmd: Path,
+    cache_dir: Optional[Path] = None,
+) -> dict:
     """Cook one map into ``out_dir``; returns its pins document (see the module docstring).
 
     ``mode_sublevels`` maps each game mode to the sublevel suffixes it loads visibly, its
@@ -413,15 +466,21 @@ def cook_map(export_dir: Path, map_name: str, mode_sublevels: Dict[str, List[str
     started = time.time()
     scene = Scene(export_dir, map_name)
     modes = {mode: map_levels(map_name, suffixes, scene.levels) for mode, suffixes in mode_sublevels.items()}
-    modes = {mode: levels for mode, levels in modes.items() if levels and levels[0].lower() == f"{map_name}_{mode}".lower()}
+    modes = {
+        mode: levels for mode, levels in modes.items() if levels and levels[0].lower() == f"{map_name}_{mode}".lower()
+    }
     objectives = None
     if not modes:
         objectives = extract(scene)
         if mode_pins(objectives, []):
             modes = {map_name: []}
     settings = {
-        "cook_version": COOK_VERSION, "gltfpack": GLTFPACK_VERSION, "pack_options": PACK_OPTIONS,
-        "foliage_pack_options": FOLIAGE_PACK_OPTIONS, "margin": MARGIN, "landscape_stride": LANDSCAPE_STRIDE,
+        "cook_version": COOK_VERSION,
+        "gltfpack": GLTFPACK_VERSION,
+        "pack_options": PACK_OPTIONS,
+        "foliage_pack_options": FOLIAGE_PACK_OPTIONS,
+        "margin": MARGIN,
+        "landscape_stride": LANDSCAPE_STRIDE,
         "collision_format": collisions.FORMAT_VERSION,
         "modes": modes,
     }
@@ -453,8 +512,9 @@ def cook_map(export_dir: Path, map_name: str, mode_sublevels: Dict[str, List[str
             raise ValueError(f"Map {map_name}: nothing to draw")
         logger.info(f"Map {map_name}: base: {_describe(base)}")
 
-        foliage_counts = _pack(baked, always & drawn & foliage, out_dir / files["foliage"], gltfpack_cmd, work_dir,
-                               FOLIAGE_PACK_OPTIONS)
+        foliage_counts = _pack(
+            baked, always & drawn & foliage, out_dir / files["foliage"], gltfpack_cmd, work_dir, FOLIAGE_PACK_OPTIONS
+        )
         if foliage_counts is None:
             files["foliage"] = None
         else:
@@ -472,9 +532,11 @@ def cook_map(export_dir: Path, map_name: str, mode_sublevels: Dict[str, List[str
     files["collision"] = f"{map_name}.collision.bin"
     collision_file = out_dir / files["collision"]
     collision_file.write_bytes(collisions.encode(map_collision))
-    logger.info(f"Map {map_name}: collision: {map_collision.collider_count():,} colliders "
-                f"({', '.join(f'{key} {value:,}' for key, value in map_collision.counts().items() if value)}), "
-                f"{collision_file.stat().st_size / 1e6:.1f} MB; dropped sublevels: {', '.join(map_collision.dropped_sublevels) or 'none'}")
+    logger.info(
+        f"Map {map_name}: collision: {map_collision.collider_count():,} colliders "
+        f"({', '.join(f'{key} {value:,}' for key, value in map_collision.counts().items() if value)}), "
+        f"{collision_file.stat().st_size / 1e6:.1f} MB; dropped sublevels: {', '.join(map_collision.dropped_sublevels) or 'none'}"
+    )
 
     if objectives is None:
         objectives = extract(scene)
@@ -501,7 +563,9 @@ def cook_map(export_dir: Path, map_name: str, mode_sublevels: Dict[str, List[str
 
 
 def _describe(counts: dict) -> str:
-    return (f"{counts['instances']} instances of {counts['unique_meshes']} meshes, "
-            f"{counts['triangles']:,} triangles ({counts['unique_triangles']:,} unique) -> "
-            f"{counts['packed_triangles']:,} ({counts['packed_unique_triangles']:,} unique), "
-            f"{counts['bytes'] / 1e6:.1f} MB")
+    return (
+        f"{counts['instances']} instances of {counts['unique_meshes']} meshes, "
+        f"{counts['triangles']:,} triangles ({counts['unique_triangles']:,} unique) -> "
+        f"{counts['packed_triangles']:,} ({counts['packed_unique_triangles']:,} unique), "
+        f"{counts['bytes'] / 1e6:.1f} MB"
+    )
