@@ -840,7 +840,10 @@ export class DriveMode {
         ? robot.jetpack.data.jumpFuelCost
         : (robot.glide?.cost(!m.isMovingOnGround()) ?? null),
       dashFuel:
-        robot.dash?.startFuel ?? robot.vault?.data.minFuelRequired ?? null,
+        robot.dash?.startFuel ??
+        robot.vault?.data.minFuelRequired ??
+        robot.burst?.data.minFuelRequired ??
+        null,
       noRegen: robot.fuel.regenBlockers.active,
       spawn: this.spawnLabel(),
       recording: this.recorder

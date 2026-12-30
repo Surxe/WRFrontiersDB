@@ -36,7 +36,7 @@ import {
   type MovementMode,
   type StepDownResult,
 } from '../engine/character_movement';
-import type { HitResult } from '../engine/hit';
+import type { FindFloorResult, HitResult } from '../engine/hit';
 import type { StockParams } from '../engine/stock_params';
 import type { JetpackAirControl } from '../data/jump_ability';
 import { CONSTRUCTOR_CURVES } from '../data/movement_type';
@@ -50,9 +50,13 @@ import {
 } from './ground_velocity';
 import {
   MAX_ANGLE_TO_MOVE_FORWARDS,
+  MAX_RAMP_LAUNCH_ANGLE,
   MAX_TURN_RATE,
+  CATCH_AIR_FLOOR_DIST,
+  ledgeLaunchVelocity,
+  MIN_LAUNCH_UPWARD_SPEED,
   WALKABLE_FLOOR_ANGLE,
-  WALKABLE_FLOOR_Z,
+  walkableFloorZ,
 } from './monowheel';
 import { MovementProperties } from './movement_properties';
 import { moveAlongFloor, type WallHit } from './move_along_floor';
@@ -110,12 +114,18 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
   lastWallHit: WallHit | null = null;
   /** The monowheel's last clean ground move over its time step (+0x1538),
    * cm/s; zero after a step-up, a wall-hit slowdown, a stuck move or a
-   * teleport. `ShouldCatchAir` reads it (findings/static-mw2-2026-12-15.md
-   * A, not ported). */
+   * teleport. `ShouldCatchAir` and the ledge launch read it
+   * (findings/static-mw2-2026-12-15.md A). */
   groundMoveVelocity: Vec3 = ZERO;
   readonly airControlBlockers = new Blockers();
   readonly walkingModeBlockers = new Blockers();
   readonly movementInputBlockers = new Blockers();
+  /** `MonowheelTakeoffEnablers` (`+0x1178`), a blocker set: the monowheel
+   * takes off only while one holds. Only Throttle Burst adds one. */
+  readonly monowheelTakeoffEnablers = new Blockers();
+  /** The walkable floor angle's override (`+0x155c`, set flag `+0x1560`),
+   * degrees; null: unset. Only Throttle Burst sets it. */
+  private walkableFloorAngleOverride: number | null = null;
   /** The 2D speed cap ApplyAccumulatedForces applies (`+0x1f18`, set flag
    * `+0x1f1c`), cm/s; null: unset. Only Pneumatic Vault's active state sets
    * it (findings/static-gaps.md section 4). */
@@ -129,6 +139,9 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
   readonly maxSpeedChannel = new FloatChannel();
   /** `MaxAccelerationChannel` (`CMC+0x1cc0`): pilot talents' buffs. */
   readonly maxAccelerationChannel = new FloatChannel();
+  /** `RotationRateYawChannel` (`CMC+0x1cc8`): Throttle Burst. A forced
+   * turn does not read it. */
+  readonly rotationRateYawChannel = new FloatChannel();
   /** OnCharacterMovementUpdated, which PerformMovement broadcasts at its
    * end: WRF binds `ASCharacter::CharacterMovementUpdated` to it (fuel
    * regeneration, ability ticks; robot_character.ts). */
@@ -146,6 +159,9 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
    * Glide Thrusters binds `HandleMovementModeChanged` to it (`0x145322250`). */
   onMovementModeChanged: ((previous: MovementMode) => void) | null = null;
 
+  /** BP_Character's WalkableFloorZ. */
+  private readonly ownWalkableFloorZ: number;
+
   constructor(
     collision: CollisionWorld,
     capsule: Capsule,
@@ -154,6 +170,7 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
     params: Partial<StockParams> = {}
   ) {
     super(collision, capsule, location, params);
+    this.ownWalkableFloorZ = this.params.walkableFloorZ;
     this.applyTuning();
   }
 
@@ -166,7 +183,7 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
     return this.tuning.properties.type.chassisType === 'Monowheel';
   }
 
-  /** RotationRate.Yaw through RotationRateYawChannel (no buffs). */
+  /** RotationRate.Yaw, before RotationRateYawChannel. */
   get rotationRateYaw(): number {
     return this.params.rotationRateYaw;
   }
@@ -181,7 +198,11 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
     // ground WRF's CalcVelocity brakes with friction 0 (step 3, item 10).
     this.params.useSeparateBrakingFriction = true;
     this.params.brakingFriction = 0;
-    if (this.monowheel) this.params.walkableFloorZ = WALKABLE_FLOOR_Z;
+    // SetMovementType (`0x1455a2ee5`) writes the type's into the CMC.
+    this.params.perchRadiusThreshold = f32(
+      this.properties.type.perchRadiusThreshold
+    );
+    this.applyWalkableFloorAngle();
     const air = this.tuning.airControl;
     if (air?.overrideAirControl) {
       // The Jump Jet's setup writes them into the CMC once (step 5).
@@ -193,6 +214,22 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
         air.airControlBoostVelocityThreshold
       );
     }
+  }
+
+  /** Set or clear the walkable floor angle's override (`0x1455a3c00`). */
+  setWalkableFloorAngleOverride(angle: number | null): void {
+    this.walkableFloorAngleOverride = angle;
+    this.applyWalkableFloorAngle();
+  }
+
+  /** `0x14559e110`: the override, else the monowheel's 50 degrees, else
+   * BP_Character's own. */
+  private applyWalkableFloorAngle(): void {
+    const angle =
+      this.walkableFloorAngleOverride ??
+      (this.monowheel ? WALKABLE_FLOOR_ANGLE : null);
+    this.params.walkableFloorZ =
+      angle === null ? this.ownWalkableFloorZ : walkableFloorZ(angle);
   }
 
   // ---- Facing ----
@@ -416,6 +453,34 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
     super.physWalking(deltaTime, iterations);
   }
 
+  /** WRF ShouldCatchAir (`0x1455a49a0`): under Throttle Burst the
+   * monowheel leaves the ground when its last ground move rose and the new
+   * floor, though walkable, is over 4 cm below. */
+  override shouldCatchAir(
+    oldFloor: FindFloorResult,
+    newFloor: FindFloorResult
+  ): boolean {
+    return (
+      this.monowheel &&
+      oldFloor.isWalkableFloor() &&
+      newFloor.isWalkableFloor() &&
+      this.monowheelTakeoffEnablers.active &&
+      f32(this.groundMoveVelocity.z) > MIN_LAUNCH_UPWARD_SPEED &&
+      newFloor.getDistanceToFloor() > CATCH_AIR_FLOOR_DIST
+    );
+  }
+
+  /** WRF HandleWalkingOffLedge (`0x145594340`): stock, then the monowheel's
+   * launch under Throttle Burst. Without it the fall starts level. */
+  override handleWalkingOffLedge(): void {
+    super.handleWalkingOffLedge();
+    if (this.monowheel && this.monowheelTakeoffEnablers.active)
+      this.velocity = ledgeLaunchVelocity(
+        this.groundMoveVelocity,
+        this.velocity
+      );
+  }
+
   override moveAlongFloor(
     inVelocity: Vec3,
     deltaSeconds: number,
@@ -555,17 +620,29 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
         ? [
             {
               name: 'Walkable floor angle',
-              value: `${WALKABLE_FLOOR_ANGLE} deg (WalkableFloorZ ${WALKABLE_FLOOR_Z.toFixed(4)})`,
+              value: `${this.walkableFloorAngleOverride ?? WALKABLE_FLOOR_ANGLE} deg (WalkableFloorZ ${s.walkableFloorZ.toFixed(4)})`,
               source: 'finding' as const,
-              note: "the monowheel's, in place of BP_Character's WalkableFloorZ (0x14559e110)",
+              note: "the monowheel's 50, in place of BP_Character's WalkableFloorZ (0x14559e110); Throttle Burst's while it runs (0x1455a3c00)",
+            },
+            {
+              name: 'Takeoff',
+              value: `${this.monowheelTakeoffEnablers.active ? 'enabled' : 'off'}; over ${CATCH_AIR_FLOOR_DIST} cm above the next floor, at up to ${MAX_RAMP_LAUNCH_ANGLE} deg`,
+              source: 'finding' as const,
+              note: 'only under Throttle Burst, from a move that rose: it leaves with the ground move (ShouldCatchAir 0x1455a49a0, HandleWalkingOffLedge 0x145594340; findings/static-mw2-2026-12-15.md A); without the burst it walks down within MaxStepHeight or falls level',
             },
           ]
         : []),
       {
+        name: 'PerchRadiusThreshold',
+        value: `${s.perchRadiusThreshold} cm (PerchAdditionalHeight ${s.perchAdditionalHeight})`,
+        source: 'data',
+        note: `MovementType.json ${p.type.id} perch_radius_threshold (400 when absent, the type's C++ default), which SetMovementType writes over BP_Character's (0x1455a2ee5)`,
+      },
+      {
         name: 'Air speed limit',
-        value: `${Math.round(p.maxFallingSpeed)} cm/s`,
+        value: `${Math.round(this.applyMaxSpeedChannel(p.maxFallingSpeed))} cm/s`,
         source: 'finding',
-        note: 'MaxFallingSpeed (step 4)',
+        note: 'MaxSpeedChannel of MaxFallingSpeed (step 4)',
       },
       {
         name: 'Air braking',
