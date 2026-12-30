@@ -110,9 +110,11 @@ Until then:
 - The Exporter moves whole into `apps/exporter`, mapper included, and keeps downloading a
   published `WRFrontiersDB-CUE4Parse` release. **Not in this phase:** splitting out
   `apps/mapper` (phase 2) and moving in `apps/cue4parse` (phase 6); see ADR-0027.
-- [ ] Convert loose `src/` modules into `src/wrfdb_<app>/` packages (ADR-0003).
-- [ ] uv workspace with exact pins (started with the bot; the other apps join as they
-      become packages, and the server's bot moves to `uv.lock` once the server has uv);
+- [ ] Convert loose `src/` modules into `src/wrfdb_<app>/` packages (ADR-0003). Done: bot,
+      Exporter. Still to do: Parser, Orchestrator, News-Scraper.
+- [ ] uv workspace with exact pins (the bot and the Exporter are in; the other apps join as
+      they become packages, and the server moves to `uv.lock` once it has uv, which also
+      ends the need for the Exporter's `src/run.py` launcher);
       npm workspaces with exact pins. `packages/design`
       replaces the submodule when the Discount Visualizer merges into the Site (phase 4).
 - [ ] Drop the Exporter's Windows-only code.

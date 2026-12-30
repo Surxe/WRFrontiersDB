@@ -4,17 +4,9 @@ import tempfile
 import shutil
 from pathlib import Path
 from unittest.mock import patch, MagicMock, mock_open
-import sys
 
-# Add the src directory to the Python path to import steam modules
-src_path = os.path.join(os.path.dirname(__file__), '..', '..', 'src')
-sys.path.insert(0, src_path)
 
-# Import directly from the src.steam.run_depot_downloader module to avoid conflicts
-import importlib.util
-spec = importlib.util.spec_from_file_location("src_run_depot_downloader", os.path.join(src_path, "steam", "run_depot_downloader.py"))
-src_run_depot_downloader = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(src_run_depot_downloader)
+from wrfdb_exporter.steam import run_depot_downloader as src_run_depot_downloader
 
 DepotDownloader = src_run_depot_downloader.DepotDownloader
 

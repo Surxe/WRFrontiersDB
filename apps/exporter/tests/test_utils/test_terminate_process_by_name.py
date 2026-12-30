@@ -13,20 +13,12 @@ and deterministic behavior without actually terminating system processes.
 """
 
 import unittest
-import sys
 import os
 import subprocess
 from unittest.mock import Mock, patch, MagicMock
 
-# Add the src directory to the Python path to import utils
-src_path = os.path.join(os.path.dirname(__file__), '..', '..', 'src')
-sys.path.insert(0, src_path)
 
-# Import directly from the src.utils module to avoid conflicts with tests.utils
-import importlib.util
-spec = importlib.util.spec_from_file_location("src_utils", os.path.join(src_path, "utils.py"))
-src_utils = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(src_utils)
+from wrfdb_exporter import utils as src_utils
 
 terminate_process_by_name = src_utils.terminate_process_by_name
 

@@ -1,5 +1,3 @@
-# Add parent dir to sys path
-import sys
 import os
 import time
 import zipfile
@@ -10,9 +8,10 @@ from urllib.request import urlopen, Request
 from urllib.error import URLError, HTTPError
 import json
 from typing import Optional, Union, List
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from loguru import logger
+
+from wrfdb_exporter.paths import BATCH_EXPORT_TOOLS_DIR, DEPOT_DOWNLOADER_DIR, UE4SS_DIR
 
 
 class DependencyManager:
@@ -452,7 +451,7 @@ class DependencyManager:
 
 # Where the export tool is installed, and its executable name (".exe" added on Windows).
 BATCH_EXPORT_REPO = "WRFrontiersDB-CUE4Parse"
-BATCH_EXPORT_DIR = Path(__file__).parent / "batch_export" / BATCH_EXPORT_REPO
+BATCH_EXPORT_DIR = BATCH_EXPORT_TOOLS_DIR / BATCH_EXPORT_REPO
 
 
 def install_batch_export(output_path: Optional[Union[str, Path]] = None, force: bool = False, release: str = "latest") -> bool:
@@ -472,7 +471,7 @@ def install_batch_export(output_path: Optional[Union[str, Path]] = None, force: 
     if output_path is None:
         output_path = BATCH_EXPORT_DIR
 
-    from utils import get_platform_key, executable_name
+    from wrfdb_exporter.utils import get_platform_key, executable_name
 
     plat = get_platform_key()  # e.g. "linux-x64", "windows-x64"
 
@@ -506,10 +505,9 @@ def install_depot_downloader(output_path: Optional[Union[str, Path]] = None, for
         force (bool): Force download even if same version exists
     """
     if output_path is None:
-        script_dir = Path(__file__).parent
-        output_path = script_dir / "steam" / "DepotDownloader"
+        output_path = DEPOT_DOWNLOADER_DIR
     
-    from utils import get_platform_key, executable_name
+    from wrfdb_exporter.utils import get_platform_key, executable_name
 
     dm = DependencyManager()
     try:
@@ -547,8 +545,7 @@ def install_ue4ss(output_path: Optional[Union[str, Path]] = None, force: bool = 
         force (bool): Force download even if same version exists
     """
     if output_path is None:
-        script_dir = Path(__file__).parent
-        output_path = script_dir / "mapper" / "ue4ss"
+        output_path = UE4SS_DIR
 
     output_path = Path(output_path)
 

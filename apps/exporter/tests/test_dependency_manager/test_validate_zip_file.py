@@ -4,17 +4,9 @@ import tempfile
 import zipfile
 from pathlib import Path
 from unittest.mock import patch, MagicMock
-import sys
 
-# Add the src directory to the Python path to import dependency_manager
-src_path = os.path.join(os.path.dirname(__file__), '..', '..', 'src')
-sys.path.insert(0, src_path)
 
-# Import directly from the src.dependency_manager module to avoid conflicts
-import importlib.util
-spec = importlib.util.spec_from_file_location("src_dependency_manager", os.path.join(src_path, "dependency_manager.py"))
-src_dependency_manager = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(src_dependency_manager)
+from wrfdb_exporter import dependency_manager as src_dependency_manager
 
 DependencyManager = src_dependency_manager.DependencyManager
 

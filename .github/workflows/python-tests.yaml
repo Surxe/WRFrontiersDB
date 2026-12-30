@@ -22,8 +22,9 @@ jobs:
       matrix:
         include:
           - app: exporter
-            install: pip install -r requirements.txt
-            test: python -m unittest discover -s tests -p "test_*.py" -v
+            python: '3.13'   # in the uv workspace: installs exactly what uv.lock says
+            install: pip install uv==0.13.0 && uv sync --locked --package wrfdb-exporter
+            test: uv run --no-sync python -m unittest discover -s tests -p "test_*.py" -v
           - app: parser
             install: pip install -r requirements.txt
             test: python -m unittest discover -s tests -p "test_*.py" -v
@@ -31,7 +32,7 @@ jobs:
             install: pip install -r requirements.txt
             test: python -m unittest discover -s tests -p "test_*.py" -v
           - app: bot
-            python: '3.13'   # in the uv workspace: installs exactly what uv.lock says
+            python: '3.13'   # in the uv workspace
             install: pip install uv==0.13.0 && uv sync --locked --package wrfdb-bot --extra dev
             test: uv run --no-sync pytest -q
           - app: news-scraper

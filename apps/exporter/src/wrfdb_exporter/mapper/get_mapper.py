@@ -1,19 +1,18 @@
-# Add two levels of parent dirs to sys path
 import sys
 import os
 import time
 import shutil
 from typing import Optional
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from optionsconfig import init_options, Options
-from utils import clear_dir, wait_for_process_ready_for_injection, terminate_process_by_name, terminate_process_object, is_admin
-from mapper.simple_injector import inject_dll_into_process
+from wrfdb_exporter.paths import MAPPER_TOOLS_DIR
+from wrfdb_exporter.utils import clear_dir, wait_for_process_ready_for_injection, terminate_process_by_name, terminate_process_object, is_admin
+from wrfdb_exporter.mapper.simple_injector import inject_dll_into_process
 from loguru import logger
 import subprocess
 
 def get_dll_path() -> str:
-    dll_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'mapper', 'Dumper-7.dll')
+    dll_path = str(MAPPER_TOOLS_DIR / 'Dumper-7.dll')
     if not os.path.exists(dll_path):
         raise Exception(f"DLL file not found: {dll_path}")
     logger.info(f"DLL file confirmed: {dll_path}")
@@ -214,7 +213,7 @@ def main(options: Optional[Options] = None) -> str:
     # Linux: use UE4SS via umu-run instead of Windows DLL injection
     import platform
     if platform.system().lower() == 'linux':
-        from mapper.linux_mapper import main as linux_main
+        from wrfdb_exporter.mapper.linux_mapper import main as linux_main
         return linux_main(options)
 
     # Construct shipping executable path from steam download path

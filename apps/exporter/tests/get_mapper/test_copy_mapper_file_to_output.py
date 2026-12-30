@@ -3,12 +3,8 @@ import os
 import tempfile
 import shutil
 from unittest.mock import patch, MagicMock
-import sys
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..', 'src'))
 
-# Import from the src directory
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'src')))
-from mapper.get_mapper import copy_mapper_file_to_output
+from wrfdb_exporter.mapper.get_mapper import copy_mapper_file_to_output
 
 
 class TestCopyMapperFileToOutput(unittest.TestCase):
@@ -59,7 +55,7 @@ class TestCopyMapperFileToOutput(unittest.TestCase):
         self.assertIsNone(result)
         self.assertFalse(os.path.exists(self.output_file))
     
-    @patch('mapper.get_mapper.logger')
+    @patch('wrfdb_exporter.mapper.get_mapper.logger')
     def test_copy_mapper_file_logs_error_on_missing_source(self, mock_logger):
         """Test that error is logged when source file is missing"""
         nonexistent_source = os.path.join(self.test_dir, "nonexistent.usmap")
@@ -71,7 +67,7 @@ class TestCopyMapperFileToOutput(unittest.TestCase):
         error_msg = mock_logger.error.call_args[0][0]
         self.assertIn("Source mapper file does not exist", error_msg)
     
-    @patch('mapper.get_mapper.logger')
+    @patch('wrfdb_exporter.mapper.get_mapper.logger')
     def test_copy_mapper_file_logs_success(self, mock_logger):
         """Test that success is logged when file is copied"""
         result = copy_mapper_file_to_output(self.source_file, self.output_file)
@@ -84,7 +80,7 @@ class TestCopyMapperFileToOutput(unittest.TestCase):
         self.assertIn(self.output_file, info_msg)
     
     @patch('shutil.copy2')
-    @patch('mapper.get_mapper.logger')
+    @patch('wrfdb_exporter.mapper.get_mapper.logger')
     def test_copy_mapper_file_handles_copy_exception(self, mock_logger, mock_copy):
         """Test copy_mapper_file_to_output handles shutil.copy2 exceptions"""
         mock_copy.side_effect = PermissionError("Permission denied")
@@ -113,7 +109,7 @@ class TestCopyMapperFileToOutput(unittest.TestCase):
         self.assertEqual(content, "test mapper content")
     
     @patch('os.makedirs')
-    @patch('mapper.get_mapper.logger')
+    @patch('wrfdb_exporter.mapper.get_mapper.logger')
     def test_copy_mapper_file_handles_makedirs_exception(self, mock_logger, mock_makedirs):
         """Test copy_mapper_file_to_output handles os.makedirs exceptions"""
         mock_makedirs.side_effect = PermissionError("Cannot create directory")

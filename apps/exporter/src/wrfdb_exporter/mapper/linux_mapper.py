@@ -30,10 +30,8 @@ from typing import Optional
 from loguru import logger
 from optionsconfig import Options
 
-from mapper.ue4ss_deployer import deploy as deploy_ue4ss, get_mappings_dir
-
-# Directory for launcher output logs (repo-root/logs, alongside default.log)
-_LOGS_DIR = Path(__file__).resolve().parents[2] / "logs"
+from wrfdb_exporter.mapper.ue4ss_deployer import deploy as deploy_ue4ss, get_mappings_dir
+from wrfdb_exporter.paths import LOGS_DIR
 
 # Relative path from steam_game_download_dir to Win64 directory
 _WIN64_REL = os.path.join("13_2017027", "WRFrontiers", "Binaries", "Win64")
@@ -186,7 +184,7 @@ def main(options: Options) -> str:
         # Proton/Wine/vkd3d/Vulkan errors) is exactly what we need when the dump
         # fails.
         env = _build_env(options)
-        umu_log_path = _LOGS_DIR / "umu-run.log"
+        umu_log_path = LOGS_DIR / "umu-run.log"
         umu_log_path.parent.mkdir(parents=True, exist_ok=True)
         umu_log = open(umu_log_path, "w")
 

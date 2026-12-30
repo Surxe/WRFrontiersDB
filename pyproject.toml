@@ -5,6 +5,7 @@
 #
 # An app joins once it is a real package, src/wrfdb_<app>/: the environment is shared, so
 # loose src/ modules with the same name would collide. Until then it keeps its own .venv,
-# made by tools/setup.sh. The bot has that one too: the server runs it from apps/bot/.venv.
+# made by tools/setup.sh. The bot and the Exporter have that one too: the server runs them
+# from it.
 [tool.uv.workspace]
-members = ["apps/bot"]
+members = ["apps/bot", "apps/exporter"]

@@ -1,13 +1,9 @@
 import unittest
 import os
 from unittest.mock import patch
-import sys
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..', 'src'))
 
-# Import from the src directory
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'src')))
 from pathlib import Path
-from mapper import linux_mapper
+from wrfdb_exporter.mapper import linux_mapper
 
 
 class TestBuildLaunchCmd(unittest.TestCase):

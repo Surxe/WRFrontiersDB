@@ -108,7 +108,7 @@ cd WRFrontiersDB/apps/exporter
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # Linux:   source .venv/bin/activate
-pip install -r requirements.txt
+pip install -e .
 ```
 
 3. Copy and configure the environment file:
@@ -141,7 +141,7 @@ one-time host setup, separate from the exporter itself.
 Install these system packages (names shown for Debian/Ubuntu; adjust for your
 distro):
 
-- **Python 3.8+** with `venv` — `python3 python3-venv`
+- **Python 3.13** with `venv` — `python3 python3-venv`
 - **umu-launcher** — install from the
   [umu-launcher releases](https://github.com/Open-Wine-Components/umu-launcher/releases)
   (a `.deb` is provided for Debian/Ubuntu; other distros have their own
@@ -417,7 +417,7 @@ problems (`<Win64>` = `<STEAM_GAME_DOWNLOAD_DIR>/13_2017027/WRFrontiers/Binaries
      a graphical session, not a bare SSH shell.
    - UE4SS log shows `PS scan timed out` / `Failed to find FText::FText` — the
      game updated and the bundled AOB no longer matches; the
-     `FText_Constructor.lua` signature in `src/mapper/ue4ss_deployer.py` needs
+     `FText_Constructor.lua` signature in `src/wrfdb_exporter/mapper/ue4ss_deployer.py` needs
      re-deriving.
    - UE4SS log shows `Engine version is not supported` — the pinned UE4SS
      `experimental-latest` build predates the game's engine version; update it.
@@ -432,7 +432,7 @@ problems (`<Win64>` = `<STEAM_GAME_DOWNLOAD_DIR>/13_2017027/WRFrontiers/Binaries
 
 ## Contributing
 
-* After making changes to `options_schema.py`, rerun `build/docs.py` to rebuild the `.env.example` and `README.md`
+* After making changes to `src/wrfdb_exporter/options_schema.py`, rerun `build/docs.py` to rebuild the `.env.example` and `README.md`
 * Follow standards set by `STANDARDS.md`
 
 
