@@ -29,11 +29,6 @@ pnpm-debug.log*
 notes.md
 personal/
 
-# Per-tool agent dirs (mirrors of .agents/, recreated by .agents/setup-symlinks.sh)
-.claude/
-.windsurf/
-.cursor/
-
 # Application
 WRFrontiersDB-Data
 public/WRFrontiersDB-Data
