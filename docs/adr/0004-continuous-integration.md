@@ -99,7 +99,8 @@ metadata, or add a test that compares the two.
 **Defaulted 2026-12-08:** The filter map stays hand-written, for readability, and a unit
 test derives the dependency graph from `pyproject.toml` and `package.json` and fails
 when the map disagrees. Generating the map adds a build step for a file that changes
-rarely.
+rarely. Built 2026-12-29: `.github/path-filters.yaml`, checked by
+`tools/ci/test_path_filters.py`.
 
 ### G-0004-2. The Site cannot be built in CI without data
 
@@ -172,6 +173,23 @@ tests may depend on game exports, a Data checkout, Proton or a GPU (the Site has
 `HEAVY_TESTS` switch; the Exporter has 21 test files around a step that launches the
 game). Which tests can run on a hosted runner has not been inventoried. Those that
 cannot need a marker and a place to run (staging).
+
+**Resolved 2026-12-29:** Every existing test can run on a hosted runner, given the public
+Data checkout, and none needs a game export, Proton or a GPU: the tests around those
+steps use fakes. Counted in the first run of `ci.yaml`:
+
+| App | Run | Not run |
+|---|---|---|
+| Bot | 119 | 0 |
+| Exporter | 212 | 2, Windows only (they go with the Exporter's Windows code) |
+| News-Scraper | 5 | 0 |
+| Orchestrator | 120 | 0 |
+| Parser | 418 | 0 |
+| Site | 1485 | 4, cases of a recording test that do not apply to that recording |
+
+The Site's `*.heavy.ts` (every chassis on every map) is left out for its length, not its
+needs: run it by hand with `npm run vitest:heavy`. The steps that the fakes stand in for
+(Steam download, mapper, publishing) are covered only by a run on the server.
 
 ### G-0004-5. Pipeline commits against a protected branch
 
