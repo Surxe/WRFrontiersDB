@@ -9,24 +9,18 @@ import argparse
 import contextlib
 import functools
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-SRC_DIR = ROOT_DIR / "src"
-sys.path.insert(0, str(ROOT_DIR))
-sys.path.insert(0, str(SRC_DIR))
-
-import discount  # noqa: E402
-import gh_runs  # noqa: E402
-from discount_report import DiscountReport  # noqa: E402
-from optionsconfig import ArgumentWriter  # noqa: E402
-from repos import Repos  # noqa: E402
-from stages import discount as discount_stage  # noqa: E402
+from wrfdb_orchestrator import discount
+from wrfdb_orchestrator import gh_runs
+from wrfdb_orchestrator.discount_report import DiscountReport
+from optionsconfig import ArgumentWriter
+from wrfdb_orchestrator.repos import Repos
+from wrfdb_orchestrator.stages import discount as discount_stage
 
 @contextlib.contextmanager
 def _null_sink(path):

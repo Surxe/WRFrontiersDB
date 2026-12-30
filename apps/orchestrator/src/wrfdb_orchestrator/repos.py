@@ -9,9 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-# apps/ of the checkout this file is in (apps/orchestrator/src/repos.py), so a
-# worktree runs its own Exporter, Parser, Site and News-Scraper.
-APPS_DIR = Path(__file__).resolve().parents[2]
+from wrfdb_orchestrator.paths import APPS_DIR
 
 
 class Repos:

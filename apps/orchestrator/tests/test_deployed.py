@@ -8,18 +8,14 @@ Run: .venv/bin/python -m unittest discover -s tests -v
 from __future__ import annotations
 
 import dataclasses
-import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR / "src"))
-
-import deploy_record  # noqa: E402
-import deployed  # noqa: E402
-from deploy_record import DeployRecordError  # noqa: E402
+from wrfdb_orchestrator import deploy_record
+from wrfdb_orchestrator import deployed
+from wrfdb_orchestrator.deploy_record import DeployRecordError
 
 MAIN = "m" * 40
 OLD = "o" * 40

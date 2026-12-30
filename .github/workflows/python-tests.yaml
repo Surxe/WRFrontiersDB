@@ -1,6 +1,5 @@
 # Tests for the Python apps, each in its own folder. An app in the uv workspace (see the
-# root pyproject.toml) installs from uv.lock; the others from their own requirements, as
-# their own repositories did before the merge.
+# root pyproject.toml) installs from uv.lock; the News-Scraper needs no packages.
 name: Python tests
 
 on:
@@ -30,8 +29,9 @@ jobs:
             install: pip install uv==0.13.0 && uv sync --locked --package wrfdb-parser
             test: uv run --no-sync python -m unittest discover -s tests -p "test_*.py" -v
           - app: orchestrator
-            install: pip install -r requirements.txt
-            test: python -m unittest discover -s tests -p "test_*.py" -v
+            python: '3.13'   # in the uv workspace
+            install: pip install uv==0.13.0 && uv sync --locked --package wrfdb-orchestrator
+            test: uv run --no-sync python -m unittest discover -s tests -p "test_*.py" -v
           - app: bot
             python: '3.13'   # in the uv workspace
             install: pip install uv==0.13.0 && uv sync --locked --package wrfdb-bot --extra dev

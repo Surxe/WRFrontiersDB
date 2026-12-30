@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-import sys
 import unittest
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT_DIR / "src"))
+from wrfdb_orchestrator.repos import Repos
 
-from repos import Repos  # noqa: E402
-
-APPS = ROOT_DIR.parent
+APPS = Path(__file__).resolve().parents[2]
 
 
 class ReposTests(unittest.TestCase):

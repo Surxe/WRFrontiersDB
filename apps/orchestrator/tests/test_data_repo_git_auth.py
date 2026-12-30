@@ -8,18 +8,12 @@ from __future__ import annotations
 
 import base64
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-SRC_DIR = ROOT_DIR / "src"
-sys.path.insert(0, str(ROOT_DIR))
-sys.path.insert(0, str(SRC_DIR))
-
-import data_repo  # noqa: E402
+from wrfdb_orchestrator import data_repo
 
 FAKE_PAT = "github_pat_FAKE0000000000000000"
 PLAIN_URL = "https://github.com/Surxe/WRFrontiersDB-Data.git"

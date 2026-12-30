@@ -18,8 +18,8 @@ dispatches the Site CI/Pages workflow, so a build break stops the pipeline cheap
 
 from __future__ import annotations
 
-from logging_stream import RunLogger, run_streamed
-from repos import Repos
+from wrfdb_orchestrator.logging_stream import RunLogger, run_streamed
+from wrfdb_orchestrator.repos import Repos
 
 
 def run(options, repos: Repos, game_version: str, runlog: RunLogger) -> int:

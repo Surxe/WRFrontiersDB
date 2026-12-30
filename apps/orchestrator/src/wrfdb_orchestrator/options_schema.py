@@ -5,7 +5,7 @@ from pathlib import Path
 # Patterns
 * **should_** - Stage gate flags (e.g., `should_export`). If every should_ option
   resolves to False, optionsconfig treats them all as True (no flags = full run).
-* All stage paths are DERIVED from WRF_ROOT in src/repos.py; the only path knobs
+* All stage paths are DERIVED from WRF_ROOT in src/wrfdb_orchestrator/repos.py; the only path knobs
   here are WRF_ROOT itself and REPOS_DIR. Secrets are overlaid from
   ~dev/.config/wrf-orchestrator/secrets.env and passed to sub-repos via env.
 """
@@ -151,8 +151,8 @@ OPTIONS_SCHEMA = {
         "section": "Patch",
         "help": "Version id of the patch being processed, as yyyy-mm-dd[-N]. Names "
                 "the .usmap, the data archive dir, and the Parser push. By default "
-                "the probe derives it from the manifest's unix timestamp (UTC day); "
-                "a 2nd+ patch on the same day gets a -N suffix (-1, -2, ...). Pass "
+                "the probe derives it from the UTC day it first saw the new manifest "
+                "GID; a 2nd+ patch on the same day gets a -N suffix (-1, -2, ...). Pass "
                 "explicitly to override.",
         "example": "2026-08-22",
     },

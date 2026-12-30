@@ -6,23 +6,17 @@ Run: .venv/bin/python -m unittest discover -s tests -v
 
 from __future__ import annotations
 
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-SRC_DIR = ROOT_DIR / "src"
-sys.path.insert(0, str(ROOT_DIR))
-sys.path.insert(0, str(SRC_DIR))
-
-import preflight  # noqa: E402
-import run  # noqa: E402
-from repos import Repos  # noqa: E402
-from stages import export as export_stage  # noqa: E402
-from stages import parse as parse_stage  # noqa: E402
+from wrfdb_orchestrator import preflight
+from wrfdb_orchestrator import run
+from wrfdb_orchestrator.repos import Repos
+from wrfdb_orchestrator.stages import export as export_stage
+from wrfdb_orchestrator.stages import parse as parse_stage
 
 VERSION = "2026-10-06"
 

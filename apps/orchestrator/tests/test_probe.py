@@ -11,18 +11,14 @@ from __future__ import annotations
 import json
 import os
 import stat
-import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR / "src"))
-
-import probe  # noqa: E402
-from probe import ProbeError  # noqa: E402
+from wrfdb_orchestrator import probe
+from wrfdb_orchestrator.probe import ProbeError
 
 GID = "822505689140754553"
 OLD_GID = "5201536607974914215"

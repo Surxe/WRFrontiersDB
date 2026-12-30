@@ -110,11 +110,13 @@ Until then:
 - The Exporter moves whole into `apps/exporter`, mapper included, and keeps downloading a
   published `WRFrontiersDB-CUE4Parse` release. **Not in this phase:** splitting out
   `apps/mapper` (phase 2) and moving in `apps/cue4parse` (phase 6); see ADR-0027.
-- [ ] Convert loose `src/` modules into `src/wrfdb_<app>/` packages (ADR-0003). Done: bot,
-      Exporter, Parser. Still to do: Orchestrator, News-Scraper.
-- [ ] uv workspace with exact pins (the bot, Exporter and Parser are in; the others join as
-      they become packages, and the server moves to `uv.lock` once it has uv, which also
-      ends the need for the Exporter's and Parser's `src/run.py` launchers);
+- [x] Convert loose `src/` modules into `src/wrfdb_<app>/` packages (ADR-0003). Done: bot,
+      Exporter, Parser, Orchestrator. The News-Scraper is not packaged: it folds into the
+      Orchestrator in phase 2, and its `scripts/` stay where they are until then.
+- [ ] uv workspace with exact pins (all the packages are in; the server moves to `uv.lock` once
+      it has uv, which also ends the need for the launchers: the Exporter's and Parser's
+      `src/run.py`, and the Orchestrator's five in `src/`, which systemd units,
+      `bin/wrf-deployed` and the `send-test-email` skill start);
       npm workspaces with exact pins. `packages/design`
       replaces the submodule when the Discount Visualizer merges into the Site (phase 4).
 - [ ] Drop the Exporter's Windows-only code.
@@ -161,6 +163,9 @@ Needs the answers from G-0025-4 first.
       G-0012-4, G-0012-6, G-0012-9); the new run report
       (G-0024-2); the discount watch and mapping (G-0017-1, G-0017-3, G-0017-4,
       G-0017-7, G-0017-9).
+- [ ] Fold the News-Scraper into the Orchestrator as its discount watch (ADR-0003): the
+      code of its `scripts/`, not its post archive, which goes into the state snapshot
+      (ADR-0012).
 - [ ] Classify every existing error-level log call as blocking or not (G-0011-1).
 
 **Done when:** the pipeline, run on the server, produces a database that passes the

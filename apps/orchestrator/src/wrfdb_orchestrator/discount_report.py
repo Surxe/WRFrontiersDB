@@ -8,7 +8,7 @@ the Discount-Visualizer, and how the visualizer's GitHub Actions run ended.
 
 from __future__ import annotations
 
-from report import RunReport
+from wrfdb_orchestrator.report import RunReport
 
 
 class DiscountReport(RunReport):
