@@ -35,7 +35,6 @@ import re
 import struct
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 import numpy as np
@@ -618,7 +617,7 @@ def build(scene: Scene, profiles: CollisionProfiles, modes: Dict[str, List[str]]
     if navmesh is not None and volumes:
         enclosing = enclosing_volume_flags(np.array([volume[2] for volume in volumes]),
                                            np.array([volume[3] for volume in volumes]), *navmesh)
-        for (list_name, first, _, hull_count), bake_flags in zip(volumes, enclosing):
+        for (list_name, first, _, hull_count), bake_flags in zip(volumes, enclosing, strict=True):
             extra = (FLAG_BOUNDARY if bake_flags & FLAG_MAP_BOUNDARY else 0) | (FLAG_CEILING if bake_flags & FLAG_MAP_CEILING else 0)
             for row in out.meta[list_name][first:first + hull_count]:
                 row[1] |= extra
@@ -648,7 +647,7 @@ def _library(blob: bytearray, library: _Library) -> dict:
     vertices = np.concatenate(library.vertices) if library.vertices else np.zeros((0, 3), np.float32)
     triangles = np.concatenate(library.triangles) if library.triangles else np.zeros((0, 3), np.uint32)
     ranges, vertex, triangle = [], 0, 0
-    for item_vertices, item_triangles in zip(library.vertices, library.triangles):
+    for item_vertices, item_triangles in zip(library.vertices, library.triangles, strict=True):
         ranges.append([vertex, len(item_vertices), triangle, len(item_triangles)])
         vertex += len(item_vertices)
         triangle += len(item_triangles)

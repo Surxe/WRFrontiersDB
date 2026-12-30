@@ -1,4 +1,3 @@
-import os
 from wrfdb_parser.parse.parsers.object import ParseObject
 
 class ScrapReward(ParseObject):

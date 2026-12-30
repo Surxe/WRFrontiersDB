@@ -7,11 +7,8 @@ from typing import Literal
 from wrfdb_parser.parse.parsers.localization import Localization
 from wrfdb_parser.parse.parsers.module import Module
 from wrfdb_parser.parse.parsers.module_type import ModuleType
-from wrfdb_parser.parse.parsers.module_category import ModuleCategory
-from wrfdb_parser.parse.parsers.module_rarity import ModuleRarity
 from wrfdb_parser.parse.parsers.character_module import CharacterModule
 from wrfdb_parser.parse.parsers.module_socket_type import ModuleSocketType
-from wrfdb_parser.parse.parsers.module_type import ModuleType
 from wrfdb_parser.parse.parsers.module_stat import ModuleStat
 from wrfdb_parser.parse.parsers.upgrade_cost import UpgradeCost
 from wrfdb_parser.parse.parsers.scrap_reward import ScrapReward
@@ -300,9 +297,9 @@ class Analysis:
                         standard_cost_and_scrap[module_rarity_ref][level][currency_ref]['upgrade_cost'] = most_frequent_upgrade_cost
 
         # Then, ensure upgrade_cost and scrap_reward in each entry, default to 0 otherwise
-        for module_rarity_ref, levels_data in standard_cost_and_scrap.items():
-            for level, currency_data in levels_data.items():
-                for currency_ref, cost_and_scrap in currency_data.items():
+        for levels_data in standard_cost_and_scrap.values():
+            for currency_data in levels_data.values():
+                for cost_and_scrap in currency_data.values():
                     if 'upgrade_cost' not in cost_and_scrap:
                         cost_and_scrap['upgrade_cost'] = 0
                     if 'scrap_reward' not in cost_and_scrap:
@@ -942,7 +939,7 @@ class Analysis:
     
     def analyze_shoulder_profiles(self):
         profiles = {}
-        for module_id, module in Module.objects.items():
+        for module in Module.objects.values():
             if 'Shoulder' not in module.id:
                 continue
                 

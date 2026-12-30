@@ -1,5 +1,4 @@
 import unittest
-import os
 import tempfile
 import zipfile
 import shutil
@@ -88,7 +87,7 @@ class TestExtractZip(unittest.TestCase):
         files = {'file1.txt': 'Content 1', 'file2.txt': 'Content 2', 'nested/file3.txt': 'Content 3'}
         self._create_test_zip(self.zip_path, files, use_subdirectory=True)
         
-        with patch.object(src_dependency_manager, 'logger') as mock_logger:
+        with patch.object(src_dependency_manager, 'logger'):
             self.dm._extract_zip(self.zip_path, self.output_path)
             
             # Files should be moved to root level (flattened from the main subdir)

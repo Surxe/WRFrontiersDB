@@ -112,8 +112,9 @@ The movement simulator's 1.0 work happens on `main` too (maintainer, 2026-12-30)
       npm workspaces with exact pins. `packages/design`
       replaces the submodule when the Discount Visualizer merges into the Site (phase 4).
 - [x] Drop the Exporter's Windows-only code.
-- [ ] Root lint and format configuration, then the mass reformat, with no other large pull
-      request open.
+- [x] Root lint configuration for Python (ruff, bug-finding rules only), checked in CI.
+- [ ] The Python mass reformat, with no other large pull request open.
+- [ ] pyright; eslint and prettier at the root, with the npm workspaces.
 - [x] CI: path-scoped jobs and one aggregate check, `ci` (ADR-0004; G-0004-1); inventory
       of tests that cannot run on a hosted runner (G-0004-4: none); `gitleaks`. There is no
       check of the generated question list (G-0004-7).

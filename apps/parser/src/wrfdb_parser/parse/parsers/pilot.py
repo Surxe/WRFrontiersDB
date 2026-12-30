@@ -114,12 +114,12 @@ def parse_pilots(to_file=False):
     for file in os.listdir(pilots_source_path):
         if file == 'DA_Pilot_FiringRange.json':
             continue # guessing this is used as a placeholder when in the firing range, it has dummy values
-        pilot = parse_pilot_wrapper(pilots_source_path, file)
+        parse_pilot_wrapper(pilots_source_path, file)
 
     # Common pilots are in a subdir:
     common_pilots_path = os.path.join(pilots_source_path, "CommonPilots")
     for file in os.listdir(common_pilots_path):
-        pilot = parse_pilot_wrapper(common_pilots_path, file)
+        parse_pilot_wrapper(common_pilots_path, file)
 
     if to_file: # Condition prevents needlessly saving the same data multiple times, as it will also be saved if ran thru parse.py
         Pilot.to_file()

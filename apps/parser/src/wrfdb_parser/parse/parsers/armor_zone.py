@@ -1,4 +1,3 @@
-import os
 from loguru import logger
 
 from wrfdb_parser.parse.parsers.object import ParseObject

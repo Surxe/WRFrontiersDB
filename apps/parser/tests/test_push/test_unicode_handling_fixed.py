@@ -4,9 +4,7 @@ Simple Unicode handling tests for the push module.
 import unittest
 import os
 import tempfile
-import subprocess
-from unittest.mock import Mock, patch, MagicMock
-from pathlib import Path
+from unittest.mock import Mock, patch
 
 
 # Import the push module using proper import

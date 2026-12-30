@@ -1,4 +1,3 @@
-import os
 """Maps: the game's map list, plus the 3D maps cooked from the map export.
 
 The map list is the game's own: the maps the matchmaking queues list
@@ -19,6 +18,8 @@ pins are its persistent level's (``maps/cook.py``); it has no name of its own.
 Spawn pins with a spawn-screen name (the Firing Range's) carry it as ``label``,
 localized here, and ``label_source``, the game's source text.
 """
+
+import os
 import json
 
 import glob

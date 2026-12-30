@@ -1,8 +1,7 @@
 import unittest
-import os
 import tempfile
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 
 from wrfdb_exporter import dependency_manager as src_dependency_manager

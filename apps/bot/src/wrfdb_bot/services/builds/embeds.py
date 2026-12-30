@@ -29,7 +29,7 @@ def reply_kwargs(links: list[BuildLink], data_version: str = '', viewer_url: str
 
 def build_embed(link: BuildLink, data_version: str = '', viewer_url: str | None = None) -> discord.Embed:
     titles = ('Build A', 'Build B') if len(link.builds) > 1 else ('Build',)
-    sections = [f'**{title}**\n' + '\n'.join(map(part_line, build)) for title, build in zip(titles, link.builds)]
+    sections = [f'**{title}**\n' + '\n'.join(map(part_line, build)) for title, build in zip(titles, link.builds, strict=False)]
     embed = discord.Embed(description='\n\n'.join(sections), colour=EMBED_COLOUR)
     if viewer_url:
         embed.title = VIEWER_TITLE

@@ -1,7 +1,5 @@
-import os
 
 from loguru import logger
-from wrfdb_parser.utils import path_to_id, asset_to_asset_path
 from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.currency import Currency, parse_currency
 from wrfdb_parser.parse.parsers.content_unlock import ContentUnlock
@@ -100,13 +98,13 @@ class ProgressionTable(ParseObject):
 
     def _confirm_0(self, data: int):
         if data != 0:
-            logger.error(f"Data structure change, ProgressionTable level attribute is no longer always 0.")
+            logger.error("Data structure change, ProgressionTable level attribute is no longer always 0.")
 
 def parse_progression_table(to_file=False):
     progression_table_path = r"WRFrontiers/Content/Sparrow/Mechanics/DA_ProgressionTable.json"
 
     # Hero pilots are in this dir directly
-    progression_table = ProgressionTable.create_from_asset_path(progression_table_path)
+    ProgressionTable.create_from_asset_path(progression_table_path)
 
     if to_file: # Condition prevents needlessly saving the same data multiple times, as it will also be saved if ran thru parse.py
         ProgressionTable.to_file()

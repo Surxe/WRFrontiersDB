@@ -1,5 +1,4 @@
-import os
-from wrfdb_parser.utils import logger, get_json_data, OPTIONS, join_path
+from wrfdb_parser.utils import get_json_data, OPTIONS, join_path
 
 from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.drop_team import DropTeam

@@ -1,6 +1,6 @@
 import unittest
 import os
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 # Set required environment variables before importing utils to prevent OPTIONS validation errors
 os.environ['SHOULD_PARSE'] = 'false'  # Disable parsing to avoid requiring EXPORT_DIR and OUTPUT_DIR

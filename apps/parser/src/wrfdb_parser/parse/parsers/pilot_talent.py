@@ -1,4 +1,3 @@
-import os
 
 from loguru import logger
 from wrfdb_parser.parse.parsers.ability import p_actor_class

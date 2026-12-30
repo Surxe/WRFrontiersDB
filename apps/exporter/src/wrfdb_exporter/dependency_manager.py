@@ -271,7 +271,7 @@ class DependencyManager:
             logger.info(f"Downloaded {output_path.name} ({file_size} bytes)")
             
         except Exception as e:
-            raise Exception(f"Failed to download single file: {e}")
+            raise Exception(f"Failed to download single file: {e}") from e
 
     def _get_filename_from_url(self, url: str) -> str:
         """Extract filename from URL."""
@@ -280,7 +280,7 @@ class DependencyManager:
     def _download_file(self, url: str, output_path: Path) -> None:
         """Download a file from URL to local path."""
         try:
-            logger.info(f"Downloading file...")
+            logger.info("Downloading file...")
             
             # Create request with user agent to avoid GitHub API restrictions
             req = Request(url, headers={'User-Agent': 'WRFrontiers-Exporter'})
@@ -308,7 +308,7 @@ class DependencyManager:
             logger.info(f"Downloaded {output_path.name} ({actual_size} bytes)")
             
         except (URLError, HTTPError) as e:
-            raise Exception(f"Failed to download file: {e}")
+            raise Exception(f"Failed to download file: {e}") from e
     
     def _get_json_from_url(self, url: str) -> dict:
         """Get JSON data from URL."""
@@ -317,7 +317,7 @@ class DependencyManager:
             with urlopen(req) as response:
                 return json.loads(response.read().decode())
         except (URLError, HTTPError, json.JSONDecodeError) as e:
-            raise Exception(f"Failed to fetch JSON from {url}: {e}")
+            raise Exception(f"Failed to fetch JSON from {url}: {e}") from e
     
     def _validate_zip_file(self, zip_path: Path) -> bool:
         """Validate that the file is a proper ZIP archive."""
@@ -365,7 +365,7 @@ class DependencyManager:
                 logger.info(f"Extracted {len(file_list)} files to {output_path}")
                 
         except Exception as e:
-            raise Exception(f"Failed to extract ZIP file: {e}")
+            raise Exception(f"Failed to extract ZIP file: {e}") from e
     
     def _extract_tar(self, tar_path: Path, output_path: Path) -> None:
         """Extract a .tar.gz/.tgz archive to output directory, preserving perms."""
@@ -391,7 +391,7 @@ class DependencyManager:
                 logger.info(f"Extracted {len(members)} files to {output_path}")
 
         except Exception as e:
-            raise Exception(f"Failed to extract tar.gz file: {e}")
+            raise Exception(f"Failed to extract tar.gz file: {e}") from e
 
     def _flatten_extraction(self, output_path: Path) -> None:
         """

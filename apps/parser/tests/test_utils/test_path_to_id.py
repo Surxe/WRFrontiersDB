@@ -63,7 +63,7 @@ class TestPathToId(unittest.TestCase):
             path_to_id(".")
         
         # These should raise exceptions from path_to_index  
-        with self.assertRaises(Exception):
+        with self.assertRaises(Exception):  # noqa: B017 (the code raises plain Exception)
             path_to_id("no_extension_file")
     
     def test_format_consistency(self):

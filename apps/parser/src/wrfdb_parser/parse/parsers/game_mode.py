@@ -1,5 +1,4 @@
-import os
-from wrfdb_parser.utils import ParseTarget, parse_colon_colon, logger, asset_to_asset_path, asset_to_data, asset_to_asset_path, get_json_data, asset_path_to_file_path_and_index, asset_path_to_data, path_to_id, asset_path_to_file_path, OPTIONS, parse_curve, join_path
+from wrfdb_parser.utils import ParseTarget, parse_colon_colon, logger, asset_to_data, asset_to_asset_path, get_json_data, asset_path_to_file_path_and_index, path_to_id, asset_path_to_file_path, OPTIONS, parse_curve, join_path
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 
 from wrfdb_parser.parse.parsers.object import ParseObject
@@ -70,9 +69,7 @@ class GameMode(ParseObject):
             "ScorePerTitanKill": "value",
             "InitialRobotBlockTimeSeconds": "value",
             "EnemyTeamControlsMoreBeaconsMessageClass": None, #announce
-            "OurTeamCloseToVictoryMessageClass": None, 
             "OurTeamControlsMoreBeaconsMessageClass": None,
-            "EnemyTeamCloseToVictoryMessageClass": None,
             "PointsPerBeaconsDiff": self._p_beacon_pts,
             "TeamControlsMoreBeaconsThreshold": "value",
             "WarpProbeSelectionMethod": parse_colon_colon,

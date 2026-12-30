@@ -1,11 +1,9 @@
-import os
 from wrfdb_parser.parse.parsers.object import ParseObject
 
 from wrfdb_parser.parse.parsers.image import parse_image_asset_path
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 from wrfdb_parser.parse.parsers.customization_type import CustomizationType
 from wrfdb_parser.parse.parsers.customization_rarity import CustomizationRarity
-from wrfdb_parser.parse.parsers.rarity import Rarity
 
 class Decal(ParseObject):
     objects = dict()  # Dictionary to hold all Decal instances

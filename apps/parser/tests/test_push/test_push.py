@@ -6,14 +6,12 @@ import os
 import tempfile
 import shutil
 import subprocess
-from unittest.mock import Mock, patch, MagicMock, call
+from unittest.mock import patch, MagicMock
 from pathlib import Path
 
 
 from wrfdb_parser.push.push import (
-    remove_readonly, run_git_command, clone_data_repo, configure_git_repo,
-    switch_to_target_branch, get_latest_commit_info,
-    update_current_data, push_changes, main
+    remove_readonly, run_git_command, clone_data_repo, update_current_data
 )
 
 

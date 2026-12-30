@@ -1,4 +1,3 @@
-import os
 
 from loguru import logger
 from wrfdb_parser.utils import get_json_data, OPTIONS, parse_colon_colon, join_path
@@ -8,7 +7,7 @@ from wrfdb_parser.parse.parsers.image import Image, parse_image_asset_path
 from wrfdb_parser.parse.parsers.pilot import Pilot
 from wrfdb_parser.parse.parsers.module import Module
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
-from wrfdb_parser.utils import asset_path_to_data, asset_to_data
+from wrfdb_parser.utils import asset_to_data
 
 class CharacterPreset(ParseObject):
     objects = dict()

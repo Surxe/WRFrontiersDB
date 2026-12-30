@@ -1,10 +1,9 @@
-import os
 from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.ability import Ability, p_movement_component, p_collision_component, p_actor_class, p_this_distance_setting
 from wrfdb_parser.parse.parsers.movement_type import MovementType
 from wrfdb_parser.parse.parsers.armor_zone import ArmorZone
 from wrfdb_parser.parse.parsers.chassis_animation import p_chassis_animation
-from wrfdb_parser.utils import ParseTarget, asset_to_data, parse_colon_colon, parse_curve, parse_curve_asset, p_runtime_float_curve, merge_dicts, process_key_to_parser_function, asset_to_asset_path
+from wrfdb_parser.utils import ParseTarget, asset_to_data, parse_colon_colon, parse_curve, p_runtime_float_curve, merge_dicts, process_key_to_parser_function, asset_to_asset_path
 from loguru import logger
 
 class CharacterModule(ParseObject):
@@ -283,8 +282,6 @@ class CharacterModule(ParseObject):
                 "ObstacleDamageModifier": self._p_obstacle_dmg_modifier,
                 "CollisionComponent": p_collision_component,
                 "MovementComponent": self._p_movement_component,
-                "DirectDamage": "value",
-                "AoeDamage": parse_curve,
                 "CanBeTransfused": None,
                 "CollisionProfileName": "value",
                 "MeshComponent": None,
@@ -441,7 +438,6 @@ class CharacterModule(ParseObject):
         props = ballistic_behavior_data["Properties"]
 
         key_to_parser_function = {
-            "bUseFocusComponentAlignment": None,
             "MinAngle": "value",
             "MaxAngle": "value",
             "bInvertDistanceToAngle": "value",

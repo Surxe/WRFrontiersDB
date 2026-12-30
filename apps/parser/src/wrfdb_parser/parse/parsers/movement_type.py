@@ -1,7 +1,6 @@
-import os
 from wrfdb_parser.parse.parsers.object import ParseObject
 
-from wrfdb_parser.utils import ParseTarget, parse_colon_colon, asset_to_data
+from wrfdb_parser.utils import parse_colon_colon, asset_to_data
 
 class MovementType(ParseObject):
     objects = dict()  # Dictionary to hold all GroupReward instances

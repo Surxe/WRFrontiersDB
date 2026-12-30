@@ -1,4 +1,3 @@
-import os
 """Camera shakes: a shake Blueprint (BP_CameraShake_*) as plain data, for the movement simulator.
 
 A shake is a tree of patterns: a CompositeCameraShakePattern plays its children together, and a

@@ -364,7 +364,7 @@ def sync_decisions(path: Path, version: str, groups, log: Path) -> dict:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except ValueError as exc:
-            raise SystemExit(f"decisions file is not valid JSON - fix it first: {path}: {exc}")
+            raise SystemExit(f"decisions file is not valid JSON - fix it first: {path}: {exc}") from exc
     entries = data.setdefault("groups", {})
     log_time = _log_time(log)
     completed = _completed(log)

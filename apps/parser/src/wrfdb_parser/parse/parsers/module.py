@@ -1,5 +1,5 @@
 import os
-from wrfdb_parser.utils import ParseTarget, logger, path_to_id, get_json_data, asset_to_data, asset_path_to_data, parse_colon_colon, OPTIONS, join_path
+from wrfdb_parser.utils import ParseTarget, logger, path_to_id, get_json_data, asset_to_data, parse_colon_colon, OPTIONS, join_path
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
 
 from wrfdb_parser.parse.parsers.object import ParseObject
@@ -16,7 +16,7 @@ from wrfdb_parser.parse.parsers.module_category import ModuleCategory
 from wrfdb_parser.parse.parsers.module_socket_type import ModuleSocketType
 from wrfdb_parser.parse.parsers.module_stat import ModuleStat
 from wrfdb_parser.parse.parsers.module_stats_table import ModuleStatsTable
-from wrfdb_parser.parse.parsers.currency import currency_name_to_ref
+from wrfdb_parser.parse.parsers.currency import Currency, currency_name_to_ref
 from wrfdb_parser.parse.parsers.upgrade_cost import UpgradeCost
 from wrfdb_parser.parse.parsers.scrap_reward import ScrapReward
 from wrfdb_parser.parse.parsers.movement_type import MovementType
@@ -169,7 +169,7 @@ class Module(ParseObject):
     def _p_levels_data(self, data):
         module_rarity = self.module_rarity_ref if hasattr(self, "module_rarity_ref") else None
         if module_rarity is None:
-            logger.warning(f"Warning: Module {self.id} level {level_num} is missing module_rarity_ref")
+            logger.warning(f"Warning: Module {self.id} is missing module_rarity_ref")
 
         parsed_levels = []
         for level in data:
@@ -373,7 +373,7 @@ def parse_modules(to_file=False):
             file = f"{file.split('.')[0]}.{element_index}" # Cyclops.0 -> Cyclops.3 if the module data is the 4th element in the file
             module_id = path_to_id(file)
             logger.debug(f"Parsing {Module.__name__} {module_id} from {full_path}")
-            module = Module(module_id, module_element_data)
+            Module(module_id, module_element_data)
 
     if to_file: # Condition prevents needlessly saving the same data multiple times, as it will also be saved if ran thru parse.py
         Module.to_file()
