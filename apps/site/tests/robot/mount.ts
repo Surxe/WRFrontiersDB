@@ -17,7 +17,12 @@ import {
 import { meshBounds } from '../../src/scripts/robot/model/mesh';
 import { createObjectRef } from '../../src/utils/object_reference';
 import type { CharacterPresetModule } from '../../src/types/character_preset';
-import type { AdapterMountWay, ModuleModel, Vec3 } from '../../src/types/model';
+import type {
+  AdapterMountWay,
+  ModelMesh,
+  ModuleModel,
+  Vec3,
+} from '../../src/types/model';
 
 // Weapon mounts against the real game data. Every case was checked in game on
 // 2026-12-29 unless it says otherwise (docs/weapon_mount_findings.md).
@@ -141,6 +146,56 @@ describe('weapon mounts: the socket decides the place, never the rotation', () =
       });
     }
   }
+});
+
+describe('weapon mounts: the adapter part', () => {
+  // The mesh is stubbed: the published data may predate it.
+  const mesh = (asset: string): ModelMesh => ({
+    asset,
+    verts: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+    indices: [0, 1, 2],
+    num_tris: 1,
+  });
+  const place = (shoulder: string, side: Side, withMesh: boolean) => {
+    const id = 'BP_Weapon_RelicThunder.0';
+    const original = loadModel(id);
+    models.set(id, {
+      ...original,
+      adapters: original.adapters.map(({ mount_way, offset }) => ({
+        mount_way,
+        offset,
+        ...(withMesh && { mesh: mesh(mount_way) }),
+      })),
+    });
+    try {
+      return mount(shoulder, side, 'Shoulder_Weapon_0', 'RelicThunder');
+    } finally {
+      models.set(id, original);
+    }
+  };
+
+  for (const [shoulder, side, way] of [
+    ['ShoulderHitcher', 'right', 'Standard'],
+    ['ShoulderKernel', 'right', 'Right'],
+    ['ShoulderKernel', 'left', 'Left'],
+  ] as const) {
+    it(`sits on the hardpoint: ${shoulder} ${side} uses the ${way} one`, () => {
+      const { weapon, shoulder: parent } = place(shoulder, side, true);
+      expect(weapon.adapter?.mesh.asset).toBe(way);
+      const at = positionOf(weapon.adapter?.world ?? weapon.world);
+      const offset = adapterOffset(weapon.modelId, way);
+      const origin = positionOf(weapon.world);
+      expectClose(origin.map((x, i) => x - at[i]) as Vec3, offset, 0.01);
+      expect(parent.adapter).toBeNull();
+    });
+  }
+
+  it('is null when the data has no mesh, and the weapon stays put', () => {
+    const without = place('ShoulderKernel', 'right', false).weapon;
+    const having = place('ShoulderKernel', 'right', true).weapon;
+    expect(without.adapter).toBeNull();
+    expect(without.world.elements).toEqual(having.world.elements);
+  });
 });
 
 describe('weapon mounts: hardpoints that once had a rotation override', () => {

@@ -9,6 +9,7 @@ import {
   hitboxPrimitives,
   type HitboxPrimitive,
 } from '../../robot/model/hitbox';
+import type { PlacedMesh } from '../../robot/model/mount';
 import type { ArmorZoneId, ModuleModel } from '../../../types/model';
 
 /** The color of a module's part in an armor zone (null: none). */
@@ -35,8 +36,7 @@ export function primitiveGeometry(p: HitboxPrimitive): THREE.BufferGeometry {
 
 function addMeshes(
   group: THREE.Group,
-  model: ModuleModel,
-  world: THREE.Matrix4,
+  meshes: readonly PlacedMesh[],
   colorOf: ZoneColorFn,
   opacity: number
 ): void {
@@ -54,8 +54,7 @@ function addMeshes(
         depthWrite: opacity >= 1,
       })
   );
-  for (const mesh of model.meshes) {
-    if (isFxMesh(mesh)) continue;
+  for (const { mesh, world } of meshes) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute(
       'position',
@@ -101,14 +100,22 @@ export interface ModelLayers {
   meshOpacity: number;
 }
 
-/** Add a placed module's mesh and/or hitboxes to `group`. */
+/** Add a placed module's mesh and/or hitboxes to `group`; a weapon's
+ * `adapter` is drawn as part of its mesh. */
 export function addModel(
   group: THREE.Group,
   model: ModuleModel,
   world: THREE.Matrix4,
   colorOf: ZoneColorFn,
-  layers: ModelLayers
+  layers: ModelLayers,
+  adapter: PlacedMesh | null = null
 ): void {
-  if (layers.mesh) addMeshes(group, model, world, colorOf, layers.meshOpacity);
+  if (layers.mesh) {
+    const meshes = model.meshes
+      .filter((mesh) => !isFxMesh(mesh))
+      .map((mesh) => ({ mesh, world }));
+    if (adapter) meshes.push(adapter);
+    addMeshes(group, meshes, colorOf, layers.meshOpacity);
+  }
   if (layers.hitbox) addHitboxes(group, model, world, colorOf);
 }

@@ -369,10 +369,14 @@ export class ModelViewer extends Stage {
         ? assembly.models.get(placement.modelId)
         : undefined;
       if (!model) return;
-      addModel(group, model, placement.world, colorOf, {
-        ...layers,
-        meshOpacity,
-      });
+      addModel(
+        group,
+        model,
+        placement.world,
+        colorOf,
+        { ...layers, meshOpacity },
+        placement.adapter
+      );
     };
 
     const { a, b } = content;

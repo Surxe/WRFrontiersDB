@@ -10,6 +10,9 @@ The rule, as implemented in `src/scripts/robot/model/mount.ts`:
 - **The place is the offset of the weapon's adapter for that way:** the `Adapter`
   socket of the adapter's static mesh. A weapon with no adapter for the way
   (centered titan weapons) uses its `Standard` one.
+- **The adapter part is drawn too,** unrotated on the hardpoint, in the weapon's
+  color. Its mesh is in the weapon's model file (`adapters[].mesh`); data parsed
+  before 2026-12-29 lacks it and shows a gap there.
 - **A weapon with a model per side** (Hive, Scrubber) renders the one labeled for
   its shoulder's side.
 
@@ -43,7 +46,7 @@ only ones that declare `Left` and `Right` outright.
   so the offset puts the gun's rear clamp on top of the arm.
 - **The game confirms the labels.** Hive's curved side tube is on the outer lower
   side. On the left shoulder only `Hive_L` has it there (`Tube` bone at Y -91, Z -74).
-- **The gap between arm and gun is the adapter mesh,** which the Site does not draw.
+- **The adapter mesh fills the space between arm and gun.**
   Around the left hardpoint the arm ends at Z 57, `SM_HiveL_Adapter_L` spans Z -55
   to 94, and the gun's clamp starts at Z 90.
 - **Scrubber follows from the data, not from a screenshot.** Its models use Hive's

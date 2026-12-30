@@ -21,7 +21,12 @@ import {
 } from '../../../utils/constants';
 import type { RobotTables } from '../data';
 import type { CharacterPresetModule } from '../../../types/character_preset';
-import type { AdapterMountWay, ModuleModel } from '../../../types/model';
+import type {
+  Adapter,
+  AdapterMountWay,
+  ModelMesh,
+  ModuleModel,
+} from '../../../types/model';
 
 /** The tables mount resolution reads. */
 export type MountTables = Pick<
@@ -42,6 +47,14 @@ export interface ModulePlacement {
   socketName: string;
   /** Index of the parent entry, or -1 for the chassis. */
   parentIndex: number;
+  world: Matrix4;
+  /** The part joining a weapon to its hardpoint (null: no weapon, or its mesh
+   * is not in the data). */
+  adapter: PlacedMesh | null;
+}
+
+export interface PlacedMesh {
+  mesh: ModelMesh;
   world: Matrix4;
 }
 
@@ -158,19 +171,20 @@ function socketMountWay(
 }
 
 /**
- * The weapon-specific part of a weapon's mount: the offset of the adapter for
- * its socket's mount way (the Standard one if it has none for that way). The
- * weapon stays upright on every mount; a side adapter holds it out beside the
- * shoulder. The adapter mesh itself is not drawn, so a gap shows in its place.
+ * The adapter a weapon mounts with in a socket of mount way `way`: its own for
+ * that way, else the Standard one. The adapter sits on the hardpoint, and the
+ * weapon at the adapter's offset from there, upright on every mount; a side
+ * adapter holds it out beside the shoulder.
  */
-function weaponMount(
+function weaponAdapter(
   model: ModuleModel | undefined,
   way: AdapterMountWay
-): Matrix4 {
-  const offsetFor = (wanted: AdapterMountWay) =>
-    model?.adapters.find(({ mount_way }) => mount_way === wanted)?.offset;
-  const offset = offsetFor(way) ?? offsetFor('Standard');
-  return offset ? translationMatrix(offset) : new Matrix4();
+): Adapter | undefined {
+  const adapterFor = (wanted: AdapterMountWay) =>
+    model?.adapters.find(
+      ({ mount_way, offset }) => mount_way === wanted && offset
+    );
+  return adapterFor(way) ?? adapterFor('Standard');
 }
 
 /** The model id of every entry of `list`: load these before
@@ -195,6 +209,7 @@ export function placeModules(
 ): ModulePlacement[] {
   const renderModel = list.map((entry) => renderModelId(list, entry, tables));
   const worlds: Matrix4[] = [];
+  const adapters: (PlacedMesh | null)[] = list.map(() => null);
   for (const [i, entry] of list.entries()) {
     const parent = entry.parent_socket_index;
     if (parent < 0) {
@@ -203,18 +218,22 @@ export function placeModules(
     }
     const parentModelId = renderModel[parent];
     const parentModel = parentModelId ? models.get(parentModelId) : undefined;
-    let local =
+    const socket =
       (parentModel && socketFrame(parentModel, entry.socket_name)) ??
       new Matrix4();
+    let world = multiply(worlds[parent], socket);
     if (kindOfModule(refToId(entry.module_ref), tables) === 'weapon') {
       const modelId = renderModel[i];
-      const model = modelId ? models.get(modelId) : undefined;
-      local = multiply(
-        local,
-        weaponMount(model, socketMountWay(list, entry, tables))
+      const adapter = weaponAdapter(
+        modelId ? models.get(modelId) : undefined,
+        socketMountWay(list, entry, tables)
       );
+      if (adapter?.mesh) adapters[i] = { mesh: adapter.mesh, world };
+      if (adapter?.offset) {
+        world = multiply(world, translationMatrix(adapter.offset));
+      }
     }
-    worlds.push(multiply(worlds[parent], local));
+    worlds.push(world);
   }
 
   return list.map((entry, i) => ({
@@ -223,5 +242,6 @@ export function placeModules(
     socketName: entry.socket_name,
     parentIndex: entry.parent_socket_index,
     world: worlds[i],
+    adapter: adapters[i],
   }));
 }

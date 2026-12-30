@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import tempfile
@@ -127,6 +128,53 @@ class TestParseModels(unittest.TestCase):
                 self.assertEqual(model.parse_models(), 2)
             with open(os.path.join(out_dir, 'B_C.json')) as f:
                 self.assertEqual(f.read(), '{"id":"B/C"}')
+
+
+class TestExtractAdapters(unittest.TestCase):
+    """A weapon adapter's offset and mesh, from its Blueprint's static mesh."""
+
+    REF = {'mount_way': 'Left', 'adapter_path': '/Game/Adapters/BP_Adapter_L.0'}
+
+    def _extract(self, socket_name='Adapter', geometry=True):
+        def write(tmp, name, data):
+            path = os.path.join(tmp, 'Game', 'Content', 'Adapters', name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'wb') as f:
+                f.write(data)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            write(tmp, 'BP_Adapter_L.json', json.dumps([
+                {'ClassDefaultObject': {'ObjectPath': '/Game/Adapters/BP_Adapter_L.1'}},
+                {'Properties': {'StaticMesh': {'ObjectPath': '/Game/Adapters/SM_Adapter_L.0'}}},
+            ]).encode())
+            write(tmp, 'SM_Adapter_L.json', json.dumps([
+                {'Type': 'StaticMeshSocket', 'Properties': {
+                    'SocketName': socket_name, 'RelativeLocation': {'X': 4.5611, 'Y': 34.911, 'Z': 120}}},
+            ]).encode())
+            if geometry:
+                write(tmp, 'SM_Adapter_L.uemodel', build_model(
+                    vertices=[(0, 0, 0), (1.234, 0, 0), (0, 1, 0)], indices=[0, 1, 2]))
+            options = types.SimpleNamespace(export_dir=tmp, game_name='Game')
+            with mock.patch.object(sys.modules['utils'], 'OPTIONS', options):
+                return model._extract_adapters([self.REF])
+
+    def test_reads_offset_and_mesh(self):
+        self.assertEqual(self._extract(), [{
+            'mount_way': 'Left',
+            'offset': [4.561, 34.911, 120],
+            'mesh': {
+                'asset': 'SM_Adapter_L',
+                'verts': [0, 0, 0, 1.23, 0, 0, 0, 1, 0],
+                'indices': [0, 1, 2],
+                'num_tris': 1,
+            },
+        }])
+
+    def test_missing_geometry_keeps_the_offset(self):
+        self.assertEqual(self._extract(geometry=False), [{'mount_way': 'Left', 'offset': [4.561, 34.911, 120]}])
+
+    def test_no_adapter_socket_drops_the_adapter(self):
+        self.assertEqual(self._extract(socket_name='Other'), [])
 
 
 class TestLoadUeformatSkin(unittest.TestCase):

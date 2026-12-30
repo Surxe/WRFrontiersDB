@@ -203,5 +203,5 @@ exported tuning, every value not established listed as a known gap.
   every map.
 
 Weapon mounts come from the data alone (the shoulder socket's `mount_way` and the
-weapon's adapter offset), with no rotation or per-robot correction; see
+weapon's adapter, whose offset places it and whose mesh is drawn), with no rotation or per-robot correction; see
 `docs/weapon_mount_findings.md` and the `model-correction` skill.

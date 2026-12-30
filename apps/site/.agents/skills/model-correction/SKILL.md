@@ -105,7 +105,8 @@ radians).
    for the socket's mount way (`socketMountWay`): `Standard` = on top of the
    shoulder, `Left` / `Right` / `Inherited` = held out beside it. Check the shoulder
    socket's `mount_way` in `Module.json` and the weapon model's `adapters`. A gap
-   between shoulder and weapon is expected: the adapter mesh is not drawn.
+   between shoulder and weapon means the adapter has no `mesh` in the data (parsed
+   before 2026-12-29, or not exported: the Parser warns).
 
 6. **Hitbox boxes ~2x too big** -> UE `FKBoxElem` X/Y/Z are FULL dimensions;
    `primitiveGeometry` (`render/scene.ts`) passes them straight to
@@ -137,10 +138,6 @@ radians).
   so genuinely asymmetric left/right hitboxes — e.g. Garuda's leg capsules, whose
   `PHYS_*_ChassisLegL` / `LegR` assets have different radii, lengths and centers —
   are faithful and should be left alone. Confirm against the raw `PHYS_*` first.
-
-## Known limitations
-
-- Adapter meshes are not exported to the model JSON, so they are not drawn.
 
 ## After a fix
 
