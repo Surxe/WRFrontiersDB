@@ -1,21 +1,32 @@
 #!/usr/bin/env python3
-"""Anonymous Steam PICS probe: has a new War Robots: Frontiers patch shipped?
+"""Steam patch probe: has a new War Robots: Frontiers patch shipped?
 
 A "new patch" is defined as the public depot's manifest GID changing. We read it
-straight from Steam's PICS product-info over an ANONYMOUS Steam Connection Manager
-login — no account, no ownership, no download (~2s):
+with the Exporter's DepotDownloader in `-manifest-only` mode (manifest metadata
+only, no game download, ~5s), logged in as the pipeline's Steam account:
 
-    anonymous_login() -> get_product_info(apps=[APP_ID])
-    gid = apps[APP_ID]['depots'][DEPOT_ID]['manifests']['public']['gid']
+    DepotDownloader -app 1491000 -depot 1491005 -username $STEAM_USERNAME
+                    -remember-password -manifest-only -dir <tmp>
+    -> <tmp>/manifest_1491005_<gid>.txt
 
 The GID is the right comparison key: it is byte-identical to what the Exporter
-caches in its manifest.txt, whereas buildid is a looser signal. We record buildid
-and timeupdated too, but only for the log — the decision is on the GID.
+caches in its manifest.txt.
 
-This probe keeps its OWN state file (default: <repo>/data/update_probe_state.json)
-and does NOT read the Exporter's workstation manifest.txt (which doesn't exist on
-this box). It carries no secrets — the PICS query is anonymous. (The eventual real
-download needs owned Steam creds; that's out of scope for the probe.)
+Why not an anonymous PICS login: the probe used one (the `steam` 1.4.4 package)
+until Steam started refusing it on 2026-12-15 (every TCP CM answers the anonymous
+logon with ServiceUnavailable / TryAnotherCM; Steam's directory now offers only
+websocket CMs, which that unmaintained package can't speak). DepotDownloader is
+SteamKit-based (websockets) and the export already depends on it.
+
+Credentials: only STEAM_USERNAME. No password is passed: DepotDownloader reuses
+the login token that the patch-day export's `-remember-password` login saves (and
+refreshes) for this same binary. stdin is closed, so an expired token is a fast
+probe error, never a hang on a password prompt.
+
+This probe keeps its OWN state file (default: <repo>/data/update_probe_state.json).
+`timeupdated` there is when the probe first saw the current GID (~release time,
+given the poll interval); DepotDownloader's manifest date is when the build was
+made, which can be days earlier, so it is recorded as `manifest_date` only.
 
 On a detected patch the probe derives the version id (see src/versioning.py) and,
 if --on-patch-cmd is given, hands off to it with {version} substituted (the home
@@ -30,7 +41,7 @@ Exit codes (the machine-readable signal alongside the log):
         recorded as the baseline and reported, so we never fire on first run.
     10  new patch detected (public manifest GID changed) and, if an --on-patch-cmd
         was given, handed off successfully. State is advanced.
-    1   probe error (transient CM/login failure, unexpected PICS shape, ...) OR a
+    1   probe error (login failure, timeout, no manifest returned, ...) OR a
         failed hand-off. State is left UNTOUCHED and no update is committed, so the
         next run re-checks. "Probe failed" is deliberately never "patch detected".
 
@@ -43,9 +54,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -56,7 +69,7 @@ from versioning import derive_version
 
 # --- War Robots: Frontiers on Steam -----------------------------------------
 APP_ID = 1491000
-DEPOT_ID = "1491005"  # PICS keys depots by string id
+DEPOT_ID = "1491005"
 
 # --- Exit codes --------------------------------------------------------------
 EXIT_NO_CHANGE = 0
@@ -88,82 +101,82 @@ def _configure_logging() -> None:
     )
 
 
-# CM servers tried per attempt before connect() gives up. steam's own default
-# (retry=0) means "retry forever", which is what anonymous_login() uses when it
-# connects implicitly -- so a Steam directory/CM outage hung the probe silently
-# until systemd's TimeoutStartSec killed it. We always connect explicitly.
-CONNECT_RETRIES = 3
+# The Exporter's DepotDownloader (SteamKit: websocket CMs, maintained upstream).
+# Its saved login token lives in IsolatedStorage keyed on the binary's path, so the
+# probe must run THIS binary -- the same one the patch-day export runs, whose
+# `-remember-password` login keeps that token fresh.
+DEPOT_DOWNLOADER = REPO.parent / "exporter" / "src" / "steam" / "DepotDownloader" / "DepotDownloader"
+
+# Steam logon ID for the probe's session. The export's DepotDownloader logs in as
+# the same account with the default ID; a second logon with the same ID replaces
+# (kicks) the first, so without its own ID a poll during patch-day export would
+# kill the game download. Any fixed 32-bit value other than the default works.
+PROBE_LOGIN_ID = 0x57524650  # "WRFP"
+
+# manifest_<depot>_<gid>.txt line: "Manifest ID / date     : <gid> / 12/17/2026 15:35:43"
+_MANIFEST_LINE = re.compile(r"Manifest ID / date\s*:\s*(\d+)\s*/\s*(\S+ \S+)")
 
 
-def query_pics(retries: int, delay: float, attempt_timeout: float) -> dict:
-    """Return {'gid', 'buildid', 'timeupdated'} from an anonymous PICS query.
+def _manifest_date_epoch(text: str) -> int | None:
+    """DepotDownloader's manifest date (build time, UTC, M/D/YYYY H:M:S) -> epoch."""
+    try:
+        dt = datetime.strptime(text, "%m/%d/%Y %H:%M:%S").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+    return int(dt.timestamp())
 
-    Retries transient CM/login failures with a fixed backoff. Each attempt
-    (connect + login + product-info) is hard-bounded by `attempt_timeout`
-    seconds, so a Steam outage ends as a logged ProbeError rather than a hang.
-    Raises ProbeError if every attempt fails or the product-info shape is not
-    what we expect.
+
+def query_manifest(username: str, retries: int, delay: float, attempt_timeout: float,
+                   depot_downloader: Path = DEPOT_DOWNLOADER) -> dict:
+    """Return {'gid', 'manifest_date'} for the public depot via DepotDownloader.
+
+    Runs `-manifest-only` as the Steam account (`username`), relying on the token
+    the Exporter's `-remember-password` login saved: no password is passed and
+    stdin is closed, so an expired token fails fast instead of prompting. Each
+    attempt is bounded by `attempt_timeout` seconds. Raises ProbeError if every
+    attempt fails or no manifest file comes back.
+
+    `manifest_date` is when the build was MADE, not when it went public (a build
+    can sit for days before release), so it is logged but not used for the version.
     """
-    # Imported lazily so `import probe` (e.g. from a future trigger stage or a
-    # test) doesn't pull in the whole gevent/steam client stack unless we query.
-    import gevent
-    from steam.client import SteamClient
-    from steam.enums import EResult
+    if not username:
+        raise ProbeError("STEAM_USERNAME is not set")
+    if not depot_downloader.exists():
+        raise ProbeError(f"DepotDownloader not found at {depot_downloader} "
+                         "(install the Exporter's dependencies)")
 
     last_err: str | None = None
     for attempt in range(1, retries + 1):
-        client = SteamClient()
-        try:
-            with gevent.Timeout(attempt_timeout,
-                                ProbeError(f"attempt timed out after {attempt_timeout:g}s")):
-                if not client.connect(retry=CONNECT_RETRIES):
-                    last_err = "could not connect to any Steam CM"
-                    raise ProbeError(last_err)
-
-                result = client.anonymous_login()
-                if result != EResult.OK:
-                    last_err = f"anonymous_login returned {result!r}"
-                    raise ProbeError(last_err)
-
-                info = client.get_product_info(apps=[APP_ID])
-                if not info:
-                    last_err = "get_product_info returned no data"
-                    raise ProbeError(last_err)
-
-                try:
-                    app = info["apps"][APP_ID]
-                    depot = app["depots"][DEPOT_ID]
-                    gid = depot["manifests"]["public"]["gid"]
-                    branch = app["depots"]["branches"]["public"]
-                except (KeyError, TypeError) as exc:
-                    # A shape change is not transient — surface it, but still as an
-                    # error (never as a patch), so we don't fire on garbage.
-                    raise ProbeError(f"unexpected PICS product-info shape: {exc!r}") from exc
-
-                return {
-                    "gid": str(gid),
-                    "buildid": branch.get("buildid"),
-                    "timeupdated": branch.get("timeupdated"),
-                }
-        except ProbeError as exc:
-            last_err = str(exc)
-            logger.warning("PICS query attempt {}/{} failed: {}", attempt, retries, last_err)
-        except Exception as exc:  # noqa: BLE001 - any client/network error is transient-ish
-            last_err = repr(exc)
-            logger.warning("PICS query attempt {}/{} errored: {}", attempt, retries, last_err)
-        finally:
-            # logout() only disconnects a logged-on client; disconnect() also
-            # tears down a connected-but-not-logged-on one (e.g. after a timeout).
-            for close in (client.logout, client.disconnect):
-                try:
-                    close()
-                except Exception:  # noqa: BLE001 - best-effort; never mask the real error
-                    pass
-
+        with tempfile.TemporaryDirectory(prefix="wrf-probe-") as tmp:
+            cmd = [str(depot_downloader), "-app", str(APP_ID), "-depot", DEPOT_ID,
+                   "-username", username, "-remember-password",
+                   "-loginid", str(PROBE_LOGIN_ID),
+                   "-manifest-only", "-dir", tmp]
+            try:
+                proc = subprocess.run(cmd, cwd=depot_downloader.parent, stdin=subprocess.DEVNULL,
+                                      capture_output=True, text=True, timeout=attempt_timeout)
+                files = sorted(Path(tmp).glob(f"manifest_{DEPOT_ID}_*.txt"))
+                if proc.returncode != 0 or not files:
+                    tail = " | ".join((proc.stdout + proc.stderr).strip().splitlines()[-3:])
+                    raise ProbeError(f"DepotDownloader exited {proc.returncode} "
+                                     f"with no manifest: {tail}")
+                gid = files[0].stem.rsplit("_", 1)[-1]
+                m = _MANIFEST_LINE.search(files[0].read_text(encoding="utf-8", errors="replace"))
+                if not gid.isdigit() or (m and m.group(1) != gid):
+                    raise ProbeError(f"unexpected manifest file {files[0].name}")
+                return {"gid": gid,
+                        "manifest_date": _manifest_date_epoch(m.group(2)) if m else None}
+            except subprocess.TimeoutExpired:
+                last_err = f"attempt timed out after {attempt_timeout:g}s"
+            except ProbeError as exc:
+                last_err = str(exc)
+            except OSError as exc:
+                last_err = repr(exc)
+        logger.warning("manifest query attempt {}/{} failed: {}", attempt, retries, last_err)
         if attempt < retries:
             time.sleep(delay)
 
-    raise ProbeError(last_err or "PICS query failed")
+    raise ProbeError(last_err or "manifest query failed")
 
 
 def load_state(path: Path) -> dict:
@@ -179,19 +192,21 @@ def load_state(path: Path) -> dict:
         return {}
 
 
-def save_state(path: Path, gid: str, buildid, timeupdated) -> None:
+def save_state(path: Path, gid: str, seen_at: int, manifest_date) -> None:
+    """`timeupdated` = when the probe first saw `gid` (the publish-time stand-in the
+    INDEX stage reads); `manifest_date` = the build time from the manifest."""
     path.parent.mkdir(parents=True, exist_ok=True)
     state = {
         "last_gid": gid,
-        "buildid": buildid,
-        "timeupdated": timeupdated,
+        "timeupdated": seen_at,
+        "manifest_date": manifest_date,
         "checked_at": int(time.time()),
     }
     path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
 
 
 def epoch_to_utc_iso(ts) -> str | None:
-    """Steam `timeupdated` (epoch seconds) -> '2026-09-15T07:16:00Z', or None."""
+    """Epoch seconds -> '2026-09-15T07:16:00Z', or None."""
     if ts is None:
         return None
     try:
@@ -206,7 +221,7 @@ def emit(event: dict) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Anonymous Steam PICS patch probe for WRF.")
+    parser = argparse.ArgumentParser(description="Steam patch probe for WRF (DepotDownloader manifest check).")
     parser.add_argument(
         "--state",
         type=Path,
@@ -215,7 +230,7 @@ def main(argv: list[str] | None = None) -> int:
         "or $WRF_PROBE_STATE)",
     )
     parser.add_argument("--retries", type=int, default=int(os.environ.get("WRF_PROBE_RETRIES", 3)),
-                        help="PICS query attempts before giving up (default 3)")
+                        help="manifest query attempts before giving up (default 3)")
     parser.add_argument("--retry-delay", type=float,
                         default=float(os.environ.get("WRF_PROBE_RETRY_DELAY", 5)),
                         help="seconds between retries (default 5)")
@@ -223,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
     # unit's TimeoutStartSec (120s): 3 * 30 + 2 * 5 = 100s worst case.
     parser.add_argument("--attempt-timeout", type=float,
                         default=float(os.environ.get("WRF_PROBE_ATTEMPT_TIMEOUT", 30)),
-                        help="hard cap in seconds on each PICS attempt (default 30)")
+                        help="hard cap in seconds on each manifest query (default 30)")
     parser.add_argument("--on-patch-cmd", default=os.environ.get("WRF_PROBE_ON_PATCH_CMD"),
                         help="command run on patch detection, with {version} "
                         "substituted (split shell-style, run WITHOUT a shell). The "
@@ -231,48 +246,50 @@ def main(argv: list[str] | None = None) -> int:
                         "the probe exits 10; non-zero -> state untouched and the "
                         "probe exits 1 so the next poll retries. Omit to just detect "
                         "+ advance (no hand-off).")
+    parser.add_argument("--steam-username", default=os.environ.get("STEAM_USERNAME"),
+                        help="Steam account whose saved DepotDownloader token is used "
+                        "(default: $STEAM_USERNAME)")
     args = parser.parse_args(argv)
 
     _configure_logging()
 
     try:
-        current = query_pics(args.retries, args.retry_delay, args.attempt_timeout)
+        current = query_manifest(args.steam_username, args.retries, args.retry_delay,
+                                 args.attempt_timeout)
     except ProbeError as exc:
         logger.error("probe failed, treating as no change (state untouched): {}", exc)
         emit({"event": "probe-error", "error": str(exc)})
         return EXIT_ERROR
 
     gid = current["gid"]
-    logger.info("PICS ok: gid={} buildid={} timeupdated={}",
-                gid, current["buildid"], current["timeupdated"])
+    manifest_date = current["manifest_date"]
+    now = int(time.time())
+    logger.info("manifest ok: gid={} built={}", gid, epoch_to_utc_iso(manifest_date))
 
     state = load_state(args.state)
     prev_gid = state.get("last_gid")
 
     if not prev_gid:
-        save_state(args.state, gid, current["buildid"], current["timeupdated"])
+        save_state(args.state, gid, now, manifest_date)
         logger.info("baseline recorded (gid={}); no update signalled on first run", gid)
-        emit({"event": "probe-baseline", "gid": gid, "buildid": current["buildid"]})
+        emit({"event": "probe-baseline", "gid": gid})
         return EXIT_NO_CHANGE
 
     if gid == prev_gid:
-        # Refresh checked_at so the state file doubles as a "last seen" heartbeat.
-        save_state(args.state, gid, current["buildid"], current["timeupdated"])
+        # Refresh checked_at so the state file doubles as a "last seen" heartbeat;
+        # keep the first-seen time.
+        save_state(args.state, gid, state.get("timeupdated") or now, manifest_date)
         logger.info("no change (gid unchanged: {})", gid)
         emit({"event": "no-change", "gid": gid})
         return EXIT_NO_CHANGE
 
-    # New public manifest GID -> a patch shipped. Derive the version id future
-    # steps use from the manifest's unix timestamp (UTC calendar day), keyed on the
-    # GID so a second patch the same day gets a -N suffix. Fall back to now if Steam
-    # didn't report timeupdated, so we always produce a version.
-    ts = current["timeupdated"]
-    if ts is None:
-        ts = int(time.time())
-        logger.warning("manifest timeupdated missing; using current time for the version date")
-    version = derive_version(ts, gid, registry_path(args.state))
-    logger.warning("PATCH DETECTED: gid {} -> {} (buildid {}) -> version {}",
-                   prev_gid, gid, current["buildid"], version)
+    # New public manifest GID -> a patch shipped. The version id is the UTC day the
+    # probe saw it (the release day, given the poll interval; the manifest's own
+    # date is the BUILD day), keyed on the GID so a second patch the same day gets
+    # a -N suffix and a retried hand-off reuses the same version.
+    version = derive_version(now, gid, registry_path(args.state))
+    logger.warning("PATCH DETECTED: gid {} -> {} (built {}) -> version {}",
+                   prev_gid, gid, epoch_to_utc_iso(manifest_date), version)
 
     # Hand off to the pipeline, if wired. The state advance is GATED on this: we only
     # mark the GID seen once the hand-off succeeds, so a failed trigger is retried on
@@ -293,10 +310,9 @@ def main(argv: list[str] | None = None) -> int:
             return EXIT_ERROR
         logger.info("hand-off launched ok")
 
-    save_state(args.state, gid, current["buildid"], current["timeupdated"])
+    save_state(args.state, gid, now, manifest_date)
     emit({"event": "patch-detected", "old_gid": prev_gid, "new_gid": gid,
-          "buildid": current["buildid"], "timeupdated": current["timeupdated"],
-          "version": version})
+          "manifest_date": manifest_date, "version": version})
     return EXIT_UPDATE
 
 

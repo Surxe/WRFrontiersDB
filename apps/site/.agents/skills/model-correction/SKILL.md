@@ -11,9 +11,8 @@ or WebGL, so it also runs in Node):
 
 - `model/mount.ts` — mount resolution (`placeModules`, `requiredModelIds`, and
   the socket / adapter helpers).
-- `src/utils/constants.ts` — the runtime correction tables
-  (`WEAPON_MOUNT_ROTATION`, `WEAPON_ROTATION_OVERRIDES`) and the socket / bone
-  ids (`TORSO_SOCKET`, `TORSO_MOUNT_BONE`).
+- `src/utils/constants.ts` — the socket / bone ids (`TORSO_SOCKET`,
+  `TORSO_MOUNT_BONE`, the `_L` / `_R` suffixes).
 - `model/math.ts` — UE FRotator / quaternion helpers on three.js `Matrix4`.
 - `model/hitbox.ts` — world-space hitbox primitives, shared by rendering and
   area measurement.
@@ -94,24 +93,20 @@ radians).
 3. **Left shoulder renders the right mesh (or vice versa)** -> per-side shoulders
    are one module id with separate Left/Right BPs. `placeModules` derives
    the side from the `socket_name` suffix and passes it to `modelIdForModule` so
-   the correct-side BP is resolved. Per-side WEAPONS (Hive, Scrubber) are the
-   exception: their adapter labels are reversed, so `weaponModelId` picks the
-   model whose side adapter points toward the parent shoulder (robot-left = -Y),
-   i.e. `_R` on the left shoulder, `_L` on the right (verified in game).
+   the correct-side BP is resolved. Per-side WEAPONS (Hive, Scrubber) work the
+   same way, by their parent shoulder's side: `_L` on the left (verified in game
+   for Hive).
 
-4. **Weapon orientation wrong / mirrored** -> runtime mount rotation, not in any
-   asset. `WEAPON_MOUNT_ROTATION[mountWay]` (`Left` roll +90 / `Right` -90 /
-   `Standard` for titan-centered). Mount way comes from the parent shoulder side
-   - the weapon's adapter set (`adapterMountWay`: Left/Right adapters = mirrored
-     light; Standard-only = titan). A weapon with per-side models (Hive,
-     Scrubber) has no Standard adapter and rolls by its shoulder's side even
-     though its rendered model's adapter is labeled for the other side.
+4. **Weapon orientation wrong / mirrored** -> a mount never rotates a weapon: in
+   game it is upright on every socket. Do not add a rotation. Look for a rotated
+   hardpoint bone in the parsed model (`boneWorlds`), which is a Parser bug.
 
-5. **Weapon floats off its mount / adapter gap** -> the adapter socket offset
-   positions the (unrendered) adapter mesh, NOT the weapon root, for Left/Right
-   adapters. Only the `Standard` adapter offset is applied to weapon placement
-   (`weaponMount`). Adapters carry NO rotation — never
-   expect them to fix orientation.
+5. **Weapon in the wrong place** -> `weaponMount` applies the offset of the adapter
+   for the socket's mount way (`socketMountWay`): `Standard` = on top of the
+   shoulder, `Left` / `Right` / `Inherited` = held out beside it. Check the shoulder
+   socket's `mount_way` in `Module.json` and the weapon model's `adapters`. A gap
+   between shoulder and weapon means the adapter has no `mesh` in the data (parsed
+   before 2026-12-29, or not exported: the Parser warns).
 
 6. **Hitbox boxes ~2x too big** -> UE `FKBoxElem` X/Y/Z are FULL dimensions;
    `primitiveGeometry` (`render/scene.ts`) passes them straight to
@@ -124,40 +119,31 @@ radians).
    keeps the FX asset;
    this is a render-side filter.
 
-8. **One weapon oriented inconsistently with its siblings** -> that hardpoint bone
-   carries a rotation the game corrects at runtime but the export omits. It is NOT
-   fixable by mirroring the other shoulder (a sagittal mirror negates yaw/Z but
-   PRESERVES roll/X, so roll anomalies can't be expressed as a mirror). Override
-   the weapon's final world rotation, keeping its position:
-   `WEAPON_ROTATION_OVERRIDES['${parentShoulderModelId}|${socket}'] = [pitch, yaw, roll]`
-   (`withRotation`; `src/utils/constants.ts`). Set the value from the in-game view.
+8. **One weapon oriented inconsistently with its siblings** -> its hardpoint bone
+   carries a rotation. Compare the parsed bone with the raw mesh's own skeleton
+   and fix the Parser. The Site once overrode three of these by hand; all three
+   were wrong bone poses in the data (WRFrontiersDB-Parser#119).
 
 ## Diagnostic notes
 
-- Find every bot with non-uniform weapon hardpoint rotations (the class that needs
-  mechanism 8): walk `CharacterPreset.json`, for each weapon resolve the parent
-  shoulder model, look up its `socket_name` bone in `boneWorlds(bones)`, and flag
-  non-identity rotation (compare Left vs Right for asymmetry). As of last audit only
-  Garuda / Norna / Spire were asymmetric; Hitcher is non-identity but symmetric.
+- Find rotated weapon hardpoints (the class behind mechanism 8): for each module
+  socket named `*_Weapon_<n>`, look the bone up in `boneWorlds(bones)` of the
+  module's models and flag a non-identity rotation. In the 2026-12-01 data none of
+  the 166 has one.
 - Confirm an asset detail in the raw export: adapter socket rotation lives in
   `SM_*_Adapter_*.json` -> `StaticMeshSocket` `SocketName:"Adapter"`; reference-pose
   bone rotations in `SKEL_*.json` `Skeleton.ReferenceSkeleton.FinalRefBonePose`.
 - **Some asymmetry is REAL in-game and must NOT be "fixed".** Physics capsules are
-  used as-authored (unlike weapon rotations, which the game symmetrizes at runtime),
+  used as-authored,
   so genuinely asymmetric left/right hitboxes — e.g. Garuda's leg capsules, whose
   `PHYS_*_ChassisLegL` / `LegR` assets have different radii, lengths and centers —
   are faithful and should be left alone. Confirm against the raw `PHYS_*` first.
-
-## Known limitations
-
-- Runtime mount rotations (and rare per-slot corrections) are compiled into the
-  game, not serialized — hence the constant tables in mechanisms 4 and 8.
 
 ## After a fix
 
 `npm run check` + `npm run build` + `npm run vitest` (tests/robot checks
 placement and areas against the real data), then verify the affected preset(s) on
-`/models`. Add new one-off corrections to the config tables in
-`src/utils/constants.ts`
-(with a comment on the in-game evidence), never as inline magic numbers in the
-compute code.
+`/models`. `tests/robot/mount.ts` holds the weapon mount cases checked in game; add
+a case there for a new one. Prefer fixing the data over a correction constant; if
+one is unavoidable, put it in `src/utils/constants.ts` with a comment on the
+in-game evidence, never as an inline magic number in the compute code.

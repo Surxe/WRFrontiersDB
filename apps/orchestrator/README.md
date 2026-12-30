@@ -372,7 +372,7 @@ so names it suggests aren't saved; persistent annotations need a Ghidra
 
 #### Secrets
 
-* **STEAM_USERNAME** - Steam username for the Exporter's DepotDownloader step.
+* **STEAM_USERNAME** - Steam username for the Exporter's DepotDownloader step (also read by the patch probe, src/probe.py, for its manifest check).
   - Example: `"example_user"`
   - Default: None
   - Command line: `--steam-username`
@@ -413,7 +413,7 @@ so names it suggests aren't saved; persistent annotations need a Ghidra
 
 #### Patch
 
-* **GAME_VERSION** - Version id of the patch being processed, as yyyy-mm-dd[-N]. Names the .usmap, the data archive dir, and the Parser push. By default the probe derives it from the manifest's unix timestamp (UTC day); a 2nd+ patch on the same day gets a -N suffix (-1, -2, ...). Pass explicitly to override.
+* **GAME_VERSION** - Version id of the patch being processed, as yyyy-mm-dd[-N]. Names the .usmap, the data archive dir, and the Parser push. By default the probe derives it from the UTC day it first saw the new manifest GID; a 2nd+ patch on the same day gets a -N suffix (-1, -2, ...). Pass explicitly to override.
   - Example: `"2026-08-22"`
   - Default: None
   - Command line: `--game-version`

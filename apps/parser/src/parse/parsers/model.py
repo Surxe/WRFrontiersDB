@@ -19,6 +19,9 @@ Schema (goal: minimal storage, fast to convert, universally applicable):
       "bounds": {origin, extent, sphere_radius},
       "bones":    [ {name, parent, pos:[x,y,z], rot:[qx,qy,qz,qw], scale:[sx,sy,sz]} ],  # local, parent-relative
       "sockets":  [ {name, bone, loc:[x,y,z], rot:[pitch,yaw,roll]} ],                   # bone-relative
+      "adapters": [ {mount_way, offset:[x,y,z], mesh?:{asset, verts, indices, num_tris}} ],
+      # weapons only: the part between a shoulder and the weapon, per mount way. Its mesh (LOD0) sits unrotated on
+      # the shoulder's socket bone, and the weapon root at "offset" from there. "mesh" is absent when not exported.
       "capsules": [ {bone, center:[x,y,z], rot:[pitch,yaw,roll], radius, length, armor_zone?} ],  # bone-relative
       "boxes":    [ {bone, center:[x,y,z], rot:[pitch,yaw,roll], extent:[x,y,z], armor_zone?} ],
       "spheres":  [ {bone, center:[x,y,z], radius, armor_zone?} ],
@@ -51,6 +54,16 @@ def load_ueformat_mesh(uemodel_path):
     if lod.indices.size and int(lod.indices.max()) >= len(lod.vertices):
         raise ValueError(f"{uemodel_path}: index out of range")
     return lod.vertices.reshape(-1).tolist(), lod.indices.reshape(-1).tolist()
+
+def _mesh_entry(asset_json, uemodel_path):
+    """A mesh in the model schema, named after its asset JSON file."""
+    verts, indices = load_ueformat_mesh(uemodel_path)
+    return {
+        'asset': os.path.basename(asset_json)[:-len('.json')],
+        'verts': [round(v, 2) for v in verts],
+        'indices': [int(i) for i in indices],
+        'num_tris': len(indices) // 3,
+    }
 
 def load_ueformat_bones(uemodel_path):
     """Read the mesh's own reference skeleton from a .uemodel file.
@@ -330,8 +343,17 @@ def _extract_bounds(sk_json):
         'sphere_radius': round(b.get('SphereRadius', 0), 2),
     }
 
+def _load_adapter_mesh(sm_json):
+    """An adapter's static mesh, or None with a warning: the Site then draws a gap in its place."""
+    uemodel_path = resolve_path_case_insensitive(sm_json[:-len('.json')] + '.uemodel')
+    try:
+        return _mesh_entry(sm_json, uemodel_path)
+    except (OSError, ValueError) as e:
+        logger.warning(f"No geometry for weapon adapter {uemodel_path}: {e}")
+        return None
+
 def _extract_adapters(adapter_refs):
-    """Resolve each adapter BP -> its StaticMesh's 'Adapter' socket offset.
+    """Resolve each adapter BP -> its StaticMesh's 'Adapter' socket offset and geometry.
 
     That socket's RelativeLocation is the weapon root offset relative to the
     parent module's socket bone, applied by the game when mounting.
@@ -342,6 +364,7 @@ def _extract_adapters(adapter_refs):
         mount_way = ref.get('mount_way')
         adapter_path = ref.get('adapter_path')
         offset = None
+        mesh = None
         try:
             bp_file = asset_path_to_file_path(adapter_path)
             bp_data = get_json_data(bp_file)
@@ -357,9 +380,14 @@ def _extract_adapters(adapter_refs):
                         loc = (e.get('Properties') or {}).get('RelativeLocation') or {}
                         offset = [round(loc.get('X', 0), 3), round(loc.get('Y', 0), 3), round(loc.get('Z', 0), 3)]
                         break
+                if offset is not None:
+                    mesh = _load_adapter_mesh(sm_json)
         except Exception as e:
             logger.debug(f"Adapter socket resolution failed for {adapter_path}: {e}")
-        adapters.append({'mount_way': mount_way, 'offset': offset})
+        adapter = {'mount_way': mount_way, 'offset': offset}
+        if mesh:
+            adapter['mesh'] = mesh
+        adapters.append(adapter)
     return [a for a in adapters if a['offset'] is not None]
 
 
@@ -458,13 +486,7 @@ def extract_module_model(character_module):
         uemodel_path = resolve_path_case_insensitive(uemodel)
         if os.path.exists(uemodel_path):
             try:
-                verts, indices = load_ueformat_mesh(uemodel_path)
-                mesh = {
-                    'asset': os.path.basename(sk_json)[:-len('.json')],
-                    'verts': [round(v, 2) for v in verts],
-                    'indices': [int(i) for i in indices],
-                    'num_tris': len(indices) // 3,
-                }
+                mesh = _mesh_entry(sk_json, uemodel_path)
                 if ref.get('armor_zone'):
                     mesh['armor_zone'] = ref['armor_zone']
                 if has_rig:

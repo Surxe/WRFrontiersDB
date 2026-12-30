@@ -32,7 +32,9 @@ and commits + pushes `index/`.
     * buildid,
       patch_released_at_utc   <- the probe's state file (`buildid`, `timeupdated`),
                                  only for its `last_gid`; null otherwise (no live
-                                 Steam lookup; offline only).
+                                 Steam lookup; offline only). Since the probe moved
+                                 to DepotDownloader (2026-12) `timeupdated` is when
+                                 it first saw the GID and `buildid` is not recorded.
   The probe's GID->version registry is merged in too, so every patch the box has
   versioned is published, not just the one built now. Article-derived fields
   (release_context, source_article_ids) are left for the news-scraper / a human.

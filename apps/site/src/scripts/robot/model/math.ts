@@ -34,11 +34,6 @@ export function multiply(a: Matrix4, b: Matrix4): Matrix4 {
   return new Matrix4().multiplyMatrices(a, b);
 }
 
-/** `m`'s translation, with a fresh rotation from `rotator`. */
-export function withRotation(m: Matrix4, rotator: Rotator): Matrix4 {
-  return rotatorMatrix(rotator).copyPosition(m);
-}
-
 export function positionOf(m: Matrix4): Vec3 {
   const p = new Vector3().setFromMatrixPosition(m);
   return [p.x, p.y, p.z];
