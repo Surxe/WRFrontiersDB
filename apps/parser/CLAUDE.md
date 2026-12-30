@@ -10,21 +10,21 @@ one repo that changes on every patch; the human process for that is
 
 ## Layout
 
-- `src/run.py` - entry point; options from args > `.env` > defaults (`options_schema.py`, see README).
-- `src/parse/parse.py` - parse order, then `to_file()` for every object type.
-- `src/parse/parsers/<type>.py` - one parser per object type. Each builds a
+- `src/run.py` - starts `src/wrfdb_parser/run.py`; options from args > `.env` > defaults (`src/wrfdb_parser/options_schema.py`, see README).
+- `src/wrfdb_parser/parse/parse.py` - parse order, then `to_file()` for every object type.
+- `src/wrfdb_parser/parse/parsers/<type>.py` - one parser per object type. Each builds a
   `key_to_parser_function` map and hands it to `process_key_to_parser_function`.
-- `src/utils.py` - `process_key_to_parser_function`, path/asset helpers.
-- `src/parse/analysis.py`, `src/parse/enrichment.py` - derived data after parsing.
-- `src/parse/maps/` - the 3D maps (`SHOULD_PARSE_MAPS`): `ueformat.py` (the one `.uemodel`
+- `src/wrfdb_parser/utils.py` - `process_key_to_parser_function`, path/asset helpers.
+- `src/wrfdb_parser/parse/analysis.py`, `src/wrfdb_parser/parse/enrichment.py` - derived data after parsing.
+- `src/wrfdb_parser/parse/maps/` - the 3D maps (`SHOULD_PARSE_MAPS`): `ueformat.py` (the one `.uemodel`
   reader, also used by `parsers/model.py`), `scene.py` / `bake.py` / `objectives.py` (the map
   export as mesh library + instances, and its gameplay objects), `collision_profiles.py` /
   `collision.py` (what a robot collides with, `Maps/<Map>.collision.bin`), `cook.py` (the GLBs,
   collision + pins under `Maps/`). The map list is `parsers/map.py`.
-- `src/parse/parsers/rig.py` - the two-legged chassis' Control Rigs (`Rigs/<rig_id>.json`), the bytecode programs the
+- `src/wrfdb_parser/parse/parsers/rig.py` - the two-legged chassis' Control Rigs (`Rigs/<rig_id>.json`), the bytecode programs the
   Site runs to pose the legs. An "uses functions the Site does not implement" error needs a Site change first; then add
   the function to `KNOWN_FUNCTIONS`.
-- `src/push/push.py` - push to the data repo (the pipeline does this; you never do).
+- `src/wrfdb_parser/push/push.py` - push to the data repo (the pipeline does this; you never do).
 - `tools/` - `patch_day.sh`, `warning_report.py`, `asset-viewer/`.
 
 ## Key maps: parse or skip
@@ -70,7 +70,7 @@ The unknown-property message names the owning object and the parser code that
 owns the key map:
 
 ```
-UNKNOWN_PROPERTY | utils:process_key_to_parser_function:470 - Ability BP_Module_Angler_Torso.1 has unknown property: 'ActorsType' of value '1' in ConfirmationAction [parser: src/parse/parsers/ability.py:520 _p_targeting_action]
+UNKNOWN_PROPERTY | utils:process_key_to_parser_function:470 - Ability BP_Module_Angler_Torso.1 has unknown property: 'ActorsType' of value '1' in ConfirmationAction [parser: src/wrfdb_parser/parse/parsers/ability.py:520 _p_targeting_action]
 ```
 
 Module-level `p_*` helpers have no object of their own; the owner is then the

@@ -9,9 +9,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from maps_fixtures import IDENTITY, moved, write_config, write_scene  # noqa: E402
-from maps import collision  # noqa: E402
-from maps.collision_profiles import CollisionProfiles, layered_arrays, parse_struct  # noqa: E402
-from maps.scene import Scene, quat_matrix  # noqa: E402
+from wrfdb_parser.parse.maps import collision  # noqa: E402
+from wrfdb_parser.parse.maps.collision_profiles import CollisionProfiles, layered_arrays, parse_struct  # noqa: E402
+from wrfdb_parser.parse.maps.scene import Scene, quat_matrix  # noqa: E402
 
 ROCK = "/Game/Art/SM_Rock.SM_Rock"
 GRASS = "/Game/Art/SM_Grass.SM_Grass"

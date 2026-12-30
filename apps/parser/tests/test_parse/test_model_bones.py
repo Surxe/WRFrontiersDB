@@ -10,19 +10,9 @@ os.environ['SHOULD_PARSE'] = 'false'
 os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')
 os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')
 
-src_path = os.path.join(os.path.dirname(__file__), '..', '..', 'src')
-parse_path = os.path.join(src_path, 'parse')
-# Parsers import both 'parsers.*' and 'parse.parsers.*'. As in run.py, 'parse' must be
-# the src/parse package, not src/parse/parse.py (which wins once src/parse is on sys.path)
-if not hasattr(sys.modules.get('parse'), '__path__'):
-    parse_pkg = types.ModuleType('parse')
-    parse_pkg.__path__ = [parse_path]
-    sys.modules['parse'] = parse_pkg
-sys.path.insert(0, src_path)
-sys.path.insert(0, parse_path)
 
-from parsers import model  # noqa: E402
-from maps.ueformat import UEFormatError  # noqa: E402
+from wrfdb_parser.parse.parsers import model  # noqa: E402
+from wrfdb_parser.parse.maps.ueformat import UEFormatError  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from maps_fixtures import build_model  # noqa: E402
@@ -111,7 +101,7 @@ class TestMergeMeshBones(unittest.TestCase):
 
 class TestParseModels(unittest.TestCase):
     def test_each_model_is_written_before_the_next_is_built(self):
-        from parsers.character_module import CharacterModule
+        from wrfdb_parser.parse.parsers.character_module import CharacterModule
         modules = {'A': object(), 'B/C': object(), 'Empty': object()}
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = os.path.join(tmp, 'Models')
@@ -155,7 +145,7 @@ class TestExtractAdapters(unittest.TestCase):
                 write(tmp, 'SM_Adapter_L.uemodel', build_model(
                     vertices=[(0, 0, 0), (1.234, 0, 0), (0, 1, 0)], indices=[0, 1, 2]))
             options = types.SimpleNamespace(export_dir=tmp, game_name='Game')
-            with mock.patch.object(sys.modules['utils'], 'OPTIONS', options):
+            with mock.patch.object(sys.modules['wrfdb_parser.utils'], 'OPTIONS', options):
                 return model._extract_adapters([self.REF])
 
     def test_reads_offset_and_mesh(self):

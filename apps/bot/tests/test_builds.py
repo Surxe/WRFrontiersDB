@@ -1,8 +1,8 @@
 """The builds service: `/models` build-code links, read with WRFrontiersDB-Data's codec.
 
 The codec is Data's own file (`tools/wrfdb_data/build_code.py`), taken from a Data clone:
-`WRFDB_DATA_DIR`, else the sibling checkout `../WRFrontiersDB-Data`. Without one these
-tests are skipped.
+`WRFDB_DATA_DIR`, else `WRFrontiersDB-Data` next to this repository's checkout. Without
+one these tests are skipped.
 """
 
 import json
@@ -19,7 +19,8 @@ from wrfdb_bot.wrf_data.build_codes import CODEC_REL, BuildCodes, load_codec_mod
 from wrfdb_bot.wrf_data.data_repo import DataRepo
 from wrfdb_bot.wrf_data.store import DataStore
 
-DATA_CLONE = Path(os.environ.get('WRFDB_DATA_DIR', Path(__file__).resolve().parents[2] / 'WRFrontiersDB-Data'))
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DATA_CLONE = Path(os.environ.get('WRFDB_DATA_DIR', REPO_ROOT.parent / 'WRFrontiersDB-Data'))
 needs_data = pytest.mark.skipif(not (DATA_CLONE / CODEC_REL).exists(), reason=f'no Data clone at {DATA_CLONE}')
 
 CHASSIS = 'DA_Module_ChassisAlpha.1'

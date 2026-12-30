@@ -1,14 +1,12 @@
 import os
 import shutil
-import sys
 import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'src')))
-from batch_export import run_batch_export
-from batch_export.run_batch_export import BatchExporter, parse_memory_size
+from wrfdb_exporter.batch_export import run_batch_export
+from wrfdb_exporter.batch_export.run_batch_export import BatchExporter, parse_memory_size
 
 
 class TestExportCommand(unittest.TestCase):

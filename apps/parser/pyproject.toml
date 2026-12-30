@@ -1,8 +1,27 @@
 [project]
-name = "wrfrontiersdb-parser"
+name = "wrfdb-parser"
 version = "0.1.0"
+description = "Parses exported War Robots: Frontiers assets into WRFrontiersDB-Data's JSON"
+requires-python = "==3.13.*"
+dependencies = [
+    "python-dotenv==1.2.4",
+    "loguru==0.7.3",
+    "psutil==5.9.8",
+    "optionsconfig==0.5.0",
+    "requests==2.32.5",
+    "zstandard==0.23.0",
+    "numpy==2.4.6",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["wrfdb_parser*"]
 
 [tool.optionsconfig]
-schema_module = "options_schema"
+schema_module = "wrfdb_parser.options_schema"
 env_example_path = ".env.example"
 readme_path = "README.md"

@@ -2,21 +2,13 @@
 Simple integration tests for the push module to validate basic functionality.
 """
 import unittest
-import sys
 import os
 import tempfile
 import json
 from pathlib import Path
 
-# Add the src directory to the Python path to import push module
-src_path = os.path.join(os.path.dirname(__file__), '..', '..', 'src')
-sys.path.insert(0, src_path)
 
-# Import directly from the src.push module
-import importlib.util
-spec = importlib.util.spec_from_file_location("push_module", os.path.join(src_path, "push", "push.py"))
-push_module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(push_module)
+from wrfdb_parser.push import push as push_module
 
 
 class TestPushModuleFunctions(unittest.TestCase):

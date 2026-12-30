@@ -8,7 +8,8 @@
 # user who owns the checkout; it never needs root.
 #
 #   - Python apps: each gets its own new .venv in apps/<app>, with the app's
-#     requirements (the bot: an editable install of apps/bot, with its dev extras).
+#     requirements. The apps that are packages (bot, exporter, parser) are installed editable, the
+#     bot with its dev extras.
 #     A venv is never shared with, or copied from, another checkout: an old clone's
 #     venv holds an editable install of the old clone's code.
 #   - The News-Scraper is standard library only and runs under the Orchestrator's
@@ -35,11 +36,11 @@ python_app() {
   local app="$1" dir="$ROOT/apps/$1"
   [ -x "$dir/.venv/bin/python" ] || python3 -m venv "$dir/.venv"
   "$dir/.venv/bin/pip" install -q --upgrade pip
-  if [ "$app" = bot ]; then
-    "$dir/.venv/bin/pip" install -q -e "$dir[dev]"
-  else
-    "$dir/.venv/bin/pip" install -q -r "$dir/requirements.txt"
-  fi
+  case "$app" in
+    bot)      "$dir/.venv/bin/pip" install -q -e "$dir[dev]" ;;
+    exporter|parser) "$dir/.venv/bin/pip" install -q -e "$dir" ;;
+    *)        "$dir/.venv/bin/pip" install -q -r "$dir/requirements.txt" ;;
+  esac
   echo "RESULT: $app venv ready ($("$dir/.venv/bin/python" --version))"
 }
 

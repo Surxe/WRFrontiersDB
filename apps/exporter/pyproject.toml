@@ -1,8 +1,25 @@
 [project]
-name = "wrfrontiers-exporter"
+name = "wrfdb-exporter"
 version = "0.1.0"
+description = "Exports War Robots: Frontiers assets, meshes and maps from the game's files"
+requires-python = "==3.13.*"
+dependencies = [
+    "python-dotenv==1.2.4",
+    "loguru==0.7.3",
+    "psutil==5.9.8",
+    "optionsconfig==0.5.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+# Not src/'s other folders: they hold the downloaded tools.
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["wrfdb_exporter*"]
 
 [tool.optionsconfig]
-schema_module = "options_schema"
+schema_module = "wrfdb_exporter.options_schema"
 env_example_path = ".env.example"
 readme_path = "README.md"

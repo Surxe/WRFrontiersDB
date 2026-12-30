@@ -7,7 +7,7 @@ wrote every asset to JSON under EXPORT_DIR, with cross-asset references kept as
 {"ObjectName":.., "ObjectPath": "/Game/.../Foo.3"}. This serves that tree as a
 static web root plus a single-page viewer that turns every ObjectPath into a
 clickable link, resolving it exactly the way the parser does
-(WRFrontiersDB-Parser/src/utils.py: strip a Class'..' wrapper, split('.')[0],
+(WRFrontiersDB-Parser/src/wrfdb_parser/utils.py: strip a Class'..' wrapper, split('.')[0],
 replace /Game/ -> <game>/Content/, add .json, and the trailing .N is the array
 index to jump to).
 
