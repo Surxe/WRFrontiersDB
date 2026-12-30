@@ -26,8 +26,9 @@ jobs:
             install: pip install uv==0.13.0 && uv sync --locked --package wrfdb-exporter
             test: uv run --no-sync python -m unittest discover -s tests -p "test_*.py" -v
           - app: parser
-            install: pip install -r requirements.txt
-            test: python -m unittest discover -s tests -p "test_*.py" -v
+            python: '3.13'   # in the uv workspace
+            install: pip install uv==0.13.0 && uv sync --locked --package wrfdb-parser
+            test: uv run --no-sync python -m unittest discover -s tests -p "test_*.py" -v
           - app: orchestrator
             install: pip install -r requirements.txt
             test: python -m unittest discover -s tests -p "test_*.py" -v

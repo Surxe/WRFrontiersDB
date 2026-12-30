@@ -2,15 +2,9 @@
 import json
 import os
 import struct
-import sys
 
 import numpy as np
 import zstandard
-
-SRC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src")
-for path in (os.path.join(SRC_DIR, "parse"), SRC_DIR):
-    if path not in sys.path:
-        sys.path.insert(0, path)
 
 IDENTITY = {"t": [0, 0, 0], "q": [0, 0, 0, 1], "s": [1, 1, 1]}
 

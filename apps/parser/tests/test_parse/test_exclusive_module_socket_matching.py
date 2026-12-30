@@ -1,22 +1,12 @@
-import importlib.util
 import os
-import sys
 import unittest
+
+from wrfdb_parser.parse import exclusive_module_socket_matching as matching
 
 os.environ['SHOULD_PARSE'] = 'false'
 os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')
 os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')
 
-src_path = os.path.join(os.path.dirname(__file__), '..', '..', 'src')
-parse_path = os.path.join(src_path, 'parse')
-sys.path.insert(0, parse_path)
-
-spec = importlib.util.spec_from_file_location(
-    "exclusive_module_socket_matching",
-    os.path.join(parse_path, "exclusive_module_socket_matching.py"),
-)
-matching = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(matching)
 
 resolve_exclusive_module_socket_assignments = (
     matching.resolve_exclusive_module_socket_assignments

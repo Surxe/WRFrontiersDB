@@ -1,16 +1,10 @@
 import json
-import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-src_path = os.path.join(os.path.dirname(__file__), '..', '..', 'src')
-parse_path = os.path.join(src_path, 'parse')
-sys.path.insert(0, src_path)
-sys.path.insert(0, parse_path)
 
-from maps import physics  # noqa: E402
+from wrfdb_parser.parse.maps import physics  # noqa: E402
 
 
 def write(path: Path, text: str):

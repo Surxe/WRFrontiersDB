@@ -1,5 +1,4 @@
 import unittest
-import sys
 import os
 
 # Set required environment variables before importing utils to prevent OPTIONS validation errors
@@ -7,15 +6,8 @@ os.environ['SHOULD_PARSE'] = 'false'  # Disable parsing to avoid requiring EXPOR
 os.environ.setdefault('EXPORT_DIR', '/tmp/test_export')  # Fallback if SHOULD_PARSE somehow becomes true
 os.environ.setdefault('OUTPUT_DIR', '/tmp/test_output')  # Fallback if SHOULD_PARSE somehow becomes true
 
-# Add the src directory to the Python path to import utils
-src_path = os.path.join(os.path.dirname(__file__), '..', '..', 'src')
-sys.path.insert(0, src_path)
 
-# Import directly from the src.utils module to avoid conflicts with tests.utils
-import importlib.util
-spec = importlib.util.spec_from_file_location("src_utils", os.path.join(src_path, "utils.py"))
-src_utils = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(src_utils)
+from wrfdb_parser import utils as src_utils
 
 path_to_index = src_utils.path_to_index
 

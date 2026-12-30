@@ -8,7 +8,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from maps_fixtures import IDENTITY, build_model, moved, write_scene  # noqa: E402
-from maps import bake, scene  # noqa: E402
+from wrfdb_parser.parse.maps import bake, scene  # noqa: E402
 
 TETRA_VERTICES = [[0, 0, 0], [100, 0, 0], [0, 100, 0], [0, 0, 100]]
 TETRA_INDICES = [0, 1, 2, 0, 1, 3, 0, 2, 3, 1, 2, 3]

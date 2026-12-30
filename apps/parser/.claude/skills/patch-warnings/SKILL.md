@@ -99,7 +99,7 @@ Edit only these fields and keep the rest (the script owns `last_seen`,
   "status": "proposed",
   "proposal": "parse via p_weapon_infos",
   "reason": "TeslaFeed beam weapon ref - carries the beam's damage stats",
-  "where": "src/parse/parsers/ability.py:1369 p_actor_class",
+  "where": "src/wrfdb_parser/parse/parsers/ability.py:1369 p_actor_class",
   "confidence": "high",
   "notes": ""
 }

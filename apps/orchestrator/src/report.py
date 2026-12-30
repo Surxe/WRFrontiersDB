@@ -47,7 +47,7 @@ _LOGURU_STAGES = {"preflight", "export", "parse", "index", "site-ci", "visualize
 # Loguru file lines look like: "WARNING | module:function:line - message".
 _LOGURU_WARN = re.compile(r"^WARNING\b")
 _LOGURU_ERROR = re.compile(r"^(ERROR|CRITICAL)\b")
-# Parser's custom level for unknown properties (WRFrontiersDB-Parser src/utils.py).
+# Parser's custom level for unknown properties (apps/parser src/wrfdb_parser/utils.py).
 _LOGURU_UNKNOWN = re.compile(r"^UNKNOWN_PROPERTY\b")
 
 # Heuristic scan for the npm/astro/gh stages (no structured levels).

@@ -7,16 +7,13 @@ its user's own identity and credential helper.
 import base64
 import os
 import subprocess
-import sys
 import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-src_path = os.path.join(os.path.dirname(__file__), '..', '..', 'src')
-sys.path.insert(0, src_path)
 
-from push.push import (
+from wrfdb_parser.push.push import (
     DATA_REPO_URL, configure_git_repo, git_auth_env, redact_secrets, run_git_command,
 )
 
@@ -27,7 +24,7 @@ FAKE_OPTIONS = SimpleNamespace(
 )
 
 
-@patch('push.push.OPTIONS', FAKE_OPTIONS)
+@patch('wrfdb_parser.push.push.OPTIONS', FAKE_OPTIONS)
 class TestGitAuthEnv(unittest.TestCase):
 
     def test_git_auth_env_sets_extraheader(self):
@@ -38,17 +35,17 @@ class TestGitAuthEnv(unittest.TestCase):
         self.assertEqual(base64.b64decode(encoded).decode(), f'x-access-token:{FAKE_PAT}')
 
     def test_git_auth_env_empty_without_pat(self):
-        with patch('push.push.OPTIONS', SimpleNamespace(gh_data_repo_pat=None, schema={})):
+        with patch('wrfdb_parser.push.push.OPTIONS', SimpleNamespace(gh_data_repo_pat=None, schema={})):
             self.assertEqual(git_auth_env(), {})
 
-    @patch('push.push.subprocess.run')
+    @patch('wrfdb_parser.push.push.subprocess.run')
     def test_run_git_command_passes_auth_env(self, mock_run):
         mock_run.return_value = MagicMock(returncode=0, stdout='')
         run_git_command(['git', 'status'])
         env = mock_run.call_args[1]['env']
         self.assertEqual(env['GIT_CONFIG_KEY_0'], 'http.https://github.com/.extraheader')
 
-    @patch('push.push.run_git_command')
+    @patch('wrfdb_parser.push.push.run_git_command')
     def test_configure_git_repo_sets_plain_remote_url(self, mock_git_command):
         configure_git_repo('/tmp/repo')
         set_url = [c[0][0] for c in mock_git_command.call_args_list if c[0][0][1:3] == ['remote', 'set-url']]
