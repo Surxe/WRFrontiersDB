@@ -416,7 +416,7 @@ For detailed documentation including all command line arguments, configuration o
 and troubleshooting information, please see the README.md file.
 
 Quick Examples:
-  python run.py
+  python -m wrfdb_exporter
         """,
     )
 

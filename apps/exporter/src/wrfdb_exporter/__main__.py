@@ -1,4 +1,4 @@
-"""`python -m wrfdb_exporter`: the same as `python src/run.py`."""
+"""`python -m wrfdb_exporter`: runs the Exporter."""
 
 from wrfdb_exporter.run import cli
 

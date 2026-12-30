@@ -1,4 +1,4 @@
-"""`python -m wrfdb_parser`: the same as `python src/run.py`."""
+"""`python -m wrfdb_parser`: runs the Parser."""
 
 from wrfdb_parser.run import main
 

@@ -11,7 +11,7 @@ relative to `apps/parser`; shared standards are in the root `AGENTS.md`.
 
 ## Layout
 
-- `src/run.py` - starts `src/wrfdb_parser/run.py`; options from args > `.env` > defaults (`src/wrfdb_parser/options_schema.py`, see README).
+- `src/wrfdb_parser/run.py` - `python -m wrfdb_parser`; options from args > `.env` > defaults (`src/wrfdb_parser/options_schema.py`, see README).
 - `src/wrfdb_parser/parse/parse.py` - parse order, then `to_file()` for every object type.
 - `src/wrfdb_parser/parse/parsers/<type>.py` - one parser per object type. Each builds a
   `key_to_parser_function` map and hands it to `process_key_to_parser_function`.

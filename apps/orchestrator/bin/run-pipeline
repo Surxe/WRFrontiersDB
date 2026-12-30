@@ -14,7 +14,7 @@
 # run.py and every child stage it spawns.
 #
 # Safe to run directly as dev too (re-sourcing nvm is a no-op); args pass
-# straight through to src/run.py, e.g.
+# straight through to wrfdb_orchestrator, e.g.
 #   bin/run-pipeline --game-version 2026-08-22
 set -uo pipefail
 
@@ -26,4 +26,4 @@ export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 
 cd "$REPO" || exit 1
-exec .venv/bin/python src/run.py "$@"
+exec .venv/bin/python -m wrfdb_orchestrator "$@"

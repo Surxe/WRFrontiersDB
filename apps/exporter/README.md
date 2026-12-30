@@ -77,11 +77,10 @@ git clone https://github.com/Surxe/WRFrontiersDB.git
 cd WRFrontiersDB/apps/exporter
 ```
 
-2. Create a virtual environment and install Python dependencies:
+2. Create the virtual environment (needs [uv](https://docs.astral.sh/uv/)):
 ```bash
-python -m venv .venv
+../../tools/setup.sh exporter
 source .venv/bin/activate
-pip install -e .
 ```
 
 3. Copy and configure the environment file:
@@ -93,12 +92,12 @@ cp .env.example .env
 
 4. Run the exporter:
 ```bash
-python src/run.py --help
+python -m wrfdb_exporter --help
 ```
 
 On the first real run, enable the dependency step so the tools are downloaded:
 ```bash
-python src/run.py --should-download-dependencies true
+python -m wrfdb_exporter --should-download-dependencies true
 ```
 
 
@@ -171,7 +170,7 @@ With the prerequisites in place and `.env` filled in, run the full pipeline as
 usual:
 
 ```bash
-python src/run.py --should-download-dependencies true \
+python -m wrfdb_exporter --should-download-dependencies true \
                   --should-download-steam-game true \
                   --should-get-mapper true \
                   --should-batch-export true
@@ -185,8 +184,8 @@ python src/run.py --should-download-dependencies true \
 For each option, the command line argument may be used at runtime instead of providing it in the `.env`.
 
 ```bash
-python src/run.py                       # Run all steps with default/env values
-python src/run.py --log-level INFO      # Run all steps with default/env values, except with LOG_LEVEL INFO
+python -m wrfdb_exporter                       # Run all steps with default/env values
+python -m wrfdb_exporter --log-level INFO      # Run all steps with default/env values, except with LOG_LEVEL INFO
 ```
 
 ### Parameters
@@ -305,13 +304,13 @@ Copy `.env.example` to `.env` and configure the following parameters, unless the
   - Command line: `--output-data-dir`
   - Depends on: `SHOULD_BATCH_EXPORT`
 
-* **BATCH_EXPORT_MEMORY_MAX** - Memory cap for the export, as a systemd size (e.g. 1536M, 2G). The export sizes its workers from it. It runs in a systemd user scope with MemoryMax set and no swap (see BATCH_EXPORT_MEMORY_SCOPE); without one, the .NET GC heap limit is set to 75% of it. Exit 3 or a kill means the cap is too small.
+* **BATCH_EXPORT_MEMORY_MAX** - Memory cap for the export, as a systemd size (e.g. 1536M, 2G). The export sizes its workers from it. It runs in a systemd user scope with MemoryMax set and no swap (see BATCH_EXPORT_MEMORY_SCOPE); without one, the .NET GC heap limit is set to three quarters of it. Exit 3 or a kill means the cap is too small.
   - Example: `"2G"`
   - Default: `"1536M"`
   - Command line: `--batch-export-memory-max`
   - Depends on: `SHOULD_BATCH_EXPORT`
 
-* **BATCH_EXPORT_MEMORY_SCOPE** - How BATCH_EXPORT_MEMORY_MAX is enforced. 'systemd': run the export in a systemd user scope (systemd-run --user --scope) with MemoryMax set and no swap; fails at start if systemd-run is not available. 'none': no scope, only the .NET GC heap limit (75% of the cap); use it in a container, which has no user session bus, and let the container's own memory limit be the hard cap. 'auto': 'systemd' when systemd-run is on the PATH, otherwise 'none'.
+* **BATCH_EXPORT_MEMORY_SCOPE** - How BATCH_EXPORT_MEMORY_MAX is enforced. 'systemd': run the export in a systemd user scope (systemd-run --user --scope) with MemoryMax set and no swap; fails at start if systemd-run is not available. 'none': no scope, only the .NET GC heap limit (three quarters of the cap); use it in a container, which has no user session bus, and let the container's own memory limit be the hard cap. 'auto': 'systemd' when systemd-run is on the PATH, otherwise 'none'.
   - Default: `"auto"`
   - Command line: `--batch-export-memory-scope`
   - Depends on: `SHOULD_BATCH_EXPORT`

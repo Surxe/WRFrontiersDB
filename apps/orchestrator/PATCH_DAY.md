@@ -20,7 +20,7 @@ probe (every 20 min) -> wrf-orchestrator@<version> -> EXPORT -> PARSE+PUSH -> IN
 ## 1. What runs by itself
 
 - `hs-wrf-update-probe.timer` spots a new Steam manifest and starts
-  `wrf-orchestrator@<version>.service`, which runs `src/run.py --patch-day`
+  `wrf-orchestrator@<version>.service`, which runs `python -m wrfdb_orchestrator --patch-day`
   (see [README](README.md#pipeline) for the stages).
 - **Warnings never block publishing.** A parse that completes is pushed to
   WRFrontiersDB-Data even with thousands of warnings, and so is one with

@@ -7,7 +7,7 @@ description: Send a test run-report email (the patch-day report, with the run's 
 
 Sends one run-report email through the real path (`alerts.send_report`: compose,
 log attachments, SMTP), rebuilt from a finished run's log dir by
-`apps/orchestrator/src/send_test_email.py`. The patch shows as `TEST` and the result as
+`apps/orchestrator/src/wrfdb_orchestrator/send_test_email.py`. The patch shows as `TEST` and the result as
 `TEST (from <run-dir>)`, so it can't be mistaken for a real run.
 
 Argument (optional): a run dir (`$WRF_ROOT/logs/<run-timestamp>`). Default: the
@@ -53,7 +53,7 @@ REPO=$(systemctl show -p WorkingDirectory $U --value)
 WRF_ROOT=/srv/dev/wrf   # or this machine's WRF_ROOT
 sudo systemd-run --quiet --wait --pipe --collect --uid="$USR" --gid="$GRP" \
   -p EnvironmentFile="$ENVFILE" -p WorkingDirectory="$REPO" \
-  "$REPO/.venv/bin/python" src/send_test_email.py --log-dir "$WRF_ROOT/logs" [RUN_DIR] \
+  "$REPO/.venv/bin/python" -m wrfdb_orchestrator.send_test_email --log-dir "$WRF_ROOT/logs" [RUN_DIR] \
   2>&1 | tail -3; echo "exit ${PIPESTATUS[0]}"
 ```
 

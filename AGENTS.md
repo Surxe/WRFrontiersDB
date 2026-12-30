@@ -24,7 +24,7 @@ The published data is a repository of its own, WRFrontiersDB-Data, cloned beside
 ## Working here
 
 - `tools/setup.sh [app ...]` makes a clone or worktree ready to work in, and refreshes one
-  after a pull. Each Python app gets its own `.venv`.
+  after a pull. Each Python app gets its own `.venv`, from `uv.lock` (needs uv).
 - Checks, from the root (CI runs them all, versions pinned in `.github/workflows/ci.yaml`):
 
   ```bash

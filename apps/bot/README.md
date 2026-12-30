@@ -94,8 +94,7 @@ These words have exactly one meaning in this repo:
    permissions Send Messages, Embed Links, Read Message History.
 3. Install and configure:
    ```bash
-   python3 -m venv .venv
-   .venv/bin/pip install -e '.[dev]'
+   ../../tools/setup.sh bot   # makes .venv; needs uv (https://docs.astral.sh/uv/)
    cp .env.example .env   # fill in DISCORD_BOT_TOKEN, GUILD_IDS, DATA_DIR
    ```
 4. Run: `.venv/bin/python -m wrfdb_bot`
@@ -131,9 +130,9 @@ from older data than the code shows its default robot.
 
 ## Development
 
-- Tests: `.venv/bin/python -m pytest`. With the exact versions in the root `uv.lock`, as CI
-  runs them: `uv sync --locked --package wrfdb-bot --extra dev`, then `uv run --no-sync pytest`.
-- After changing a dependency in `pyproject.toml`, run `uv lock` and commit `uv.lock`; CI
+- Tests: `.venv/bin/python -m pytest`. The `.venv` has the versions in the root
+  `uv.lock`, as CI does.
+- After changing a dependency in `pyproject.toml`, run `uv lock`, commit `uv.lock` and rerun `tools/setup.sh`; CI
   fails when they disagree.
 - Try lookups without Discord: `DATA_DIR=... .venv/bin/python tools/try_lookup.py "Kate Sinclair" "talent:vanguard"`
 

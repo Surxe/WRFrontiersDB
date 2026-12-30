@@ -7,8 +7,8 @@
 # idempotent, so it is also how to refresh a checkout after a pull. Run it as the
 # user who owns the checkout; it never needs root.
 #
-#   - Python apps: each gets its own new .venv in apps/<app>, with the app installed
-#     editable, the bot with its dev extras.
+#   - Python apps: uv makes each its own .venv in apps/<app>, with exactly the packages
+#     uv.lock names (others are removed) and the app installed editable, extras included.
 #     A venv is never shared with, or copied from, another checkout: an old clone's
 #     venv holds an editable install of the old clone's code.
 #   - The News-Scraper is standard library only and runs under the Orchestrator's
@@ -36,12 +36,9 @@ done
 
 python_app() {
   local app="$1" dir="$ROOT/apps/$1"
-  [ -x "$dir/.venv/bin/python" ] || python3 -m venv "$dir/.venv"
-  "$dir/.venv/bin/pip" install -q --upgrade pip
-  case "$app" in
-    bot)      "$dir/.venv/bin/pip" install -q -e "$dir[dev]" ;;
-    *)        "$dir/.venv/bin/pip" install -q -e "$dir" ;;
-  esac
+  command -v uv >/dev/null || stop "uv not found: https://docs.astral.sh/uv/ (on the server, home-server's host/install-uv.sh)"
+  UV_PROJECT_ENVIRONMENT="$dir/.venv" \
+    uv sync -q --project "$ROOT" --locked --package "wrfdb-$app" --all-extras
   echo "RESULT: $app venv ready ($("$dir/.venv/bin/python" --version))"
 }
 

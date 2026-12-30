@@ -105,7 +105,7 @@ runs; each consuming site pulls it in at build time.
 
 ### Discount run
 
-`src/discount.py` is a second, much smaller run: it drives the
+`wrfdb_orchestrator.discount` is a second, much smaller run: it drives the
 WRFrontiers-News-Scraper's pipeline (preflight -> `scrape` the latest news posts
 -> `watch`: detect a new weekly discount and dispatch the
 WRFrontiers-Discount-Visualizer) and then -> `visualizer`: finds the dispatched
@@ -126,8 +126,8 @@ and deletes its own run dir. On the home-server it runs from
 `/srv/dev/wrf/discount-logs`.
 
 ```bash
-.venv/bin/python src/discount.py --log-dir /srv/dev/wrf/discount-logs   # dry run
-WRF_DISPATCH=1 .venv/bin/python src/discount.py --log-dir ...           # dispatch
+.venv/bin/python -m wrfdb_orchestrator.discount --log-dir /srv/dev/wrf/discount-logs   # dry run
+WRF_DISPATCH=1 .venv/bin/python -m wrfdb_orchestrator.discount --log-dir ...           # dispatch
 ```
 
 ## Patch day
@@ -169,7 +169,7 @@ merged Parser change.
   [Email report](#email-report)); otherwise the report is just logged. These are
   the orchestrator's own settings — independent of the Steam price tracker,
   supplied via the non-checked-in secrets, no shared credential file.
-  To test the email without a pipeline run, `src/send_test_email.py` rebuilds a
+  To test the email without a pipeline run, `wrfdb_orchestrator.send_test_email` rebuilds a
   `TEST` report from an existing run's logs; the `send-test-email` skill
   (`.claude/skills/` at the repository's root) runs it with the `wrf-orchestrator@` unit's secrets.
 - **Manifest-date gate.** Before committing to a version string, preflight makes
@@ -199,7 +199,7 @@ cp .env.example .env      # edit if your paths differ from the defaults
 
 The Orchestrator runs the Exporter, Parser, Site and News-Scraper from the same
 checkout's `apps/`, each with its own `.venv` (`apps/<app>/.venv/bin/python
-src/run.py`), so a worktree runs its own code. `REPOS_DIR` now only locates the
+-m wrfdb_<app>`), so a worktree runs its own code. `REPOS_DIR` now only locates the
 WRFrontiersDB-Data clone.
 
 ## Secrets
@@ -231,7 +231,7 @@ and injects the values into the `dev` run's environment:
 ```bash
 set -a; . ~/.config/wrf-orchestrator/secrets.env; set +a
 sudo -u dev --preserve-env=STEAM_USERNAME,STEAM_PASSWORD,GH_DATA_REPO_PAT \
-  /srv/dev/repos/WRFrontiersDB/apps/orchestrator/.venv/bin/python src/run.py \
+  /srv/dev/repos/WRFrontiersDB/apps/orchestrator/.venv/bin/python -m wrfdb_orchestrator \
   --game-version 2026-08-22
 ```
 
@@ -244,22 +244,22 @@ is enabled without it.
 On this workstation the pipeline is normally launched by ethan via the
 `wrf-orchestrator` bin (see [Launch on the workstation](#launch-on-the-workstation)),
 not by calling `run.py` directly. The examples below show the underlying
-`run.py` invocation; substitute `bin/run-pipeline` for `python src/run.py` to get
+invocation; substitute `bin/run-pipeline` for `python -m wrfdb_orchestrator` to get
 the node/npm environment set up automatically (see below).
 
 ```bash
 # Full patch day (all stages; preflight confirms the version against the manifest)
-python src/run.py --patch-day --game-version 2026-08-22
+python -m wrfdb_orchestrator --patch-day --game-version 2026-08-22
 
 # Force a patch day: re-download and re-export even where output already exists
-python src/run.py --force-patch-day --game-version 2026-08-22
+python -m wrfdb_orchestrator --force-patch-day --game-version 2026-08-22
 
 # Re-parse + rebuild the site from an already-exported dump (no Steam pull)
-python src/run.py --should-parse true --should-build-site true \
+python -m wrfdb_orchestrator --should-parse true --should-build-site true \
                   --game-version 2026-08-22
 
 # Non-interactive (e.g. a scheduled run): version + gate skip both required
-python src/run.py --patch-day --game-version 2026-08-22 --assume-manifest-confirmed true
+python -m wrfdb_orchestrator --patch-day --game-version 2026-08-22 --assume-manifest-confirmed true
 ```
 
 Running with **no** `SHOULD_` flags runs the whole pipeline (all stages).
@@ -372,7 +372,7 @@ so names it suggests aren't saved; persistent annotations need a Ghidra
 
 #### Secrets
 
-* **STEAM_USERNAME** - Steam username for the Exporter's DepotDownloader step (also read by the patch probe, src/probe.py, for its manifest check).
+* **STEAM_USERNAME** - Steam username for the Exporter's DepotDownloader step (also read by the patch probe for its manifest check).
   - Example: `"example_user"`
   - Default: None
   - Command line: `--steam-username`

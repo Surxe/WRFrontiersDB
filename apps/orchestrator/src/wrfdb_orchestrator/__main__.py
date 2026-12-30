@@ -1,4 +1,4 @@
-"""`python -m wrfdb_orchestrator`: the same as `python src/run.py`."""
+"""`python -m wrfdb_orchestrator`: runs the pipeline."""
 
 from wrfdb_orchestrator.run import cli
 

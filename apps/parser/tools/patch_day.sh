@@ -99,7 +99,7 @@ cmd_init() {
   mkdir -p "$DEV_DIR" "$SCRATCH_OUT" "$SCRATCH_TEX" "$LOG_DIR"
   echo "$v" > "$VERSION_FILE"
 
-  # .env: makes a plain `python src/run.py` and the asset viewer target this
+  # .env: makes a plain `python -m wrfdb_parser` and the asset viewer target this
   # patch, and pins push OFF (the all-SHOULD_-false -> all-true rule would
   # otherwise turn it on).
   set_env SHOULD_PARSE True
@@ -151,7 +151,7 @@ cmd_parse() {
   mkdir -p "$LOG_DIR"
   echo "patch_day: scratch parse of $v -> $SCRATCH_OUT (log: $log)"
   set +e
-  (cd "$REPO_DIR" && PYTHONUNBUFFERED=1 "$PY" src/run.py \
+  (cd "$REPO_DIR" && PYTHONUNBUFFERED=1 "$PY" -m wrfdb_parser \
       --log-level DEBUG \
       --should-parse true \
       --should-push-data false \

@@ -17,7 +17,7 @@ class ReposTests(unittest.TestCase):
         self.assertEqual(repos.parser_dir, APPS / "parser")
         self.assertEqual(repos.site_dir, APPS / "site")
         self.assertEqual(repos.news_scraper_dir, APPS / "news-scraper")
-        self.assertTrue((repos.parser_dir / "src" / "run.py").is_file())
+        self.assertTrue((repos.parser_dir / "src" / "wrfdb_parser" / "__main__.py").is_file())
 
     def test_data_still_comes_from_repos_dir(self):
         repos = Repos(wrf_root=Path("/wrf"), repos_dir=Path("/repos"))

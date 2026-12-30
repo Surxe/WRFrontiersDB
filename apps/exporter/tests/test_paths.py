@@ -1,4 +1,4 @@
-"""The downloaded tools' folders and the launcher: other code and saved state rely on both."""
+"""The downloaded tools' folders and the way it is started: other code and saved state rely on both."""
 
 import subprocess
 import sys
@@ -22,14 +22,13 @@ class TestPaths(unittest.TestCase):
         self.assertEqual(ue4ss_deployer._STAGED_DIR, APP_DIR / "src" / "mapper" / "ue4ss")
         self.assertEqual(paths.LOGS_DIR, APP_DIR / "logs")
 
-    def test_launcher_needs_no_install(self):
-        """src/run.py finds the package beside it, not an installed one."""
-        code = (
-            "import runpy, sys; sys.path.insert(0, 'src'); runpy.run_path('src/run.py'); "
-            "import wrfdb_exporter; print(wrfdb_exporter.__file__)"
+    def test_runs_as_a_module(self):
+        """The Orchestrator starts it this way. --help stops it before it does anything."""
+        out = subprocess.run(
+            [sys.executable, "-m", "wrfdb_exporter", "--help"], cwd=APP_DIR, capture_output=True, text=True
         )
-        out = subprocess.run([sys.executable, "-c", code], cwd=APP_DIR, capture_output=True, text=True, check=True)
-        self.assertEqual(Path(out.stdout.strip()), APP_DIR / "src" / "wrfdb_exporter" / "__init__.py")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("usage:", out.stdout)
 
 
 if __name__ == "__main__":
