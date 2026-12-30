@@ -90,17 +90,9 @@ proved on the server, from its feature-work worktree (runbook section 7).
 
 ### 1b: structure
 
-**While `movement-v1` is unmerged.** The movement simulator's 1.0 work stays on the
-`movement-v1` branch and merges to `main` only when v1 is ready (maintainer, 2026-12-28).
-Until then:
-
-- Merge `main` into `movement-v1` regularly, especially after the Parser becomes a package.
-  Changed import lines may need fixing by hand.
-- Do not run a formatter over the whole Parser or Site. In the rehearsal with `mvp`,
-  formatting the Parser conflicted in 10 files, against 5 for turning it into a package
-  ([runbook](runbooks/repo-merge-switch.md), section 8). Adding the configuration is fine;
-  the mass reformat waits for v1.
-- Pull requests into `movement-v1` run no CI. This is intended.
+The movement simulator's 1.0 work happens on `main` too (maintainer, 2026-12-30); its
+`movement-v1` branch is merged and gone. The simulator stays hidden from the public behind
+`?drive=1`.
 
 - [x] Decide: licence (G-0002-2). Apache-2.0; `LICENSE` and `NOTICE` at the root.
 - [x] Decide: Python version (G-0003-1: 3.13); agent instruction files (G-0003-9:
@@ -120,12 +112,13 @@ Until then:
       npm workspaces with exact pins. `packages/design`
       replaces the submodule when the Discount Visualizer merges into the Site (phase 4).
 - [x] Drop the Exporter's Windows-only code.
-- [ ] Root lint and format configuration. The mass reformat waits for `movement-v1` (above).
+- [ ] Root lint and format configuration, then the mass reformat, with no other large pull
+      request open.
 - [x] CI: path-scoped jobs and one aggregate check, `ci` (ADR-0004; G-0004-1); inventory
       of tests that cannot run on a hosted runner (G-0004-4: none); `gitleaks`. There is no
       check of the generated question list (G-0004-7).
-- [ ] GitHub settings, by an administrator: `ci` as a required check in `protect-core`, and
-      push protection for secrets (G-0004-9).
+- [x] GitHub settings: `ci` is a required check in `protect-core`, and push protection for
+      secrets is on (2026-12-29). The other settings of G-0004-9 come before phase 3.
 - [ ] Consolidate agent skills and instructions (G-0002-4). **Before merging anything**,
       give the maintainer a list of `file:///` URIs of every source file (`CLAUDE.md`,
       `STANDARDS.md`, `PATCH_DAY.md`, skills, tool-specific folders) to review by hand.
