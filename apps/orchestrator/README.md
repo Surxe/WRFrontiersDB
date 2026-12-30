@@ -76,7 +76,7 @@ step log) and fails if it fails, is cancelled, times out (20 min) or can't be
 found; the run report names the run, its failed jobs and any error lines.
 
 A successful deploy is recorded in `data/site_deploy_state.json`: the deploy
-record the run uploaded as its `deploy-record` artifact (`src/deploy_record.py`),
+record the run uploaded as its `deploy-record` artifact (`src/wrfdb_orchestrator/deploy_record.py`),
 plus `deployed_at_utc`. The Discord bot watches it: it re-fetches the Site's
 `/meta_descriptions.json` once per new `run_id` (and checks that the JSON's
 `build_id` is that run, not a stale CDN copy), and reads `data_commit` from it.
@@ -143,7 +143,7 @@ merged Parser change.
 
 - **One root, everything derived.** `WRF_ROOT` (default `/srv/dev/wrf`) and
   `REPOS_DIR` are the only machine-specific knobs. Every stage directory is
-  derived in `src/repos.py`, so the Exporter's output and the Parser's input can
+  derived in `src/wrfdb_orchestrator/repos.py`, so the Exporter's output and the Parser's input can
   never drift apart (they were literally different paths before this repo).
 - **Secrets never touch the repo — or `dev`.** See [Secrets](#secrets).
 - **Streamed, per-step logs.** Each subprocess stage is streamed live to the
@@ -534,7 +534,7 @@ so names it suggests aren't saved; persistent annotations need a Ghidra
 
 ## Contributing
 
-- After editing `options_schema.py`, run `python build/docs.py` to regenerate
+- After editing `src/wrfdb_orchestrator/options_schema.py`, run `python build/docs.py` to regenerate
   `.env.example` and this README's options block.
 - Follow `STANDARDS.md`.
 

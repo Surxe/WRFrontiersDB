@@ -12,9 +12,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from logging_stream import RunLogger, run_streamed
-from repos import Repos
-from stages import b
+from wrfdb_orchestrator.logging_stream import RunLogger, run_streamed
+from wrfdb_orchestrator.repos import Repos
+from wrfdb_orchestrator.stages import b
 
 
 def run(options, repos: Repos, game_version: str, runlog: RunLogger) -> int:

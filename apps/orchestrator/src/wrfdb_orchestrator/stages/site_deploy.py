@@ -29,10 +29,10 @@ from __future__ import annotations
 
 import time
 
-import deploy_record
-import gh_runs
-from logging_stream import RunLogger, run_streamed
-from repos import Repos
+from wrfdb_orchestrator import deploy_record
+from wrfdb_orchestrator import gh_runs
+from wrfdb_orchestrator.logging_stream import RunLogger, run_streamed
+from wrfdb_orchestrator.repos import Repos
 
 FRONTEND = deploy_record.SITE
 SITE_REPO = FRONTEND.repo

@@ -24,11 +24,11 @@ import sys
 import time
 from pathlib import Path
 
-import config
-import deploy_record
-import gh_runs
-from logging_stream import RunLogger, run_streamed
-from repos import Repos
+from wrfdb_orchestrator import config
+from wrfdb_orchestrator import deploy_record
+from wrfdb_orchestrator import gh_runs
+from wrfdb_orchestrator.logging_stream import RunLogger, run_streamed
+from wrfdb_orchestrator.repos import Repos
 
 # The orchestrator's secrets: none of them are the scraper's business.
 _WITHHELD = config.SECRET_KEYS + config.EMAIL_SECRET_KEYS

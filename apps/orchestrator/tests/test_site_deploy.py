@@ -21,27 +21,20 @@ import argparse
 import contextlib
 import dataclasses
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-# Mirror run.py's import wiring: repo root (options_schema) + src (stages).
-ROOT_DIR = Path(__file__).resolve().parent.parent
-SRC_DIR = ROOT_DIR / "src"
-sys.path.insert(0, str(ROOT_DIR))
-sys.path.insert(0, str(SRC_DIR))
-
-import deploy_record  # noqa: E402
-import gh_runs  # noqa: E402
-import preflight  # noqa: E402
-import run  # noqa: E402
-from optionsconfig import ArgumentWriter  # noqa: E402
-from repos import Repos  # noqa: E402
-from stages import site as site_stage  # noqa: E402
-from stages import site_deploy as site_deploy_stage  # noqa: E402
+from wrfdb_orchestrator import deploy_record
+from wrfdb_orchestrator import gh_runs
+from wrfdb_orchestrator import preflight
+from wrfdb_orchestrator import run
+from optionsconfig import ArgumentWriter
+from wrfdb_orchestrator.repos import Repos
+from wrfdb_orchestrator.stages import site as site_stage
+from wrfdb_orchestrator.stages import site_deploy as site_deploy_stage
 
 
 def _parse(argv: list[str]) -> argparse.Namespace:

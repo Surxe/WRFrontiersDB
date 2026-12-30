@@ -25,7 +25,7 @@ from pathlib import Path
 
 from loguru import logger
 
-from repos import Repos
+from wrfdb_orchestrator.repos import Repos
 
 REPORT_NAME = "parse-warnings.md"
 _TIMEOUT_S = 300

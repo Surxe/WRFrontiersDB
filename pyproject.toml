@@ -4,8 +4,8 @@
 #   uv run --no-sync --directory apps/bot pytest -q   # then one app's tests
 #
 # An app joins once it is a real package, src/wrfdb_<app>/: the environment is shared, so
-# loose src/ modules with the same name would collide. Until then it keeps its own .venv,
-# made by tools/setup.sh. The bot, Exporter and Parser have that one too: the server runs
-# them from it.
+# loose src/ modules with the same name would collide. Every app also has its own .venv,
+# made by tools/setup.sh: the server runs them from those. The News-Scraper stays out: it
+# moves into the Orchestrator (docs/migration-plan.md, phase 2).
 [tool.uv.workspace]
-members = ["apps/bot", "apps/exporter", "apps/parser"]
+members = ["apps/bot", "apps/exporter", "apps/orchestrator", "apps/parser"]

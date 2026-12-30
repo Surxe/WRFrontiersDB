@@ -14,17 +14,12 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-SRC_DIR = ROOT_DIR / "src"
-sys.path.insert(0, str(ROOT_DIR))
-sys.path.insert(0, str(SRC_DIR))
-
-import alerts  # noqa: E402
-import run  # noqa: E402
-from optionsconfig import ArgumentWriter  # noqa: E402
-import parse_warnings  # noqa: E402
-from parse_warnings import ParseWarnings, WarningGroup  # noqa: E402
-from report import RunReport  # noqa: E402
+from wrfdb_orchestrator import alerts
+from wrfdb_orchestrator import run
+from optionsconfig import ArgumentWriter
+from wrfdb_orchestrator import parse_warnings
+from wrfdb_orchestrator.parse_warnings import ParseWarnings, WarningGroup
+from wrfdb_orchestrator.report import RunReport
 
 
 def _parse(argv: list[str]) -> argparse.Namespace:
@@ -372,7 +367,7 @@ class SendTestEmailTests(unittest.TestCase):
     """src/send_test_email.py rebuilds a TEST report from an existing run dir."""
 
     def test_latest_run_and_stage_logs(self):
-        import send_test_email
+        from wrfdb_orchestrator import send_test_email
         log_dir = Path(tempfile.mkdtemp())
         (log_dir / "2026-09-30_220706").mkdir()
         run_dir = log_dir / "2026-10-01_234331"
@@ -410,8 +405,8 @@ class RunWiringTests(unittest.TestCase):
                  mock.patch.object(run.Repos, "prune_old_versions", lambda *a, **k: None), \
                  mock.patch.object(run.alerts, "send_report",
                                    lambda opts, report: sent.append(report.result)), \
-                 mock.patch("stages.site.run_streamed", rec_run_streamed), \
-                 mock.patch("stages.site_deploy.run_streamed", rec_run_streamed):
+                 mock.patch("wrfdb_orchestrator.stages.site.run_streamed", rec_run_streamed), \
+                 mock.patch("wrfdb_orchestrator.stages.site_deploy.run_streamed", rec_run_streamed):
                 rc = run.main(args)
         self.assertEqual(rc, expect_rc)
         return sent
@@ -424,7 +419,7 @@ class RunWiringTests(unittest.TestCase):
         order = []
         with mock.patch.object(run.parse_warnings, "collect",
                                lambda *a, **k: order.append("grouped")), \
-             mock.patch("stages.parse.run_streamed",
+             mock.patch("wrfdb_orchestrator.stages.parse.run_streamed",
                         lambda cmd, *, cwd, stage, log_path, env=None:
                         (Path(log_path).write_text("", encoding="utf-8"), 1)[1]):
             sent = self._drive(["--should-parse", "true"], expect_rc=1)

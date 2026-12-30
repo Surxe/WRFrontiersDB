@@ -1,6 +1,6 @@
 ---
 name: send-test-email
-description: Send a test run-report email (the patch-day report, with the run's logs attached) built from an existing run's logs, without running the pipeline. Uses the wrf-orchestrator@ unit's own environment so the SMTP secrets are injected, never read. Use when the user runs /send-test-email [run-dir], or asks to test / trigger / resend the run-report email after changing the emailer (src/alerts.py, src/report.py).
+description: Send a test run-report email (the patch-day report, with the run's logs attached) built from an existing run's logs, without running the pipeline. Uses the wrf-orchestrator@ unit's own environment so the SMTP secrets are injected, never read. Use when the user runs /send-test-email [run-dir], or asks to test / trigger / resend the run-report email after changing the emailer (src/wrfdb_orchestrator/alerts.py, src/wrfdb_orchestrator/report.py).
 ---
 
 # send-test-email

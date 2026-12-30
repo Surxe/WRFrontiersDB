@@ -30,7 +30,7 @@ from typing import Callable, Optional
 
 from loguru import logger
 
-from report import RunReport
+from wrfdb_orchestrator.report import RunReport
 
 # Raw log total up to which each log is attached as its own text file; above it
 # they go out as a single zip. Base64 inflates attachments ~4/3, and Gmail caps a

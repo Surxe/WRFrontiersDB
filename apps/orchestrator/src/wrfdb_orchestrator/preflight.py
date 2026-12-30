@@ -13,12 +13,12 @@ from pathlib import Path
 
 from loguru import logger
 
-from config import CANONICAL_SECRETS_PATH, missing_secrets
-from repos import Repos
+from wrfdb_orchestrator.config import CANONICAL_SECRETS_PATH, missing_secrets
+from wrfdb_orchestrator.repos import Repos
 
 MANIFEST_URL = "https://steamdb.info/depot/1491005/manifests/"
 # yyyy-mm-dd, plus an optional -N suffix for a 2nd+ patch on the same UTC day
-# (the probe derives these; see src/versioning.py).
+# (the probe derives these; see src/wrfdb_orchestrator/versioning.py).
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(-\d+)?$")
 
 

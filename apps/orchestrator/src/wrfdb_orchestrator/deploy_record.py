@@ -30,11 +30,11 @@ from pathlib import Path
 
 from loguru import logger
 
-import gh_runs
+from wrfdb_orchestrator import gh_runs
+from wrfdb_orchestrator.paths import STATE_DIR
 
 DATA_REPO = "Surxe/WRFrontiersDB-Data"
 ARTIFACT = "deploy-record"
-STATE_DIR = Path(__file__).resolve().parents[1] / "data"
 FETCH_TIMEOUT_SECONDS = 30
 
 

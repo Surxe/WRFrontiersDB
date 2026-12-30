@@ -7,9 +7,8 @@
 # idempotent, so it is also how to refresh a checkout after a pull. Run it as the
 # user who owns the checkout; it never needs root.
 #
-#   - Python apps: each gets its own new .venv in apps/<app>, with the app's
-#     requirements. The apps that are packages (bot, exporter, parser) are installed editable, the
-#     bot with its dev extras.
+#   - Python apps: each gets its own new .venv in apps/<app>, with the app installed
+#     editable, the bot with its dev extras.
 #     A venv is never shared with, or copied from, another checkout: an old clone's
 #     venv holds an editable install of the old clone's code.
 #   - The News-Scraper is standard library only and runs under the Orchestrator's
@@ -38,8 +37,7 @@ python_app() {
   "$dir/.venv/bin/pip" install -q --upgrade pip
   case "$app" in
     bot)      "$dir/.venv/bin/pip" install -q -e "$dir[dev]" ;;
-    exporter|parser) "$dir/.venv/bin/pip" install -q -e "$dir" ;;
-    *)        "$dir/.venv/bin/pip" install -q -r "$dir/requirements.txt" ;;
+    *)        "$dir/.venv/bin/pip" install -q -e "$dir" ;;
   esac
   echo "RESULT: $app venv ready ($("$dir/.venv/bin/python" --version))"
 }

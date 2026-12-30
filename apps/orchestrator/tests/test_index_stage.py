@@ -16,16 +16,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-SRC_DIR = ROOT_DIR / "src"
-sys.path.insert(0, str(ROOT_DIR))
-sys.path.insert(0, str(SRC_DIR))
+from loguru import logger
 
-from loguru import logger  # noqa: E402
-
-import data_repo  # noqa: E402
-from repos import Repos  # noqa: E402
-from stages import index as index_stage  # noqa: E402
+from wrfdb_orchestrator import data_repo
+from wrfdb_orchestrator.repos import Repos
+from wrfdb_orchestrator.stages import index as index_stage
 
 
 class FakeDataRepoError(RuntimeError):
