@@ -1,4 +1,3 @@
-import os
 """The robot pawn Blueprint (BP_Character): its movement component and fuel resource.
 
 Every game mode's DefaultPawnClass is BP_Character, and no Blueprint subclasses it, so it is

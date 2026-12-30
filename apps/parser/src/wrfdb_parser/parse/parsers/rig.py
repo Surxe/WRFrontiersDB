@@ -1,4 +1,3 @@
-import os
 """A chassis's Control Rig (CR_<Robot>_Chassis) as one compact program file, for the movement simulator.
 
 The game poses a chassis's legs with its Control Rig: a bytecode program (a RigVM) that runs each
@@ -32,6 +31,7 @@ The Site implements the opcodes and functions listed here. Any other one is an e
 the patch that adds it needs a Site change before the legs of that chassis can be drawn.
 """
 
+import os
 import json
 import re
 
@@ -158,7 +158,7 @@ def _elements(hierarchy: dict) -> list:
     keys = [(e["LoadedKey"]["Type"], e["LoadedKey"]["Name"]) for e in hierarchy["Elements"]]
     index = {key: i for i, key in enumerate(keys)}
     elements = []
-    for (element_type, name), element in zip(keys, hierarchy["Elements"]):
+    for (element_type, name), element in zip(keys, hierarchy["Elements"], strict=True):
         if element_type not in ELEMENT_TYPES:
             raise RigError(f"element {name} has the unsupported type {element_type}")
         kind = ELEMENT_TYPES[element_type]
@@ -166,7 +166,7 @@ def _elements(hierarchy: dict) -> list:
         if initial["bDirty"] or current["bDirty"]:
             raise RigError(f"{kind} {name} has no stored local pose")
         pose = _transform(initial["Transform"])
-        if any(abs(a - b) > 1e-3 for a, b in zip(pose, _transform(current["Transform"]))):
+        if any(abs(a - b) > 1e-3 for a, b in zip(pose, _transform(current["Transform"]), strict=True)):
             raise RigError(f"{kind} {name}: its current pose is not its initial pose")
         own = {} if kind == "bone" else hierarchy["Nulls" if kind == "null" else "Controls"][name]
         parent = element["ParentKey"] if kind == "bone" else _single_parent(name, own["Parents"])

@@ -1,4 +1,3 @@
-import os
 """A legged chassis's animation Blueprint (ABP_<Robot>_Chassis), for the movement simulator.
 
 The class is the AnimClass of the chassis module's RootComponent (its pelvis mesh). War Robots

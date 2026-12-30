@@ -1,5 +1,5 @@
 import os
-from wrfdb_parser.utils import logger, get_json_data, asset_to_data, OPTIONS, merge_dicts, parse_hex, path_to_id, join_path
+from wrfdb_parser.utils import logger, get_json_data, asset_to_data, OPTIONS, merge_dicts, parse_hex, join_path
 from wrfdb_parser.parse.parsers.ability import p_actor_class
 from wrfdb_parser.parse.parsers.image import parse_image_asset_path
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
@@ -38,7 +38,6 @@ class Powerup(ParseObject):
             "Level": None, #"HighGround" for all, unknown usage
             "SpawnSound": None,
             "ConsumeSound": None,
-            "ReactionTypeTouchedActor": None,
             "RotationSpeed": None,
             "SpawnAnnouncer": None,
             "CapturedByEnemyTeamMessage": None, #only the generic announce, which has no text

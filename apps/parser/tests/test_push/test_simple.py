@@ -2,10 +2,7 @@
 Simple integration tests for the push module to validate basic functionality.
 """
 import unittest
-import os
 import tempfile
-import json
-from pathlib import Path
 
 
 from wrfdb_parser.push import push as push_module

@@ -13,7 +13,6 @@ from types import SimpleNamespace
 from unittest import mock
 
 from wrfdb_orchestrator import preflight
-from wrfdb_orchestrator import run
 from wrfdb_orchestrator.repos import Repos
 from wrfdb_orchestrator.stages import export as export_stage
 from wrfdb_orchestrator.stages import parse as parse_stage

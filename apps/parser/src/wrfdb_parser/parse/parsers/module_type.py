@@ -1,4 +1,3 @@
-import os
 from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.module_category import ModuleCategory
 from wrfdb_parser.utils import parse_hex, parse_colon_colon

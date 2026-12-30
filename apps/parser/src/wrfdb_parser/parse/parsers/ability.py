@@ -1,4 +1,3 @@
-import os
 from wrfdb_parser.parse.parsers.module_tag import ModuleTag
 from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.utils import logger, ParseTarget, ParseAction, process_key_to_parser_function, asset_to_asset_path, asset_to_data, asset_path_to_data, parse_colon_colon, parse_curve, p_runtime_float_curve, path_to_file_name, merge_dicts
@@ -196,7 +195,6 @@ class Ability(ParseObject):
             "TurnSpeed": None, #homign pack
             "CruiseHeightRange": None,
             "CruiseRollSeconds": None,
-            "CruiseRollSeconds": None,
             "HomingClimbSpeed": None,
             "HomingClimbAcceleration": None,
             "HomingCruiseAcceleration": None,
@@ -268,7 +266,7 @@ class Ability(ParseObject):
             "MinVerticalImpulsePower": "value",
             "DistanceBetweenMines": "value", #minefield
             "MineFieldCount": "value",
-            "ActivationFuelCost": "value", #grim l shoulder
+            "ActivationFuelCost": "value", #grim l shoulder, blink
             "bUseOwnerCollisionProfile": "value",
             "CustomCollisionProfile": None,
             "TargetBuff": self._p_actor_class,  # fuel burn
@@ -312,7 +310,6 @@ class Ability(ParseObject):
             "InAirJumpFuelCostPenaltyByNum": "value",
             "AfterJumpFuelRegenerationDelay": "value",
             "DelayBetweenActions": "value",
-            "ActivationFuelCost": "value", #blink
             "TargetingAction": self._p_targeting_action,
             "FriendlyEffectMaterial": None,
             "HostileEffectMaterial": None,
@@ -645,10 +642,9 @@ class Ability(ParseObject):
                 "AliveComponentsMaskParam": None,
                 "CoordsParam": None,
                 "DirectionParam": None,
-                "InitialLifeSpan": None, # this is 0s for napalm ability, so can't be correct i think
                 "WhizBySettings": None,
                 "bAlwaysRelevant": None, #no clue what this means
-                "InitialLifeSpan": "value",
+                "InitialLifeSpan": "value", # 0 for the napalm ability
                 "CanBeTransfused": ("value", "CanBeTransferred"), # fairly positive this is referring to loki decoy transferring statuses
                 "AllyHealRatio": "value", #fraction of ally's max armor restored on hit (e.g. Tyr repairing shot)
                 "SelfHealRatio": "value", #fraction of heal amount returned to self (e.g. Tyr repairing shot)
@@ -945,10 +941,8 @@ def p_movement_component(data: dict):
         "HomingClimbTurnRate": "value",
         "HomingCruiseTurnRate": "value",
         "HomingAttackTurnRate": "value",
-        "InitialSpeed": "value",
         "ProjectileGravityScale": "value",
         "MaxSpeed": "value",
-        "ProjectileGravityScale": "value",
         "DistanceToDisableVelocityPrediction": "value",
         "bSimplifiedMovementCalculation": "value",
         "bShouldBounce": "value",
@@ -962,7 +956,6 @@ def p_movement_component(data: dict):
         "bInitialVelocityInLocalSpace": "value", #heat seeker
         "bCruiseAvoidObstacles": "value",
         "bForceSubStepping": "value",
-        "bCruiseAvoidObstacles": "value",
         "bEnableCruiseMode": "value",
     }
     return process_key_to_parser_function(key_to_parser_function, data["Properties"], log_descriptor="MovementComponent", set_attrs=False, default_configuration={
@@ -1359,7 +1352,6 @@ def p_actor_class(data: dict):
         "ActiveEffectFx": None,
         "ActiveSoundEventStart": None,
         "ActiveSoundEventFinish": None,
-        "StatusFXManager": None,
         "ServerAttachedTime": None,
         "StackMode": parse_colon_colon,
         "AttachPoint": None,
@@ -1385,7 +1377,6 @@ def p_actor_class(data: dict):
         "BuffAreaComponent": p_buff_area_component,
         "HealingColorDelay": None, #FX
         "HealingColorFadeOutDur": None, #FX
-        "Radius": "value",
         "BuffSphereComponent": None, #lancelot, shows Me and AlliesAndMeExceptTitan as buff targets, choosing to ignore this grudgingly
         "DecalComponent": None, #cosmetic
         "ParentComponent": None, #lancelot
@@ -1407,7 +1398,6 @@ def p_actor_class(data: dict):
         "VictimReactionOnSpawn": None,
         "ActiveEffect": None, #legit only Matriarch ult, contains color info so just FX
         "StackDamagePercent": "value", #purifier
-        "Owner": None,
         "Exclusion": None,
         "RootComponent": None,
         "EffectColorName": None,
@@ -1434,7 +1424,6 @@ def p_actor_class(data: dict):
         "IgnoredActorType": None, #would include this, but its an integer code, 1 for energy wall which i presume represents allies, but not worth including guesswork
         "ShieldRegenPerSecond": "value",
         "bRegenMoreDamagedZone": "value", # interesting for mesa
-        "TickInterval": "value",
         "DamageDistribution": None, #gamma beam, references blank file
         "ActiveEfficiencyPercent": "value", # fuel burn
         "DurationParam": None,
@@ -1533,7 +1522,6 @@ def p_actor_class(data: dict):
         "Buff": p_actor_class,
         "BuffClass": p_actor_class, #angler tesla feed drone, shield regen on the marked ally
         "WasSpottedSoundEvent": None, #echo burst
-        "SpottedSoundEvent": None,
         "bIndestructible": "value", #ares torso
         "SphereRadius": "value", #ceres torso
         "AttachParent": None,

@@ -3,7 +3,7 @@ import os
 import tempfile
 import shutil
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 
 from wrfdb_exporter import dependency_manager as src_dependency_manager
@@ -207,7 +207,7 @@ class TestVerifyExecutable(unittest.TestCase):
         executable_path = subdir / executable_name
         self._create_test_executable(executable_path)
         
-        with patch.object(src_dependency_manager, 'logger') as mock_logger:
+        with patch.object(src_dependency_manager, 'logger'):
             # Search with exact case should work
             self.dm._verify_executable(self.output_path, executable_name)
             

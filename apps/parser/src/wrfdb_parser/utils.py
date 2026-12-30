@@ -1,8 +1,5 @@
-from dotenv import load_dotenv
-
 import os
 import json
-import os
 from loguru import logger
 import shutil
 import re
@@ -416,7 +413,7 @@ def _describe_parse_owner(obj) -> str:
         return "(no parse object)"
     return f"{owner.__class__.__name__} {getattr(owner, 'id', '(no id)')}"
 
-def process_key_to_parser_function(key_to_parser_function_map, data, obj=None, log_descriptor="", set_attrs=True, default_configuration={}):
+def process_key_to_parser_function(key_to_parser_function_map, data, obj=None, log_descriptor="", set_attrs=True, default_configuration=None):
     """
     Enhanced version that supports flexible target destinations.
     
@@ -472,7 +469,7 @@ def process_key_to_parser_function(key_to_parser_function_map, data, obj=None, l
         'target': ParseTarget.MATCH_KEY_SNAKE  # Default target is to match key in snake_case
     }
     # Update with any provided default configuration
-    for key, value in default_configuration.items():
+    for key, value in (default_configuration or {}).items():
         if key in default_config_to_use:
             default_config_to_use[key] = value
         else:
@@ -486,7 +483,7 @@ def process_key_to_parser_function(key_to_parser_function_map, data, obj=None, l
         if isinstance(key, str) and re.match(r'.+\[\d+\]$', key):
             key = re.sub(r'\[\d+\]$', '', key)
 
-        if not key in key_to_parser_function_map:
+        if key not in key_to_parser_function_map:
             # Format is parsed by tools/warning_report.py - keep them in sync.
             owner = _describe_parse_owner(obj)
             logger.log(UNKNOWN_PROPERTY_LEVEL, f"{owner} has unknown property: '{key}' of value '{value}'{log_descriptor} [parser: {_caller_parser_location()}]")

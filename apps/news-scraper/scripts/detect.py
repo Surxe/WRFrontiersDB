@@ -255,7 +255,7 @@ def _verify() -> int:
         print(f"    current week: {week}   (total {len(blocks)} weeks archived)")
         # Parse every historical block's range to a canonical id, checking coverage.
         ids = [week_id_from_range(rng) for rng, _ in blocks]
-        bad = [rng for (rng, _), wid in zip(blocks, ids) if wid is None]
+        bad = [rng for (rng, _), wid in zip(blocks, ids, strict=True) if wid is None]
         print(f"    week-ids parsed: {len(ids) - len(bad)}/{len(ids)}"
               + (f"  UNPARSED: {bad}" if bad else "  (all ranges parsed)"))
         top = blocks[0][1] if blocks else {}

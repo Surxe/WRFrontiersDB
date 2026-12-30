@@ -1,4 +1,3 @@
-import os
 """Extract per-module hitbox + untextured model data into the minimal storage structure.
 
 For every parsed CharacterModule that carries a mesh, read the exported art assets
@@ -27,6 +26,7 @@ Schema (goal: minimal storage, fast to convert, universally applicable):
     }
 """
 
+import os
 import json
 import numpy as np
 from loguru import logger
@@ -181,7 +181,7 @@ def _extract_skeleton(skel_json):
     info = rs.get('FinalRefBoneInfo') or []
     pose = rs.get('FinalRefBonePose') or []
     name2i = {}
-    for i, (bi, bp) in enumerate(zip(info, pose)):
+    for i, (bi, bp) in enumerate(zip(info, pose, strict=False)):
         name2i[bi['Name']] = i
         rot = bp.get('Rotation') or {}
         tr = bp.get('Translation') or {}
@@ -470,7 +470,9 @@ def extract_module_model(character_module):
                 if armor_zone:
                     for prim in (*m_caps, *m_boxes, *m_spheres):
                         prim['armor_zone'] = armor_zone
-                capsules.extend(m_caps); boxes.extend(m_boxes); spheres.extend(m_spheres)
+                capsules.extend(m_caps)
+                boxes.extend(m_boxes)
+                spheres.extend(m_spheres)
             except Exception as e:
                 logger.debug(f"Model extraction {character_module.id}: physics failed: {e}")
 

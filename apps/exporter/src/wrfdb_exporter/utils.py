@@ -100,12 +100,12 @@ def run_process(options: Union[List[str], str], name: str = '', timeout: int = 6
             try:
                 process.terminate()
                 process.wait(timeout=5)
-            except:
+            except Exception:
                 try:
                     process.kill()
-                except:
+                except Exception:
                     pass
-        raise Exception(f'Failed to run {name} process', e)
+        raise Exception(f'Failed to run {name} process', e) from e
 
     # Wait for process to complete and get exit code
     exit_code = process.wait()

@@ -1,6 +1,5 @@
 import os
 
-from loguru import logger
 from wrfdb_parser.utils import asset_to_file_path, OPTIONS, normalize_path, parse_hex
 
 import json

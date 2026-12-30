@@ -55,6 +55,8 @@ jobs:
         run: uv run --no-project --with pyyaml==6.0.2 python -m unittest discover -s tools/ci -v
       - name: The lock file is current
         run: uv lock --check
+      - name: Python lint (ruff)
+        run: uvx ruff@0.17.8 check --output-format github
       - name: No secrets in any commit
         run: tools/gitleaks.sh history
       - name: Workflows (actionlint)

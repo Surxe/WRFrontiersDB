@@ -5,16 +5,16 @@ import os
 from wrfdb_parser.utils import clear_dir
 from wrfdb_parser.options import OPTIONS
 
-from wrfdb_parser.parse.parsers.module import *
+from wrfdb_parser.parse.parsers.module import Module, parse_modules
 from wrfdb_parser.parse.parsers.model import parse_models
-from wrfdb_parser.parse.parsers.localization import *
-from wrfdb_parser.parse.parsers.pilot import *
-from wrfdb_parser.parse.parsers.progression_table import *
-from wrfdb_parser.parse.parsers.game_mode import *
-from wrfdb_parser.parse.parsers.bot_ai_preset import *
-from wrfdb_parser.parse.parsers.character_preset import *
-from wrfdb_parser.parse.parsers.powerup import *
-from wrfdb_parser.parse.analysis import *
+from wrfdb_parser.parse.parsers.localization import Localization, parse_localizations
+from wrfdb_parser.parse.parsers.pilot import Pilot, parse_pilots
+from wrfdb_parser.parse.parsers.progression_table import ProgressionTable, parse_progression_table
+from wrfdb_parser.parse.parsers.game_mode import GameMode, parse_game_modes
+from wrfdb_parser.parse.parsers.bot_ai_preset import BotAIPreset, parse_bot_ai_presets
+from wrfdb_parser.parse.parsers.character_preset import CharacterPreset, parse_factory_presets
+from wrfdb_parser.parse.parsers.powerup import Powerup, parse_powerups
+from wrfdb_parser.parse.analysis import analyze
 from wrfdb_parser.parse.enrichment import enrich
 from wrfdb_parser.parse.parsers.virtual_bot import VirtualBot
 from wrfdb_parser.parse.parsers.module_group import ModuleGroup
@@ -25,6 +25,44 @@ from wrfdb_parser.parse.parsers.armor_zone import ArmorZone, parse_armor_zones
 from wrfdb_parser.parse.parsers.chassis_animation import ChassisAnimation
 from wrfdb_parser.parse.parsers.rig import parse_rigs
 from wrfdb_parser.parse.parsers.map import Map, parse_maps
+from wrfdb_parser.parse.parsers.ability import Ability
+from wrfdb_parser.parse.parsers.bot_names import BotNames
+from wrfdb_parser.parse.parsers.character import Character
+from wrfdb_parser.parse.parsers.character_class import CharacterClass
+from wrfdb_parser.parse.parsers.character_module import CharacterModule
+from wrfdb_parser.parse.parsers.content_unlock import ContentUnlock
+from wrfdb_parser.parse.parsers.currency import Currency
+from wrfdb_parser.parse.parsers.customization_rarity import CustomizationRarity
+from wrfdb_parser.parse.parsers.customization_type import CustomizationType
+from wrfdb_parser.parse.parsers.decal import Decal
+from wrfdb_parser.parse.parsers.drop_team import DropTeam
+from wrfdb_parser.parse.parsers.faction import Faction
+from wrfdb_parser.parse.parsers.group_reward import GroupReward
+from wrfdb_parser.parse.parsers.honor_reward import HonorReward
+from wrfdb_parser.parse.parsers.image import Image
+from wrfdb_parser.parse.parsers.league import League
+from wrfdb_parser.parse.parsers.material import Material
+from wrfdb_parser.parse.parsers.module_category import ModuleCategory
+from wrfdb_parser.parse.parsers.module_class import ModuleClass
+from wrfdb_parser.parse.parsers.module_rarity import ModuleRarity
+from wrfdb_parser.parse.parsers.module_socket_type import ModuleSocketType
+from wrfdb_parser.parse.parsers.module_stat import ModuleStat
+from wrfdb_parser.parse.parsers.module_stats_table import ModuleStatsTable
+from wrfdb_parser.parse.parsers.module_tag import ModuleTag
+from wrfdb_parser.parse.parsers.module_type import ModuleType
+from wrfdb_parser.parse.parsers.movement_type import MovementType
+from wrfdb_parser.parse.parsers.pilot_class import PilotClass
+from wrfdb_parser.parse.parsers.pilot_personality import PilotPersonality
+from wrfdb_parser.parse.parsers.pilot_talent import PilotTalent
+from wrfdb_parser.parse.parsers.pilot_talent_type import PilotTalentType
+from wrfdb_parser.parse.parsers.pilot_type import PilotType
+from wrfdb_parser.parse.parsers.rarity import Rarity
+from wrfdb_parser.parse.parsers.scrap_reward import ScrapReward
+from wrfdb_parser.parse.parsers.skin import Skin
+from wrfdb_parser.parse.parsers.upgrade_cost import UpgradeCost
+from wrfdb_parser.parse.parsers.weathering import Weathering
+
+
 def main():
     """Main parsing function - uses global OPTIONS singleton."""
     os.makedirs(OPTIONS.output_dir, exist_ok=True)

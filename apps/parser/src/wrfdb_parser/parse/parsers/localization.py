@@ -73,7 +73,7 @@ def parse_localizations():
                 raise ValueError(f"Localization file does not contain a JSON object: {file_path}")
 
             logger.debug(f"Parsing localization for language: {lang_code} from file: {file_path}")
-            localization = Localization(lang_code, source_data)
+            Localization(lang_code, source_data)
 
 if __name__ == "__main__":
     parse_localizations()

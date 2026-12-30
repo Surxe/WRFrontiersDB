@@ -10,7 +10,6 @@ runtime dir and /usr/games on PATH (validated 2026-08-22).
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
 from wrfdb_orchestrator.logging_stream import RunLogger, run_streamed
 from wrfdb_orchestrator.repos import Repos

@@ -6,7 +6,7 @@ import json
 class ParseObject: #generic object that all classes extend
     objects = dict()  # Dictionary to hold all object instances
 
-    def __init__(self, id: str = "", source_data: dict = {}):
+    def __init__(self, id: str = "", source_data: dict = {}):  # noqa: B006 (compared, never changed)
         self.source_data = source_data
         self.id = id
         if id == "" and source_data == {}:
@@ -24,7 +24,7 @@ class ParseObject: #generic object that all classes extend
         """
         raise NotImplementedError("Subclasses must implement this method.")
 
-    def _process_key_to_parser_function(self, key_to_parser_function_map, data, log_descriptor="", set_attrs=True, default_configuration={}):
+    def _process_key_to_parser_function(self, key_to_parser_function_map, data, log_descriptor="", set_attrs=True, default_configuration=None):
         """
         Wrapper method that calls the utility function with self as the object.
         """

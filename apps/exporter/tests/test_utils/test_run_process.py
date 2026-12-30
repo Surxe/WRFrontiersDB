@@ -82,7 +82,7 @@ class TestRunProcess(unittest.TestCase):
 
     def test_empty_command(self):
         for command in ([], ""):
-            with self.subTest(command=command), self.assertRaises(Exception):
+            with self.subTest(command=command), self.assertRaises(Exception):  # noqa: B017 (the code raises plain Exception)
                 run_process(command)
 
     def test_timeout_stops_the_process(self):

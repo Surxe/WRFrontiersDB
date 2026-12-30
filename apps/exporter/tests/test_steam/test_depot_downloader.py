@@ -3,7 +3,7 @@ import os
 import tempfile
 import shutil
 from pathlib import Path
-from unittest.mock import patch, MagicMock, mock_open
+from unittest.mock import patch, mock_open
 
 
 from wrfdb_exporter.steam import run_depot_downloader as src_run_depot_downloader

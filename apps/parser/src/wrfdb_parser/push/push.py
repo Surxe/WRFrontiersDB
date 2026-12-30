@@ -5,9 +5,6 @@ import os
 import stat
 import shutil
 import subprocess
-from pathlib import Path
-import requests
-import json
 
 from wrfdb_parser.options import OPTIONS
 from wrfdb_parser.paths import APP_DIR
@@ -209,9 +206,8 @@ def switch_to_target_branch(repo_dir, target_branch):
     try:
         # Try to checkout existing branch first
         run_git_command(['git', 'checkout', target_branch], cwd=repo_dir, log_output=True)
-    except subprocess.CalledProcessError:
-        # Branch doesn't exist, create it
-        raise ValueError(f"Target branch '{target_branch}' does not exist in the repository.")
+    except subprocess.CalledProcessError as e:
+        raise ValueError(f"Target branch '{target_branch}' does not exist in the repository.") from e
 
 def ensure_parser_tree_clean():
     """
@@ -377,7 +373,7 @@ def upload_textures(repo_dir, texture_output_dir, game_version):
     # Copy textures
     textures_dest_dir = os.path.join(repo_dir, 'textures')
     if os.path.exists(texture_output_dir):
-        for root, dirs, files in os.walk(texture_output_dir):
+        for root, _dirs, files in os.walk(texture_output_dir):
             for file in files:
                 src = os.path.join(root, file)
                 relative_path = os.path.relpath(src, texture_output_dir)
@@ -398,11 +394,11 @@ def upload_textures(repo_dir, texture_output_dir, game_version):
     try:
         run_git_command(['git', 'commit', '-m', commit_title, '-m', commit_description], cwd=repo_dir,
                        log_output=True)
-        logger.info(f"Updated textures and committed changes.")
+        logger.info("Updated textures and committed changes.")
         
     except subprocess.CalledProcessError as e:
         if "nothing to commit" in e.stdout:
-            logger.info(f"No changes detected for texture updates.")
+            logger.info("No changes detected for texture updates.")
             return False
         else:
             raise  # Re-raise if it's a different error
@@ -460,10 +456,9 @@ def main():
         latest_commit_sha = get_latest_commit_sha()
         
         # Update json if enabled
-        changes_made = False
         if OPTIONS.should_push_json:
             logger.info("Pushing to current is true, updating current directory...")
-            changes_made = update_current_data(data_repo_dir, output_dir, OPTIONS.game_version, latest_commit, OPTIONS.target_branch, latest_commit_sha)
+            update_current_data(data_repo_dir, output_dir, OPTIONS.game_version, latest_commit, OPTIONS.target_branch, latest_commit_sha)
         else:
             logger.info("Pushing to current is false, skipping current directory update.")
 
