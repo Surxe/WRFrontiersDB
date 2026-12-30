@@ -102,6 +102,8 @@ def read_state(frontend: Frontend) -> dict | None:
 def record(frontend: Frontend, run: gh_runs.WorkflowRun) -> int:
     """Record a successful deploy run in the frontend's state file; 1 if that fails."""
     try:
+        if run.run_id is None or frontend.state_file is None:
+            raise DeployRecordError("the run has no id, or the frontend no state file")
         state = download(frontend.repo, run.run_id)
         if state.get("run_id") != run.run_id:
             raise DeployRecordError(f"the artifact is from run {state.get('run_id')}, not run {run.run_id}")

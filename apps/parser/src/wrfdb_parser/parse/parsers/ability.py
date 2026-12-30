@@ -28,6 +28,8 @@ class Ability(ParseObject):
             data = self.source_data
         # Wrapper for main ability parsing
         overlayed_data = self._parse_from_data(data)
+        if overlayed_data is None:
+            raise ValueError(f"Ability {self.id} has neither properties nor a template")
         for key, value in overlayed_data.items():
             setattr(self, key, value)
 
@@ -996,7 +998,7 @@ class Ability(ParseObject):
     def _p_movement_component(self, data):
         return p_movement_component(data)
 
-    def _p_weapon_infos(self, data: dict):
+    def _p_weapon_infos(self, data: list):
         logger.debug(f"Parsing weapon infos for {self.id}")
         return p_weapon_infos(data)
 
@@ -1171,6 +1173,8 @@ def p_weapon_infos(list: list):
             )
         last_weapon_module_asset_path = weapon_module_asset_path
 
+    if last_weapon_module_asset_path is None:
+        raise ValueError("Data structure change: WeaponInfos is empty")
     weapon_module_ref = CharacterModule.create_from_asset_path(last_weapon_module_asset_path).to_ref()
     return weapon_module_ref
 

@@ -122,7 +122,7 @@ def current_week(content: str):
     return blocks[0][0] if blocks else None
 
 
-def _range_start(rng: str):
+def _range_start(rng: str | None):
     """Parse the (month, day) that a date-range string starts on, or None."""
     if not rng:
         return None
@@ -137,7 +137,7 @@ def _range_start(rng: str):
     return _MONTHS[mon], int(day)
 
 
-def week_id_from_range(rng: str, published_at=None):
+def week_id_from_range(rng: str | None, published_at=None):
     """Canonical 'YYYY-MM-DD' start date for a range string.
 
     The text carries no year, so it's taken from `published_at` (the current week
@@ -165,7 +165,7 @@ def week_id(content: str, published_at=None):
     return week_id_from_range(current_week(content), published_at)
 
 
-def _range_end(rng: str):
+def _range_end(rng: str | None):
     """Parse the (month, day) a date-range ends on, or None."""
     if not rng:
         return None

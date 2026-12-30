@@ -46,7 +46,7 @@ def outcome(events: list[dict]) -> tuple[str, bool]:
     The last event decides it: watch_discount.py ends a run with exactly one of
     these (after `discount-announced`, if a new week was found).
     """
-    last = events[-1]["event"] if events else None
+    last = events[-1]["event"] if events else ""
     return {
         "dispatched": ("DISPATCHED", True),
         "dispatch-dry-run": ("DRY RUN (dispatch off)", True),

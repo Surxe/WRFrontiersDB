@@ -27,7 +27,10 @@ class ShopCard(ParseObject):
         backgrounds = {}
         for entry in data:
             raw_key = entry.get("Key")
-            rarity_ref = Rarity.get_from_asset_path(raw_key)[1].to_ref()
+            rarity_id, rarity = Rarity.get_from_asset_path(raw_key)
+            if rarity is None:
+                raise ValueError(f"Rarity {rarity_id} is not parsed yet")
+            rarity_ref = rarity.to_ref()
             raw_value = entry.get("Value")
             if raw_value:
                 image_path = parse_image_asset_path(raw_value)

@@ -38,7 +38,7 @@ def python_packages() -> dict[str, tuple[str, set[str]]]:
             requirements = project.get("dependencies", []) + [
                 r for extra in project.get("optional-dependencies", {}).values() for r in extra
             ]
-            names = {re.match(r"[\w.-]+", r)[0].lower() for r in requirements}
+            names = {re.split(r"[^\w.-]", r, maxsplit=1)[0].lower() for r in requirements}
             projects[project["name"]] = (folder.relative_to(ROOT).as_posix(), names)
     return {name: (folder, names & set(projects)) for name, (folder, names) in projects.items()}
 
@@ -93,7 +93,7 @@ class PathFilterTests(unittest.TestCase):
 
     def test_a_hand_dispatch_runs_every_app(self):
         workflow = (ROOT / ".github/workflows/ci.yaml").read_text()
-        listed = json.loads(re.search(r"outputs\.changes \|\| '(\[.*?\])'", workflow)[1])
+        listed = json.loads(re.findall(r"outputs\.changes \|\| '(\[.*?\])'", workflow)[0])
         self.assertEqual(set(listed), APPS)
 
 

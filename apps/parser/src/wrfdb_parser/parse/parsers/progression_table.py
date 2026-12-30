@@ -92,7 +92,9 @@ class ProgressionTable(ParseObject):
         parsed_ms = []
         for element in data:
             parsed_m = dict()
-            _, module = Module.get_from_asset(element["Module"])
+            module_id, module = Module.get_from_asset(element["Module"])
+            if module is None:
+                raise ValueError(f"Module {module_id} is not parsed yet")
             module_ref = module.to_ref()
             parsed_m["module_ref"] = module_ref
             parsed_m["level"] = element["Level"]
@@ -103,7 +105,9 @@ class ProgressionTable(ParseObject):
         parsed_pilots = []
         for element in data:
             parsed_p = dict()
-            _, pilot = Pilot.get_from_asset(element["Pilot"])
+            pilot_id, pilot = Pilot.get_from_asset(element["Pilot"])
+            if pilot is None:
+                raise ValueError(f"Pilot {pilot_id} is not parsed yet")
             pilot_ref = pilot.to_ref()
             parsed_p["pilot_ref"] = pilot_ref
             parsed_p["level"] = element["Level"]

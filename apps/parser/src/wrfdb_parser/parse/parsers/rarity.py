@@ -16,4 +16,4 @@ class Rarity(ParseObject):
             "RarityColor": (parse_hex, "color"),
         }
 
-        self._process_key_to_parser_function(key_to_parser_function, rarity_info, 2)
+        self._process_key_to_parser_function(key_to_parser_function, rarity_info, log_descriptor="RarityInfo")

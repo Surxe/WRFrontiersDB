@@ -33,3 +33,23 @@ select = ["E4", "E7", "E9", "F", "B"]
 "apps/parser/src/wrfdb_parser/parse/analysis.py" = ["B023"]
 "apps/parser/src/wrfdb_parser/parse/enrichment.py" = ["B023"]
 "apps/parser/src/wrfdb_parser/parse/parsers/module.py" = ["B023"]
+
+# The one type check configuration. It needs the environment from the top of this file:
+#
+#   uvx pyright@1.1.414
+#
+# Types for packages that have none of their own go in typings/.
+[tool.pyright]
+include = [
+    "apps/bot/src",
+    "apps/exporter/src",
+    "apps/news-scraper/scripts",
+    "apps/orchestrator/src",
+    "apps/parser/src",
+    "apps/parser/tools",
+    "tools",
+]
+pythonVersion = "3.13"
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "standard"

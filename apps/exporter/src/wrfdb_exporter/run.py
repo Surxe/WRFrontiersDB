@@ -278,7 +278,7 @@ def validate_environment(options: Options) -> bool:
         return False
 
 
-def main(args: Namespace, log_file: str) -> bool:
+def main(args: Namespace, log_file: str | Path) -> bool:
     """
     Main function to run the complete WRFrontiers-Exporter process.
 
@@ -383,7 +383,7 @@ def main(args: Namespace, log_file: str) -> bool:
         return False
 
 
-def get_log_file_path(args: Namespace) -> Optional[str]:
+def get_log_file_path(args: Namespace) -> Path:
     """
     Determine the log file path from the provided arguments.
 

@@ -73,12 +73,14 @@ def run_process(
         start_time = time.time()
 
         # Read output line by line with timeout protection
-        with process.stdout:
+        stdout = process.stdout
+        assert stdout is not None  # it is a PIPE
+        with stdout:
             while True:
                 # Check if process has finished
                 if process.poll() is not None:
                     # Process finished, read any remaining output
-                    remaining_output = process.stdout.read()
+                    remaining_output = stdout.read()
                     if remaining_output:
                         for line in remaining_output.splitlines():
                             logger.debug(f"[process: {name}] {line.strip()}")
@@ -94,9 +96,9 @@ def run_process(
                     raise Exception(f"Process {name} timed out after {timeout} seconds")
 
                 # Wait for output, but not for long, so the timeout is checked
-                ready, _, _ = select.select([process.stdout], [], [], 0.1)
+                ready, _, _ = select.select([stdout], [], [], 0.1)
                 if ready:
-                    line = process.stdout.readline()
+                    line = stdout.readline()
                     if line:
                         logger.debug(f"[process: {name}] {line.strip()}")
                     elif process.poll() is not None:

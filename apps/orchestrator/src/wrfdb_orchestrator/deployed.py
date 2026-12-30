@@ -126,7 +126,7 @@ def _ago(iso: str, now: datetime) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
     parser.add_argument("--json", action="store_true", help="Print one JSON object instead.")
     args = parser.parse_args(argv)
     try:

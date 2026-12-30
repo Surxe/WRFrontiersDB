@@ -77,7 +77,7 @@ class WrfBot(commands.Bot):
     async def _heartbeat(self) -> None:
         # Touched only while connected, so the file's age is how long the bot has been
         # unreachable (read by home-server's availability log).
-        if self._gateway_connected:
+        if self._gateway_connected and self.options.heartbeat_file:
             touch_heartbeat(self.options.heartbeat_file)
 
     async def _refresh_data(self) -> None:

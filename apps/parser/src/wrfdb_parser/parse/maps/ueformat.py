@@ -64,9 +64,9 @@ class ConvexHull:
 class Bone:
     name: str
     parent: int
-    position: Tuple[float, float, float]
-    rotation: Tuple[float, float, float, float]  # quaternion x, y, z, w
-    scale: Tuple[float, float, float]
+    position: Tuple[float, ...]  # x, y, z
+    rotation: Tuple[float, ...]  # quaternion x, y, z, w
+    scale: Tuple[float, ...]  # x, y, z
 
 
 @dataclass

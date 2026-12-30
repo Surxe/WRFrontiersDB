@@ -5,6 +5,7 @@ import shutil
 import re
 import sys
 from contextlib import contextmanager
+from typing import Any
 from wrfdb_parser.options import OPTIONS
 from wrfdb_parser.paths import APP_DIR
 
@@ -73,7 +74,7 @@ def resolve_path_case_insensitive(path: str) -> str:
     return resolved
 
 
-def get_json_data(file_path: str, index: int | None = None) -> dict:
+def get_json_data(file_path: str, index: int | None = None) -> Any:
     """
     Reads a JSON file and returns its content.
     """
@@ -163,7 +164,7 @@ def asset_to_file_path(asset: dict) -> str:
     return asset_path_to_file_path(asset_path)
 
 
-def asset_to_asset_path(asset: dict) -> dict:
+def asset_to_asset_path(asset: dict) -> str:
     if "ObjectPath" in asset:
         asset_path = asset["ObjectPath"]
     elif "AssetPathName" in asset:
@@ -334,7 +335,7 @@ def to_snake_case(text):
 ###############################
 
 
-def sort_dict(d: dict, num_levels: int = -1) -> dict:
+def sort_dict(d: dict, num_levels: float = -1) -> dict:
     """Recursively sort the first num_levels levels of a dictionary by keys."""
     # num_levels=-1 means sort all levels
     if not isinstance(d, dict):
@@ -366,7 +367,7 @@ def remove_blank_values(d: dict) -> dict:
     return res
 
 
-def merge_dicts(base: dict, overlay: dict) -> dict:
+def merge_dicts(base: dict | None, overlay: dict | None) -> dict:
     """Recursively merge two dictionaries."""
     result = dict(base if base else {})
     if not overlay:
@@ -499,7 +500,7 @@ def process_key_to_parser_function(
     class_name = obj.__class__.__name__ if obj else None
 
     # Determine the default configuration
-    default_config_to_use = {
+    default_config_to_use: dict[str, Any] = {
         "parser": "value",  # Default parser is "value"
         "action": ParseAction.ATTRIBUTE,  # Default action is to set an attribute
         "target_dict_path": None,  # Default is no nested dict path
@@ -512,7 +513,7 @@ def process_key_to_parser_function(
         else:
             raise ValueError(f"Unknown default configuration key: {key}")
 
-    parsed_data = dict()
+    parsed_data: dict[str, Any] = dict()
 
     for key, value in data.items():
         # Remove trailing indexing from key if present
@@ -600,9 +601,10 @@ def process_key_to_parser_function(
 
             elif action == ParseAction.DICT_ENTRY:
                 # Handle dot notation for nested dictionaries
-                path_parts = target_dict_path.split(".")
+                path_parts = str(target_dict_path).split(".")
 
                 if set_attrs:
+                    assert obj is not None  # checked at the start
                     current = obj
                     # Navigate/create the nested structure
                     for part in path_parts:

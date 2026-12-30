@@ -725,9 +725,12 @@ class Analysis:
                 continue
             for module_data in fpreset.modules:
                 module_ref = module_data["module_ref"]
-                this_module_upgrade_costs, module_category_ref = self.get_module_upgrade_costs(
-                    module_ref, standard_cost_and_scrap
-                )
+                upgrade_costs = self.get_module_upgrade_costs(module_ref, standard_cost_and_scrap)
+                if upgrade_costs is None:
+                    raise ValueError(
+                        f"Factory preset {fpreset_ref} uses {module_ref}, which is not ready for production"
+                    )
+                this_module_upgrade_costs, module_category_ref = upgrade_costs
 
                 # For each currency_ref, add to the fpreset's total
                 if fpreset_ref not in character_preset_costs:

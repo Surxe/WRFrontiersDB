@@ -405,8 +405,7 @@ def _extract_adapters(adapter_refs):
         try:
             bp_file = asset_path_to_file_path(adapter_path)
             bp_data = get_json_data(bp_file)
-            bp_index = path_to_index(adapter_path) if isinstance(bp_data, list) else None
-            bp_gen = bp_data[bp_index] if bp_index is not None else bp_data
+            bp_gen = bp_data[path_to_index(adapter_path)] if isinstance(bp_data, list) else bp_data
             cdo = bp_gen.get("ClassDefaultObject") if bp_gen else None
             cdo_data = asset_to_data(cdo) if cdo else {}
             static_mesh_ref = (cdo_data.get("Properties") or {}).get("StaticMesh")
