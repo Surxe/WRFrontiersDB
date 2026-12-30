@@ -1,5 +1,8 @@
 __pycache__/
 
+# The uv workspace's environment
+.venv/
+
 # Personal notes (design, benchmarks); the old repositories ignored them through
 # .git/info/exclude, which a new clone does not have.
 personal/

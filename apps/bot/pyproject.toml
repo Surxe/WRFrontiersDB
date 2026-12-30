@@ -2,7 +2,7 @@
 name = "wrfdb-bot"
 version = "0.1.0"
 description = "Discord bot for War Robots: Frontiers data from WRFrontiersDB"
-requires-python = ">=3.11"
+requires-python = "==3.13.*"
 dependencies = [
     "discord.py==2.7.1",
     "python-dotenv==1.2.4",

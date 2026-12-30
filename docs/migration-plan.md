@@ -103,14 +103,17 @@ Until then:
 - Pull requests into `movement-v1` run no CI. This is intended.
 
 - [x] Decide: licence (G-0002-2). Apache-2.0; `LICENSE` and `NOTICE` at the root.
-- [ ] Decide: Python version (G-0003-1); agent instruction files (G-0003-9).
+- [x] Decide: Python version (G-0003-1: 3.13); agent instruction files (G-0003-9:
+      `AGENTS.md`, with `CLAUDE.md` a link to it).
 - [ ] Import the Data repository's `tools/` and `tests/` history (ADR-0002), when the
       database build needs it (phase 2).
 - The Exporter moves whole into `apps/exporter`, mapper included, and keeps downloading a
   published `WRFrontiersDB-CUE4Parse` release. **Not in this phase:** splitting out
   `apps/mapper` (phase 2) and moving in `apps/cue4parse` (phase 6); see ADR-0027.
 - [ ] Convert loose `src/` modules into `src/wrfdb_<app>/` packages (ADR-0003).
-- [ ] uv workspace with exact pins; npm workspaces with exact pins. `packages/design`
+- [ ] uv workspace with exact pins (started with the bot; the other apps join as they
+      become packages, and the server's bot moves to `uv.lock` once the server has uv);
+      npm workspaces with exact pins. `packages/design`
       replaces the submodule when the Discount Visualizer merges into the Site (phase 4).
 - [ ] Drop the Exporter's Windows-only code.
 - [ ] Root lint and format configuration. The mass reformat waits for `movement-v1` (above).
