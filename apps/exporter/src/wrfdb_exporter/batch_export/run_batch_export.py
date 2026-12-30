@@ -1,18 +1,15 @@
-# Add two levels of parent dirs to sys path
-import sys
 import os
 import time
 import platform
 from pathlib import Path
 from typing import Optional
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import re
 import shutil
 
 from optionsconfig import init_options, Options
-from utils import run_process, executable_name, ProcessExitError
-from dependency_manager import BATCH_EXPORT_DIR, BATCH_EXPORT_REPO
+from wrfdb_exporter.utils import run_process, executable_name, ProcessExitError
+from wrfdb_exporter.dependency_manager import BATCH_EXPORT_DIR, BATCH_EXPORT_REPO
 from loguru import logger
 
 # WRFrontiersDB-CUE4Parse exit codes (see its README).

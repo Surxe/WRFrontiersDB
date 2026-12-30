@@ -2,12 +2,8 @@ import unittest
 import os
 import tempfile
 from unittest.mock import patch, MagicMock
-import sys
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..', 'src'))
 
-# Import from the src directory
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'src')))
-from mapper.get_mapper import get_dll_path
+from wrfdb_exporter.mapper.get_mapper import get_dll_path
 
 
 class TestGetDllPath(unittest.TestCase):
@@ -29,9 +25,8 @@ class TestGetDllPath(unittest.TestCase):
         dll_path = get_dll_path()
         
         # Should return the expected path
-        expected_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', 'mapper', 'Dumper-7.dll')
-        expected_path = expected_path.replace('tests', 'src')
-        self.assertTrue(dll_path.endswith('Dumper-7.dll'))
+        app_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        self.assertEqual(dll_path, os.path.join(app_dir, 'src', 'mapper', 'Dumper-7.dll'))
         mock_exists.assert_called_once()
     
     @patch('os.path.exists')
@@ -46,7 +41,7 @@ class TestGetDllPath(unittest.TestCase):
         mock_exists.assert_called_once()
     
     @patch('os.path.exists')
-    @patch('mapper.get_mapper.logger')
+    @patch('wrfdb_exporter.mapper.get_mapper.logger')
     def test_get_dll_path_logs_confirmation(self, mock_logger, mock_exists):
         """Test that get_dll_path logs DLL confirmation when file exists"""
         mock_exists.return_value = True

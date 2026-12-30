@@ -3,12 +3,8 @@ import os
 import tempfile
 import shutil
 from unittest.mock import patch, MagicMock
-import sys
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..', 'src'))
 
-# Import from the src directory
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'src')))
-from mapper.get_mapper import get_mapper_from_sdk
+from wrfdb_exporter.mapper.get_mapper import get_mapper_from_sdk
 
 
 class TestGetMapperFromSdk(unittest.TestCase):
@@ -133,7 +129,7 @@ class TestGetMapperFromSdk(unittest.TestCase):
             
             self.assertIn("Mapper file not found", str(context.exception))
     
-    @patch('mapper.get_mapper.logger')
+    @patch('wrfdb_exporter.mapper.get_mapper.logger')
     def test_get_mapper_from_sdk_logs_success(self, mock_logger):
         """Test that get_mapper_from_sdk logs success messages"""
         expected_mapper_file = self.create_valid_sdk_structure()
@@ -156,7 +152,7 @@ class TestGetMapperFromSdk(unittest.TestCase):
         self.assertTrue(sdk_log_found, "SDK success log not found")
         self.assertTrue(mapper_log_found, "Mapper success log not found")
     
-    @patch('mapper.get_mapper.logger')
+    @patch('wrfdb_exporter.mapper.get_mapper.logger')
     def test_get_mapper_from_sdk_logs_errors(self, mock_logger):
         """Test that get_mapper_from_sdk logs appropriate error messages"""
         # Test with no directories

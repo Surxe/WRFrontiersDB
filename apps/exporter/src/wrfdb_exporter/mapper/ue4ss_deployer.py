@@ -20,10 +20,12 @@ import shutil
 from pathlib import Path
 from loguru import logger
 
+from wrfdb_exporter.paths import UE4SS_DIR
+
 # Staging root populated by dependency_manager.install_ue4ss().
 # install_ue4ss extracts to the *parent* of this dir so that the zip's
 # internal "ue4ss/" prefix lands here correctly.
-_STAGED_DIR = Path(__file__).parent / "ue4ss"
+_STAGED_DIR = UE4SS_DIR
 
 # The proxy DLL (dwmapi.dll) is shipped separately from the main zip — it comes
 # from the v3.0.1 "legacy_proxy" sub-download.  UE4SS.dll is the main payload.
