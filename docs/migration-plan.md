@@ -90,6 +90,18 @@ proved on the server, from its feature-work worktree (runbook section 7).
 
 ### 1b: structure
 
+**While `movement-v1` is unmerged.** The movement simulator's 1.0 work stays on the
+`movement-v1` branch and merges to `main` only when v1 is ready (maintainer, 2026-12-28).
+Until then:
+
+- Merge `main` into `movement-v1` regularly, especially after the Parser becomes a package.
+  Changed import lines may need fixing by hand.
+- Do not run a formatter over the whole Parser or Site. In the rehearsal with `mvp`,
+  formatting the Parser conflicted in 10 files, against 5 for turning it into a package
+  ([runbook](runbooks/repo-merge-switch.md), section 8). Adding the configuration is fine;
+  the mass reformat waits for v1.
+- Pull requests into `movement-v1` run no CI. This is intended.
+
 - [x] Decide: licence (G-0002-2). Apache-2.0; `LICENSE` and `NOTICE` at the root.
 - [ ] Decide: Python version (G-0003-1); agent instruction files (G-0003-9).
 - [ ] Import the Data repository's `tools/` and `tests/` history (ADR-0002), when the
@@ -101,11 +113,13 @@ proved on the server, from its feature-work worktree (runbook section 7).
 - [ ] uv workspace with exact pins; npm workspaces with exact pins. `packages/design`
       replaces the submodule when the Discount Visualizer merges into the Site (phase 4).
 - [ ] Drop the Exporter's Windows-only code.
-- [ ] Root lint and format configuration.
+- [ ] Root lint and format configuration. The mass reformat waits for `movement-v1` (above).
 - [ ] CI: path-scoped jobs and one aggregate required check (ADR-0004; G-0004-1);
       inventory of tests that cannot run on a hosted runner (G-0004-4); `gitleaks`;
       push protection; branch protection; the generated-question-list check (G-0004-7).
-- [ ] Consolidate agent skills and instructions (G-0002-4).
+- [ ] Consolidate agent skills and instructions (G-0002-4). **Before merging anything**,
+      give the maintainer a list of `file:///` URIs of every source file (`CLAUDE.md`,
+      `STANDARDS.md`, `PATCH_DAY.md`, skills, tool-specific folders) to review by hand.
 
 **Done when:** every existing test that can run on a hosted runner passes in CI, and
 the rest are marked.
