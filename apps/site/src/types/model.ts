@@ -33,9 +33,14 @@ export interface Socket {
   rot: Rotator;
 }
 
+/** The part that joins a weapon to its hardpoint, for one mount way. */
 export interface Adapter {
   mount_way: AdapterMountWay;
+  /** The weapon's origin, from the hardpoint. */
   offset: Vec3 | null;
+  /** The part's mesh, its origin on the hardpoint. Absent when it was not
+   * exported, and in data parsed before the Parser wrote it. */
+  mesh?: ModelMesh;
 }
 
 /** Health pool (armor zone) id of the component a primitive or mesh belongs
