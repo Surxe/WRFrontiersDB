@@ -538,6 +538,3 @@ def parse_models():
         written += 1
     logger.info(f"Wrote {written} module models to {out_dir}")
     return written
-
-if __name__ == "__main__":
-    parse_models()

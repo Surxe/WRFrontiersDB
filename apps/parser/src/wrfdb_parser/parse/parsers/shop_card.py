@@ -1,7 +1,7 @@
 import os
 
 from wrfdb_parser.parse.parsers.object import ParseObject
-from wrfdb_parser.parse.parsers.image import parse_image_asset_path, Image
+from wrfdb_parser.parse.parsers.image import parse_image_asset_path
 from wrfdb_parser.parse.parsers.rarity import Rarity
 from wrfdb_parser.utils import OPTIONS, get_json_data, parse_colon_colon, join_path
 
@@ -33,7 +33,7 @@ class ShopCard(ParseObject):
                 backgrounds[rarity_ref] = image_path
         self.backgrounds = backgrounds
 
-def parse_shop_cards(to_file=False):
+def parse_shop_cards():
     file_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow\UI\Screens\Offers\WBP_CommonOfferCard.json")
     
     if not os.path.exists(file_path):
@@ -66,10 +66,3 @@ def parse_shop_cards(to_file=False):
                         del ShopCard.objects[shop_card.id]
                 else:
                     shop_card.size_type = parse_colon_colon(enum_key)
-
-    if to_file:
-        ShopCard.to_file()
-        Image.to_file()
-
-if __name__ == "__main__":
-    parse_shop_cards(to_file=True)

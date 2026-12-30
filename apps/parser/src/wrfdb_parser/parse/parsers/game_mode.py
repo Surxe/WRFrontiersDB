@@ -172,7 +172,7 @@ class GameMode(ParseObject):
             parsed_data[key] = value
         return parsed_data
 
-def parse_game_modes(to_file=False):
+def parse_game_modes():
     root_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow\Mechanics\DA_Meta_Root.json")
     root_data = get_json_data(root_path, index=0)
     game_modes = root_data["Properties"]["GameModes"]
@@ -197,12 +197,3 @@ def parse_game_modes(to_file=False):
                     logger.debug(f"Parsing {GameMode.__name__} {game_mode_id} from {game_mode_file_path}")
                     game_mode = GameMode(game_mode_id, game_mode_data)
                     game_mode._parse_bp(join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow", game_mode_id_to_bp_path[game_mode_id]))
-
-    if to_file: # Condition prevents needlessly saving the same data multiple times, as it will also be saved if ran thru parse.py
-        GameMode.to_file()
-        Character.to_file()
-        BotNames.to_file()
-        HonorReward.to_file()
-
-if __name__ == "__main__":
-    parse_game_modes(to_file=True)

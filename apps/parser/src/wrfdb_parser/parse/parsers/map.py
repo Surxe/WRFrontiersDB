@@ -173,7 +173,7 @@ def localize_pin_labels(pins: dict) -> bool:
     return found
 
 
-def parse_maps(to_file=False):
+def parse_maps():
     """Cook every released map from MAPS_EXPORT_DIR and list them as Map objects."""
     export_dir = str(OPTIONS.export_dir)
     maps_export_dir = Path(OPTIONS.maps_export_dir)
@@ -227,6 +227,3 @@ def parse_maps(to_file=False):
 
     total = sum(file.stat().st_size for file in out_dir.glob("*")) if out_dir.is_dir() else 0
     logger.info(f"Maps: cooked {len(Map.objects)} maps, {total / 1e6:.1f} MB in {out_dir}")
-
-    if to_file:
-        Map.to_file()

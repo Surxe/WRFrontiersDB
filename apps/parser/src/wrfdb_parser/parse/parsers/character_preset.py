@@ -3,7 +3,7 @@ from loguru import logger
 from wrfdb_parser.utils import get_json_data, OPTIONS, parse_colon_colon, join_path
 
 from wrfdb_parser.parse.parsers.object import ParseObject
-from wrfdb_parser.parse.parsers.image import Image, parse_image_asset_path
+from wrfdb_parser.parse.parsers.image import parse_image_asset_path
 from wrfdb_parser.parse.parsers.pilot import Pilot
 from wrfdb_parser.parse.parsers.module import Module
 from wrfdb_parser.parse.parsers.localization_table import parse_localization
@@ -66,7 +66,7 @@ class CharacterPreset(ParseObject):
     def set_is_factory_preset(self, is_factory_preset):
         self.is_factory_preset = is_factory_preset
 
-def parse_factory_presets(to_file=False):
+def parse_factory_presets():
     root_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow\Mechanics\DA_Meta_Root.json")
     root_data = get_json_data(root_path)
     props = root_data[0]["Properties"]
@@ -100,12 +100,3 @@ def parse_factory_presets(to_file=False):
     else:
         logger.error("No presets found in factory presets data.")
         return
-
-    if to_file: # Condition prevents needlessly saving the same data multiple times, as it will also be saved if ran thru parse.py
-        CharacterPreset.to_file()
-        Module.to_file()
-        Pilot.to_file()
-        Image.to_file()
-
-if __name__ == "__main__":
-    parse_factory_presets(to_file=True)

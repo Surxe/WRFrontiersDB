@@ -74,6 +74,3 @@ def parse_localizations():
 
             logger.debug(f"Parsing localization for language: {lang_code} from file: {file_path}")
             Localization(lang_code, source_data)
-
-if __name__ == "__main__":
-    parse_localizations()

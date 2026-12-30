@@ -5,16 +5,12 @@ from wrfdb_parser.parse.parsers.localization_table import parse_localization
 from wrfdb_parser.parse.parsers.object import ParseObject
 from wrfdb_parser.parse.parsers.faction import Faction
 from wrfdb_parser.parse.parsers.currency import Currency, parse_currency
-from wrfdb_parser.parse.parsers.image import Image, parse_image_asset_path
+from wrfdb_parser.parse.parsers.image import parse_image_asset_path
 from wrfdb_parser.parse.parsers.pilot_type import PilotType
-from wrfdb_parser.parse.parsers.rarity import Rarity
-from wrfdb_parser.parse.parsers.group_reward import GroupReward
 from wrfdb_parser.parse.parsers.pilot_class import PilotClass
 from wrfdb_parser.parse.parsers.pilot_personality import PilotPersonality
 from wrfdb_parser.parse.parsers.pilot_talent_type import PilotTalentType
 from wrfdb_parser.parse.parsers.pilot_talent import PilotTalent
-from wrfdb_parser.parse.parsers.module_stat import ModuleStat
-from wrfdb_parser.parse.parsers.module_tag import ModuleTag
 
 class Pilot(ParseObject):
     objects = dict()
@@ -107,7 +103,7 @@ def parse_pilot_wrapper(dir, file_name):
     pilot = Pilot(pilot_id, pilot_data)
     return pilot
 
-def parse_pilots(to_file=False):
+def parse_pilots():
     pilots_source_path = join_path(OPTIONS.export_dir, r"WRFrontiers\Content\Sparrow\Pilots\PilotsDataAssets")
     
     # Hero pilots are in this dir directly
@@ -120,21 +116,3 @@ def parse_pilots(to_file=False):
     common_pilots_path = os.path.join(pilots_source_path, "CommonPilots")
     for file in os.listdir(common_pilots_path):
         parse_pilot_wrapper(common_pilots_path, file)
-
-    if to_file: # Condition prevents needlessly saving the same data multiple times, as it will also be saved if ran thru parse.py
-        Pilot.to_file()
-        Faction.to_file()
-        Currency.to_file()
-        PilotType.to_file()
-        Rarity.to_file()
-        GroupReward.to_file()
-        PilotClass.to_file()
-        PilotPersonality.to_file()
-        PilotTalentType.to_file()
-        PilotTalent.to_file()
-        ModuleStat.to_file()
-        ModuleTag.to_file()
-        Image.to_file()
-
-if __name__ == "__main__":
-    parse_pilots(to_file=True)

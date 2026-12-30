@@ -1,5 +1,3 @@
-# Can be run directly for convenience, but only offers env vars, and not arguments. For running just push with args, use run.py with --should-push-data
-
 import base64
 import os
 import stat

@@ -1,14 +1,9 @@
 
 from loguru import logger
 from wrfdb_parser.parse.parsers.object import ParseObject
-from wrfdb_parser.parse.parsers.currency import Currency, parse_currency
+from wrfdb_parser.parse.parsers.currency import parse_currency
 from wrfdb_parser.parse.parsers.content_unlock import ContentUnlock
 from wrfdb_parser.parse.parsers.decal import Decal
-from wrfdb_parser.parse.parsers.customization_type import CustomizationType
-from wrfdb_parser.parse.parsers.customization_rarity import CustomizationRarity
-from wrfdb_parser.parse.parsers.rarity import Rarity
-from wrfdb_parser.parse.parsers.image import Image
-from wrfdb_parser.parse.parsers.group_reward import GroupReward
 from wrfdb_parser.parse.parsers.material import Material
 from wrfdb_parser.parse.parsers.weathering import Weathering
 from wrfdb_parser.parse.parsers.skin import Skin
@@ -100,25 +95,8 @@ class ProgressionTable(ParseObject):
         if data != 0:
             logger.error("Data structure change, ProgressionTable level attribute is no longer always 0.")
 
-def parse_progression_table(to_file=False):
+def parse_progression_table():
     progression_table_path = r"WRFrontiers/Content/Sparrow/Mechanics/DA_ProgressionTable.json"
 
     # Hero pilots are in this dir directly
     ProgressionTable.create_from_asset_path(progression_table_path)
-
-    if to_file: # Condition prevents needlessly saving the same data multiple times, as it will also be saved if ran thru parse.py
-        ProgressionTable.to_file()
-        Currency.to_file()
-        ContentUnlock.to_file()
-        Decal.to_file()
-        CustomizationType.to_file()
-        CustomizationRarity.to_file()
-        Rarity.to_file()
-        GroupReward.to_file()
-        Material.to_file()
-        Weathering.to_file()
-        Skin.to_file()
-        Image.to_file()
-
-if __name__ == "__main__":
-    parse_progression_table(to_file=True)

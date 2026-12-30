@@ -1,5 +1,3 @@
-# Can be run directly for convenience, but only offers env vars, and not arguments. For running just parse with args, use run.py with --should-parse
-
 import os
 
 from wrfdb_parser.utils import clear_dir
