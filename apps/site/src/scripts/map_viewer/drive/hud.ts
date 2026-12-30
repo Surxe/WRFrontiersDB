@@ -4,19 +4,23 @@
  * English only, like the overlay. Styled from maps.astro
  * (`#map-canvas .drive-hud`).
  *
- * Speed is shown in km/h, a whole number, as the game's chassis readout
- * shows it (firing range K2, findings/firing-range-2026-11-29.md), with
- * cm/s beside it. The game's readout is a 0.1 s sample-and-hold; this one
- * refreshes every frame.
+ * Speed is shown as the game's speedometer shows it (USWSpeedometer,
+ * `0x145826c40`): the length of RealVelocity, the distance the robot moved
+ * over the frame's time (session.ts), x 0.036, to the nearest whole km/h;
+ * with cm/s beside it. The game refreshes it on a 0.1 s timer; this one
+ * every frame
+ * (findings/hud-speed-and-port-corrections-2026-12-28.md).
  */
 
 /** cm/s to km/h. */
 export const KMH_PER_CMS = 0.036;
 
+/** The speedometer's number: floor(cm/s x 0.036 + 0.5) (`0x145826cd3`). */
+export const speedReadout = (speed: number): number =>
+  Math.floor(speed * KMH_PER_CMS + 0.5);
+
 export interface HudState {
-  /** Speed, cm/s: the full 3D speed, as the game's readout shows it (a
-   * standing jump reads 0 to 53 km/h; findings/firing-range-2026-11-29.md),
-   * not the horizontal speed alone. */
+  /** |RealVelocity|, cm/s: 3D (a standing jump reads 0 to 53 km/h). */
   speed: number;
   fuel: number;
   fuelMax: number;
@@ -81,7 +85,7 @@ export class DriveHud {
 
   update(state: HudState): void {
     this.node.hidden = false;
-    this.kmh.textContent = (state.speed * KMH_PER_CMS).toFixed(0);
+    this.kmh.textContent = String(speedReadout(state.speed));
     this.cms.textContent = `${Math.round(state.speed)} cm/s`;
     const pct = (fuel: number): string =>
       `${state.fuelMax > 0 ? Math.min(100, (fuel / state.fuelMax) * 100) : 0}%`;

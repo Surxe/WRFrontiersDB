@@ -19,14 +19,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   ASSUMED,
-  cleanReadouts,
   cameraDrift,
   dashHeadings,
   dashPeaks,
-  loadExactTake,
-  readoutError,
-  replay,
   type ExactTake,
+  loadExactTake,
+  readoutRms,
+  replay,
   type ReplayResult,
   type ReplayStart,
 } from './support/exact_replay';
@@ -74,13 +73,6 @@ function get(name: string) {
   return cache.get(name)!;
 }
 
-function rms(take: ExactTake, run: ReplayResult, from: number, to: number) {
-  const e = cleanReadouts(take)
-    .filter(([f]) => f >= from && f < to)
-    .map(([f, v]) => readoutError(run.kmh, f, v));
-  return Math.sqrt(e.reduce((a, x) => a + x * x, 0) / e.length);
-}
-
 describe.each(TAKES)('%s, exact inputs', (name) => {
   it('starts as a new robot (gravity scale 1.2 until the free jump ends)', () => {
     expect(get(name).run.gravityAtStart).toBe(Math.fround(1.2));
@@ -101,12 +93,12 @@ describe.each(TAKES)('%s, exact inputs', (name) => {
 
   it('accelerates as recorded before the first dash (readout rms < 1 km/h)', () => {
     const { take, run } = get(name);
-    expect(rms(take, run, 0, take.dashes[0])).toBeLessThan(1);
+    expect(readoutRms(take, run, 0, take.dashes[0])).toBeLessThan(1);
   });
 
   it('peaks within 20 km/h of each recorded dash peak', () => {
     const { take, run } = get(name);
-    for (const [seen, sim] of dashPeaks(take, run.kmh).slice(0, -1))
+    for (const [seen, sim] of dashPeaks(take, run.moved).slice(0, -1))
       expect(Math.abs(sim - seen)).toBeLessThan(20);
   });
 
@@ -118,11 +110,11 @@ describe.each(TAKES)('%s, exact inputs', (name) => {
   // (2 to 3 % of 210 to 330), readout rms 4.6, 4.3 and 2.5 km/h.
   it('matches the game to frame timing: every peak within 10 km/h, readout rms < 5 km/h', () => {
     const { take, run } = get(name);
-    for (const [seen, sim] of dashPeaks(take, run.kmh).slice(0, -1))
+    for (const [seen, sim] of dashPeaks(take, run.moved).slice(0, -1))
       expect(Math.abs(sim - seen)).toBeLessThan(10);
-    expect(rms(take, run, 0, take.dashes[take.dashes.length - 1])).toBeLessThan(
-      5
-    );
+    expect(
+      readoutRms(take, run, 0, take.dashes[take.dashes.length - 1])
+    ).toBeLessThan(5);
   });
 });
 

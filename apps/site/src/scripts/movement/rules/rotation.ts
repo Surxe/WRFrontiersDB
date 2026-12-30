@@ -74,10 +74,11 @@ export function orientToMovement(
         return { target, deltaYaw };
       }
     }
-    // The game skips the scaling on the update a forced turn ends, for every
-    // chassis; the other legs' port is left as it was
-    // (findings/mw-1-tuning-ground-2026-12-28.md section 3).
-    if (!(c.monowheel && turning)) {
+    // Not on the update a forced turn ends (`0x145588662` is inside "no
+    // forced turn"). It can only show on the monowheel, whose new target
+    // may be behind it: with two and four legs the body already faces it
+    // (findings/hud-speed-and-port-corrections-2026-12-28.md).
+    if (!turning) {
       let rate = f32(c.properties.yawRateScaleAtSpeed(size(c.velocity)));
       if (c.monowheel) rate = f32(rate * YAW_RATE_FACTOR);
       deltaYaw = f32(deltaYaw * rate);

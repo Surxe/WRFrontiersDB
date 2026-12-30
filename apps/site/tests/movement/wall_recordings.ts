@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { ExactCollisionWorld } from '../../src/scripts/movement/collision/exact/world';
 import { emptyColliderSet } from '../../src/scripts/movement/collision/exact/colliders';
 import { NO_INPUT } from '../../src/scripts/movement/input/input_state';
-import { vec } from '../../src/scripts/movement/math/vec';
+import { size, vec } from '../../src/scripts/movement/math/vec';
 import { driveSession } from './support/drive_session';
 import { box } from './support/rules_fixture';
 
@@ -31,8 +31,8 @@ function wallRun(angle: number): number[] {
   let last = 0;
   for (let f = 0; f < 1200 && out.length < 100; f++) {
     s.update(1 / 60, { ...NO_INPUT, forward: 1, viewYaw: angle });
-    const v = s.movement.velocity;
-    const kmh = Math.hypot(v.x, v.y) * 0.036;
+    // What the HUD shows: the distance moved over the frame.
+    const kmh = size(s.realVelocity) * 0.036;
     if (out.length > 0 || (last > 100 && last - kmh > 4)) out.push(kmh);
     last = kmh;
   }

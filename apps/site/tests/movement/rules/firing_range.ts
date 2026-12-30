@@ -31,7 +31,7 @@ import {
   NO_INPUT,
   type InputState,
 } from '../../../src/scripts/movement/input/input_state';
-import { vec } from '../../../src/scripts/movement/math/vec';
+import { size, vec } from '../../../src/scripts/movement/math/vec';
 import type { MovementSession } from '../../../src/scripts/movement/session';
 import { driveSession } from '../support/drive_session';
 import { box, twoLegged } from '../support/rules_fixture';
@@ -77,10 +77,8 @@ function used(setup: Setup = {}): MovementSession {
   return s;
 }
 
-const readout = (s: MovementSession): number => {
-  const v = s.movement.velocity;
-  return Math.hypot(v.x, v.y, v.z) * KMH;
-};
+/** What the HUD shows: the distance moved over the frame. */
+const readout = (s: MovementSession): number => size(s.realVelocity) * KMH;
 
 /** Run `frames` updates of `input(f)` (f from 1); one readout per frame. */
 function drive(

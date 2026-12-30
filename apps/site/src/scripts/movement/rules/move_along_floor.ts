@@ -11,7 +11,12 @@
  *   MaxWalkingSpeed x VelocityMultiplierOnWallAngleHit(angle), pointed
  *   along the horizontal direction the capsule actually moved, and kept
  *   (bJustTeleported);
- * - the capsule snaps to face that direction (outside a forced turn).
+ * - the capsule snaps to face that direction (outside a forced turn);
+ * - a step-up keeps the velocity it started with. StepUp sets
+ *   bJustTeleported, and stock's step-up velocity (the displacement over its
+ *   time) is not in WRF's version: the slowdown (`0x14559856d`) is the
+ *   function's only velocity write
+ *   (findings/hud-speed-and-port-corrections-2026-12-28.md).
  *
  * On the monowheel the hit is saved again after the ramp re-move, the slides
  * and the step-up, and a successful StepUp alone fails the slowdown's gate.
@@ -27,13 +32,11 @@ import {
   dot,
   f32,
   KINDA_SMALL_NUMBER,
-  planeProject,
   safeNormal2D,
   scale,
   size2D,
   sizeSquared2D,
   sub,
-  UP,
   vec,
   withZ,
   ZERO,
@@ -133,8 +136,7 @@ export function moveAlongFloor(
     }
 
     if (hit.isValidBlockingHit() && c.canStepUp(hit)) {
-      const preStepUpLocation = c.location;
-      const footZBefore = preStepUpLocation.z - c.capsule.halfHeight;
+      const footZBefore = c.location.z - c.capsule.halfHeight;
       const up = c.stepUp(
         GRAVITY_DIR,
         scale(delta, f32(1 - percentTimeApplied)),
@@ -151,24 +153,7 @@ export function moveAlongFloor(
         );
         saveAgain();
         penetrated ||= hit.startPenetrating;
-      } else if (wheel) {
-        // StepUp set bJustTeleported, so the velocity it started with is
-        // kept: WRF's version has no stock step-up velocity (`0x145597461`
-        // to `0x1455977f8` writes none, for any chassis; the other legs' port
-        // is left as it was, findings/mw-1-tuning-ground-2026-12-28.md
-        // section 3).
-        c.lastMoveHit = new HitResult(1);
-      } else if (!c.params.maintainHorizontalGroundVelocity) {
-        c.justTeleported = true;
-        // float StepUpTimeSlice = (1.f - PercentTimeApplied) * DeltaSeconds.
-        const stepUpTimeSlice = f32(f32(1 - percentTimeApplied) * deltaSeconds);
-        if (stepUpTimeSlice >= KINDA_SMALL_NUMBER) {
-          c.velocity = planeProject(
-            scale(sub(c.location, preStepUpLocation), 1 / stepUpTimeSlice),
-            UP
-          );
-        }
-      }
+      } else if (wheel) c.lastMoveHit = new HitResult(1);
       const footZAfter = c.location.z - c.capsule.halfHeight;
       // The monowheel takes StepUp's own answer (`0x145597664`).
       stepped = wheel

@@ -117,6 +117,20 @@ export function cleanReadouts(take: ExactTake): [number, number][] {
   });
 }
 
+/** Speed readouts (cleaned) in [from, to) against the sim's hold windows of
+ * the HUD's value, km/h rms. */
+export function readoutRms(
+  take: ExactTake,
+  run: ReplayResult,
+  from: number,
+  to: number
+): number {
+  const e = cleanReadouts(take)
+    .filter(([f]) => f >= from && f < to)
+    .map(([f, v]) => readoutError(run.moved, f, v));
+  return Math.sqrt(e.reduce((a, x) => a + x * x, 0) / e.length);
+}
+
 /** Frames the focus trails the view (findings/update-order-2026-12-03.md). */
 export const FOCUS_DELAY = 2;
 /** The lane's target dummies (SDummySpawner roots): 350 m (302 m along the
@@ -161,6 +175,9 @@ export interface ReplayResult {
   session: MovementSession;
   /** Speed per game frame, km/h (the readout's quantity). */
   kmh: number[];
+  /** What the HUD shows (km/h): the distance each update moved over its
+   * time (session.ts `realVelocity`). Compare readouts with this. */
+  moved: number[];
   /** Game frames the dash went active. */
   dashes: number[];
   /** Game frames a Jump started. */
@@ -315,6 +332,7 @@ export function replay(
   const out: ReplayResult = {
     session: s,
     kmh: [],
+    moved: [],
     dashes: [],
     jumps: [],
     landings: [],
@@ -401,6 +419,7 @@ export function replay(
     if (falling && !now) out.landings.push(f);
     falling = now;
     out.kmh.push(size(s.movement.velocity) * 0.036);
+    out.moved.push(size(s.realVelocity) * 0.036);
     out.lane.push((s.movement.location.y - y0) / 100);
     out.focus.push(target);
     out.range.push(size(sub(s.lastAim!.point, s.lastAim!.start)) / 100);

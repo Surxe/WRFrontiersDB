@@ -25,10 +25,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   cleanReadouts,
+  type ExactTake,
   loadExactTake,
   readoutError,
+  readoutRms,
   replay,
-  type ExactTake,
   type ReplayOptions,
   type ReplayResult,
   type ReplayRobot,
@@ -66,13 +67,6 @@ function get(key: string, options: () => ReplayOptions) {
     cache.set(key, { take, run: replay(take, options()) });
   }
   return cache.get(key)!;
-}
-
-function rms(take: ExactTake, run: ReplayResult, from: number, to: number) {
-  const e = cleanReadouts(take)
-    .filter(([f]) => f >= from && f < to)
-    .map(([f, v]) => readoutError(run.kmh, f, v));
-  return Math.sqrt(e.reduce((a, x) => a + x * x, 0) / e.length);
 }
 
 /** Median relative gap between the range readout and the sim's aim point's
@@ -123,12 +117,12 @@ describe.each(RAMP_JUMPS)('$name, exact inputs', ({ name, landed }) => {
 
   it('walks as recorded before the dash (readout rms < 1.5 km/h)', () => {
     const { take, run } = rampJump(name);
-    expect(rms(take, run, 0, take.dashes[0])).toBeLessThan(1.5);
+    expect(readoutRms(take, run, 0, take.dashes[0])).toBeLessThan(1.5);
   });
 
   it('launches, climbs and falls as recorded (readout rms < 3 km/h to the landing)', () => {
     const { take, run } = rampJump(name);
-    expect(rms(take, run, take.dashes[0], landed - 6)).toBeLessThan(3);
+    expect(readoutRms(take, run, take.dashes[0], landed - 6)).toBeLessThan(3);
   });
 
   it('lands within 6 frames of the recorded landing', () => {
@@ -144,19 +138,27 @@ describe.each(RAMP_JUMPS)('$name, exact inputs', ({ name, landed }) => {
     expect(rangeGap(take, run, jump + 10, landed)).toBeLessThan(0.03);
   });
 
-  // The replay as the game, to timing: 1.7 and 1.3 km/h rms over the whole
-  // take. The sim lands 3 and 4 frames early (1077 and 1060), so the
-  // readouts just after the landing are 12 to 13 km/h off, and the dash's
-  // first frames on the ramp 4 to 5. Accepted 2026-12-10 (about 1 % of a
-  // 5.5 s flight; no start within 1 m moves the landing, findings/
-  // repulsor-ramp-linux-2026-12-10.md). Both land early: if a later take
-  // shows the same sign, look at the climb. (The range readout also differs
+  // The replay as the game, to timing, over the whole take but the landing's
+  // refresh. In take 1 that refresh (1077, 13 km/h) is after the game's
+  // landing and on the sim's, whose move is still half a fall (79): the game
+  // landed by 1076, not at the 1080 seen in the scenery's motion, and the
+  // sim is a frame late, not 3 early
+  // (findings/hud-speed-and-port-corrections-2026-12-28.md).
+  // (The range readout also differs
   // before the ramp: the crosshair crosses the short-range dummy robot,
   // about 50 m nearer than the scenery behind it, which the sim does not
   // focus; that does not touch the speed.)
   it('matches the game to timing: readout rms < 2 km/h over the whole take', () => {
     const { take, run } = rampJump(name);
-    expect(rms(take, run, 0, take.view.length)).toBeLessThan(2);
+    const land = run.landings[run.landings.length - 1];
+    const rest = {
+      ...take,
+      readout: take.readout.filter(([f]) => f !== land),
+    };
+    expect(readoutRms(rest, run, 0, take.view.length)).toBeLessThan(2);
+    // The landing's own refresh: inside the hold one frame later.
+    for (const [f, v] of take.readout.filter(([f]) => f === land))
+      expect(readoutError(run.moved, f + 1, v)).toBe(0);
   });
 });
 
@@ -191,7 +193,7 @@ describe(`${SIREN_REPRAMP}, exact inputs`, () => {
 
   it('walks, jumps and dashes as recorded before the Repulsor (readout rms < 4 km/h)', () => {
     const { take, run } = sirenRepRamp();
-    expect(rms(take, run, 690, 823)).toBeLessThan(4);
+    expect(readoutRms(take, run, 690, 823)).toBeLessThan(4);
     expect(run.jumps.slice(0, 2)).toEqual([240, 725]);
     expect(run.dashes).toEqual([795]);
   });
@@ -219,7 +221,7 @@ describe(`${SIREN_REPRAMP}, exact inputs`, () => {
   it('brakes on the ramp as the readouts show (837 and 843 in their hold windows)', () => {
     const { run } = sirenRepRamp();
     for (const [f, v] of AFTER_PUSH.slice(1))
-      expect(readoutError(run.kmh, f, v)).toBe(0);
+      expect(readoutError(run.moved, f, v)).toBe(0);
   });
 
   // 421 against the sim's 415 to 416 at 830: 1.3 %, accepted as frame
@@ -230,7 +232,9 @@ describe(`${SIREN_REPRAMP}, exact inputs`, () => {
   // network path, or the dash over 813-823, unread here).
   it("leaves the Repulsor within 1.5 % of the game's speed (421 at 830, inside the hold)", () => {
     const { run } = sirenRepRamp();
-    expect(Math.abs(readoutError(run.kmh, 830, 421))).toBeLessThan(421 * 0.015);
+    expect(Math.abs(readoutError(run.moved, 830, 421))).toBeLessThan(
+      421 * 0.015
+    );
   });
 
   // From this start the jump frame's falling move meets the ramp's 30-degree
@@ -241,7 +245,7 @@ describe(`${SIREN_REPRAMP}, exact inputs`, () => {
   // A contrast: this start misses the edge.
   it('misses the crest edge from the range-fitted start (launch rms > 20 km/h, 846-930)', () => {
     const { take, run } = sirenRepRamp();
-    expect(rms(take, run, 846, 930)).toBeGreaterThan(20);
+    expect(readoutRms(take, run, 846, 930)).toBeGreaterThan(20);
   });
 });
 
@@ -267,12 +271,12 @@ const sirenCrest = () =>
 describe(`${SIREN_REPRAMP}, jumping on the ramp's crest edge`, () => {
   it('walks as recorded before the Repulsor (readout rms < 4 km/h)', () => {
     const { take, run } = sirenCrest();
-    expect(rms(take, run, 690, 823)).toBeLessThan(4);
+    expect(readoutRms(take, run, 690, 823)).toBeLessThan(4);
   });
 
   it("leaves the ramp and climbs at the game's speed to the HUD gap (readout rms < 5 km/h, 846-1080)", () => {
     const { take, run } = sirenCrest();
-    expect(rms(take, run, 846, 1080)).toBeLessThan(5);
+    expect(readoutRms(take, run, 846, 1080)).toBeLessThan(5);
   });
 
   // Dropped (Ethan, 2026-12-10): the target after the sky roof (1146-1430).
@@ -375,7 +379,9 @@ describe(`${TYR_REPRAMP}, exact inputs`, () => {
       focusRead: { from: 501, to: 860, range },
     });
     expect(
-      Math.abs(rms(take, focused, 684, 885) - rms(take, run, 684, 885))
+      Math.abs(
+        readoutRms(take, focused, 684, 885) - readoutRms(take, run, 684, 885)
+      )
     ).toBeLessThan(1);
   });
 
@@ -388,10 +394,10 @@ describe(`${TYR_REPRAMP}, exact inputs`, () => {
     const { take, run } = tyrRepRamp();
     expect(
       Math.min(
-        ...TYR_CLIMB.slice(1).map(([f, v]) => -readoutError(run.kmh, f, v))
+        ...TYR_CLIMB.slice(1).map(([f, v]) => -readoutError(run.moved, f, v))
       )
     ).toBeGreaterThan(20);
-    expect(rms(take, run, 684, 885)).toBeGreaterThan(50);
+    expect(readoutRms(take, run, 684, 885)).toBeGreaterThan(50);
   });
 });
 
@@ -433,12 +439,12 @@ describe(`${TYR_REPRAMP}, grazing the diamond rail under the roof`, () => {
   it("climbs at the HUD's speed after the dash (499 and 541-559 within 3 km/h)", () => {
     const { run } = tyrRail();
     for (const [f, v] of TYR_CLIMB)
-      expect(Math.abs(readoutError(run.kmh, f, v))).toBeLessThan(3);
+      expect(Math.abs(readoutError(run.moved, f, v))).toBeLessThan(3);
   });
 
   it('matches the game falling from the roof: readout rms < 5 km/h', () => {
     const { take, run } = tyrRail();
-    expect(rms(take, run, 684, 885)).toBeLessThan(5);
+    expect(readoutRms(take, run, 684, 885)).toBeLessThan(5);
   });
 
   it('lands on the low floor within 10 frames of the game (about 890)', () => {

@@ -188,8 +188,8 @@ describe('Kumo 13 on the 35-degree ramp (Q6)', () => {
         vec(-24895 - 5700, -8700, 6750 + 702),
         { lead: 4, until: 400 }
       );
-      expect(worst(errors(name, r, 0, 400, 'moved'))).toBeLessThanOrEqual(0.5);
-      expect(worst(errors(name, r, 372, 395))).toBeGreaterThan(5);
+      expect(worst(errors(name, r, 0, 400))).toBeLessThanOrEqual(0.5);
+      expect(worst(errors(name, r, 372, 395, 'kmh'))).toBeGreaterThan(5);
     }
   );
 });

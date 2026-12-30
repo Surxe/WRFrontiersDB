@@ -494,9 +494,9 @@ export class DriveMode {
         {
           name: 'HUD speed',
           value:
-            '3D speed, km/h (whole number), with cm/s; refreshed every frame',
+            'distance moved over the frame, 3D, km/h (whole number), with cm/s; refreshed every frame',
           source: 'finding',
-          note: "the game's chassis readout: km/h, a whole number, the 3D speed (a standing jump reads 0 to 53 km/h), (firing range K2, findings/firing-range-2026-11-29.md). The game's readout holds a sample for 0.1 s (findings/techs-linux-2026-12-04.md section 6); this HUD does not, and cm/s is the simulator's extra",
+          note: "the game's speedometer (0x145826c40): the length of ASCharacter's RealVelocity, the move over the frame's time (0x1455a62e0), not the stored velocity (findings/hud-speed-and-port-corrections-2026-12-28.md). The game refreshes it every 0.1 s; this HUD does not, and cm/s is the simulator's extra",
         },
       ],
       meshPose,
@@ -833,7 +833,7 @@ export class DriveMode {
 
     const robot = session.robot;
     this.hud.update({
-      speed: size(m.velocity),
+      speed: size(session.realVelocity),
       fuel: robot.fuel.value,
       fuelMax: robot.fuel.maxValue,
       jumpCost: robot.jetpack

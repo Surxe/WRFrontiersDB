@@ -41,7 +41,7 @@ const WALL = box([0, -H, -1000], [1000, H, 1e5]);
 const W = { ...NO_INPUT, forward: 1 };
 
 const moved = (name: string, r: ReturnType<typeof replay>, a = 0, b = 1e9) =>
-  worst(errors(name, r, a, b, 'moved'));
+  worst(errors(name, r, a, b));
 
 describe("the monowheel's tuning", () => {
   const m = session(HELIOS, 1, [], FAR).movement;
@@ -156,13 +156,13 @@ describe('Helios 1 on flat ground (M1 to M3)', () => {
     expect(turning).toBeLessThan(18);
     expect(Math.abs(s.movement.yaw)).toBeGreaterThan(170);
     const r = replay(M2, [], FAR, { yaw0: 0.5 });
-    expect(errors(M2, r, 139, 364, 'moved').length).toBeGreaterThan(8);
+    expect(errors(M2, r, 139, 364).length).toBeGreaterThan(8);
     expect(moved(M2, r, 139, 364)).toBeLessThanOrEqual(0.05);
   });
 
   it('M2, W then S: 90 to 30 km/h in 0.7 s turning as it slows, no forced turn', () => {
     const r = replay(M2, [], FAR, { yaw0: 0.5 });
-    expect(errors(M2, r, 740, 1115, 'moved').length).toBeGreaterThan(14);
+    expect(errors(M2, r, 740, 1115).length).toBeGreaterThan(14);
     expect(moved(M2, r, 740, 1115)).toBeLessThanOrEqual(0.35);
   });
 
@@ -296,7 +296,7 @@ describe.runIf(hasCollisionExport)(
       expect(Math.max(...r.moved.slice(780))).toBeLessThan(90.5);
       // The stored velocity misses the crest's dip to 43 km/h (frames 552 to
       // 573): there the capsule rolls over the edge.
-      expect(worst(errors(name, r, 552, 573))).toBeGreaterThan(5);
+      expect(worst(errors(name, r, 552, 573, 'kmh'))).toBeGreaterThan(5);
     });
 
     /** Off the ramp's side, `run` cm before the edge, the ramp `h` cm above

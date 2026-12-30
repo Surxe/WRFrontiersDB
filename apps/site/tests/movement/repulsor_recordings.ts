@@ -29,12 +29,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  cleanReadouts,
+  type ExactTake,
   KEY_LAG,
   loadExactTake,
-  readoutError,
+  readoutRms,
   replay,
-  type ExactTake,
   type ReplayOptions,
   type ReplayResult,
   type ReplayRobot,
@@ -74,13 +73,6 @@ const eFrame = (take: ExactTake) => take.keys.E[0][0];
 
 /** Speed readouts (cleaned) in [from, to) against the sim's hold windows,
  * km/h rms. */
-function rms(take: ExactTake, run: ReplayResult, from: number, to: number) {
-  const e = cleanReadouts(take)
-    .filter(([f]) => f >= from && f < to)
-    .map(([f, v]) => readoutError(run.kmh, f, v));
-  return Math.sqrt(e.reduce((a, x) => a + x * x, 0) / e.length);
-}
-
 const ALL = [
   'TECH-dashrep-Siren-13-1',
   'TECH-dashrep-Siren-13-2',
@@ -149,8 +141,8 @@ describe.each(DASHREP)('$name, exact inputs', ({ name, after }) => {
 
   it('dashes into the push at the game speed (readout rms < 1 km/h before E)', () => {
     const { take, run } = get(name);
-    const E = eFrame(take);
-    expect(rms(take, run, E - 60, E + 1)).toBeLessThan(1);
+    // From the take's first readout.
+    expect(readoutRms(take, run, 0, eFrame(take) + 1)).toBeLessThan(1);
   });
 
   // The question of the handoff (explanations 1 and 2 of Siren-13-1's 421
@@ -162,7 +154,7 @@ describe.each(DASHREP)('$name, exact inputs', ({ name, after }) => {
     () => {
       const { take, run } = get(name);
       const E = eFrame(take);
-      expect(rms(take, run, E + 1, E + 45)).toBeLessThan(1);
+      expect(readoutRms(take, run, E + 1, E + 45)).toBeLessThan(1);
     }
   );
 
@@ -181,7 +173,7 @@ describe.each(DASHREP)('$name, exact inputs', ({ name, after }) => {
           if (f === 0) s.robot.repulsor!.data.impulsePower *= 1.015;
         },
       });
-      expect(rms(take, run, E + 1, E + 45)).toBeGreaterThan(2.5);
+      expect(readoutRms(take, run, E + 1, E + 45)).toBeGreaterThan(2.5);
     }
   );
 });
@@ -322,7 +314,7 @@ describe.each(REPRAMP)('%s, exact inputs', (name) => {
   it('dashes down at the ramp at the game speed (readout rms < 2 km/h before E)', () => {
     const { take, run } = repRamp(name);
     const E = eFrame(take);
-    expect(rms(take, run, E - 60, E + 1)).toBeLessThan(2);
+    expect(readoutRms(take, run, E - 60, E + 1)).toBeLessThan(2);
   });
 
   it('meets the slope within 7 frames of E and jumps off it when the keys ask', () => {
@@ -338,7 +330,7 @@ describe.each(REPRAMP)('%s, exact inputs', (name) => {
     const { take, run } = repRamp(name);
     const E = eFrame(take);
     const jump = run.jumps[run.jumps.length - 1];
-    expect(rms(take, run, jump + 1, E + 75)).toBeLessThan(10);
+    expect(readoutRms(take, run, jump + 1, E + 75)).toBeLessThan(10);
   });
 
   // Take 3 (calibrated): 0.8 km/h rms. Takes 1 and 2 from the pin: 6.9
@@ -349,7 +341,9 @@ describe.each(REPRAMP)('%s, exact inputs', (name) => {
   it("matches every readout from E to E+75 (rms within the take's tolerance)", () => {
     const { take, run } = repRamp(name);
     const E = eFrame(take);
-    expect(rms(take, run, E + 1, E + 75)).toBeLessThan(RAMP_TOLERANCE[name]);
+    expect(readoutRms(take, run, E + 1, E + 75)).toBeLessThan(
+      RAMP_TOLERANCE[name]
+    );
   });
 });
 
