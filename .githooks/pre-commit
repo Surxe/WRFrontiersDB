@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Stops a commit that adds a secret. tools/setup.sh turns this folder on.
+exec "$(git rev-parse --show-toplevel)/tools/gitleaks.sh" staged

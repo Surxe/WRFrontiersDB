@@ -1,0 +1,11 @@
+# Third-party actions are pinned to a commit hash (ADR-0004, G-0004-8). The maintainer's
+# own Data repository is not: its actions are meant to be used at their latest version.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "Surxe/*": any
+        "*": hash-pin
+  # `./` works everywhere, actionlint included.
+  self-repository:
+    disable: true

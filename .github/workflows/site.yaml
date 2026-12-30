@@ -1,17 +1,14 @@
-# The Site (apps/site): check -> test -> build -> deploy to GitHub Pages.
-# Carried over from the Site repository's ci.yaml and its composite actions.
+# The Site (apps/site) from main: check -> test -> build -> deploy to GitHub Pages.
+# Pull requests are checked by ci.yaml, with the same checks (.github/actions/site-checks).
 # The Orchestrator dispatches it after a publish (SITE_WORKFLOW in
-# apps/orchestrator/src/stages/site_deploy.py), and reads the run's
+# apps/orchestrator/src/wrfdb_orchestrator/stages/site_deploy.py), and reads the run's
 # `deploy-record` artifact: keep that name.
 name: Site
 
 on:
-  pull_request:
-    branches: [main]
-    paths: ['apps/site/**', '.gitmodules', '.github/workflows/site.yaml']
   push:
     branches: [main]
-    paths: ['apps/site/**', '.gitmodules', '.github/workflows/site.yaml']
+    paths: ['apps/site/**', '.gitmodules', '.github/workflows/site.yaml', '.github/actions/site-checks/**']
   workflow_dispatch:
     inputs:
       allow_test_failures:
@@ -37,56 +34,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # submodules pulls WRFrontiersDB-Design into apps/site/vendor/wrf-design.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           submodules: recursive
 
-      # Data's shared checkout (public repo, no token); the build records the same
-      # checkout's commit in /deploy.json.
-      - name: Checkout Data Repo
-        uses: Surxe/WRFrontiersDB-Data/.github/actions/checkout-data@main
+      - uses: ./.github/actions/site-checks
         with:
-          path: apps/site/WRFrontiersDB-Data
+          allow-test-failures: ${{ inputs.allow_test_failures == true }}
 
-      - name: Symlink WRFrontiersDB-Data to public
-        run: ln -s ../WRFrontiersDB-Data public/WRFrontiersDB-Data
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: apps/site/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      # The slug map comes from the data repo (index/slug_map.json); the slug
-      # collision test and astro build both read the copy in public/.
-      - name: Copy slug map
-        run: npm run sync:slugs
-
-      - name: Run lint
-        run: npm run lint
-
-      - name: Run style lint (raw chrome hex)
-        run: npm run lint:styles
-
-      - name: Run format check
-        run: npm run format:check
-
-      - name: Run type check (astro check, tests excluded)
-        run: npm run check
-
-      # A hand dispatch with allow_test_failures deploys despite red tests (e.g.
-      # tests pinned to the previous patch's data); PRs and pushes always gate.
-      - name: Run tests
-        run: npm run vitest
-        continue-on-error: ${{ inputs.allow_test_failures == true }}
-
-      # Build only when deploying; PRs stop after check + test to stay fast.
+      # Build and deploy only main; a hand run on another branch stops at the checks.
       - name: Build
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         run: npm run build
         env:
           CUSTOM_DOMAIN: 'true'
@@ -94,7 +53,7 @@ jobs:
       # Served as /deploy.json, and uploaded as the deploy-record run artifact
       # that the Orchestrator copies into its deploy state.
       - name: Record deploy
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         uses: Surxe/WRFrontiersDB-Data/.github/actions/record-deploy@main
         with:
           data-path: apps/site/WRFrontiersDB-Data
@@ -105,7 +64,7 @@ jobs:
       # site plus the data repo (maps included). upload-pages-artifact leaves
       # .git out, so this does too.
       - name: Check the Pages size
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         run: |
           size_mb=$(du -sm --exclude=.git dist | cut -f1)
           echo "dist: ${size_mb} MB (GitHub Pages cap: 1 GB)"
@@ -118,17 +77,17 @@ jobs:
           fi
 
       - name: Upload Pages artifact
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: apps/site/dist
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     needs: ci
     permissions:
       pages: write
       id-token: write
     steps:
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

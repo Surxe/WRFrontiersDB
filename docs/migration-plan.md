@@ -121,9 +121,11 @@ Until then:
       replaces the submodule when the Discount Visualizer merges into the Site (phase 4).
 - [ ] Drop the Exporter's Windows-only code.
 - [ ] Root lint and format configuration. The mass reformat waits for `movement-v1` (above).
-- [ ] CI: path-scoped jobs and one aggregate required check (ADR-0004; G-0004-1);
-      inventory of tests that cannot run on a hosted runner (G-0004-4); `gitleaks`;
-      push protection; branch protection; the generated-question-list check (G-0004-7).
+- [x] CI: path-scoped jobs and one aggregate check, `ci` (ADR-0004; G-0004-1); inventory
+      of tests that cannot run on a hosted runner (G-0004-4: none); `gitleaks`. There is no
+      check of the generated question list (G-0004-7).
+- [ ] GitHub settings, by an administrator: `ci` as a required check in `protect-core`, and
+      push protection for secrets (G-0004-9).
 - [ ] Consolidate agent skills and instructions (G-0002-4). **Before merging anything**,
       give the maintainer a list of `file:///` URIs of every source file (`CLAUDE.md`,
       `STANDARDS.md`, `PATCH_DAY.md`, skills, tool-specific folders) to review by hand.
