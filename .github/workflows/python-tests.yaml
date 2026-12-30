@@ -1,12 +1,14 @@
-# Tests for the Python apps, each in its own folder with its own dependencies,
-# as the apps' own repositories ran them before the merge.
+# Tests for the Python apps, each in its own folder. An app in the uv workspace (see the
+# root pyproject.toml) installs from uv.lock; the others from their own requirements, as
+# their own repositories did before the merge.
 name: Python tests
 
 on:
   pull_request:
     branches: [main]
     paths: ['apps/exporter/**', 'apps/parser/**', 'apps/orchestrator/**', 'apps/bot/**',
-            'apps/news-scraper/**', '.github/workflows/python-tests.yaml']
+            'apps/news-scraper/**', 'pyproject.toml', 'uv.lock', '.python-version',
+            '.github/workflows/python-tests.yaml']
   workflow_dispatch:
 
 permissions:
@@ -29,8 +31,9 @@ jobs:
             install: pip install -r requirements.txt
             test: python -m unittest discover -s tests -p "test_*.py" -v
           - app: bot
-            install: pip install -e '.[dev]'
-            test: python -m pytest -q
+            python: '3.13'   # in the uv workspace: installs exactly what uv.lock says
+            install: pip install uv==0.13.0 && uv sync --locked --package wrfdb-bot --extra dev
+            test: uv run --no-sync pytest -q
           - app: news-scraper
             install: 'true'   # standard library only
             test: python -m unittest discover -s tests -p "test_*.py" -v
@@ -43,7 +46,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: ${{ matrix.python || '3.11' }}
 
       - name: Install dependencies
         run: |

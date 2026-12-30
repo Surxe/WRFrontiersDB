@@ -131,7 +131,10 @@ from older data than the code shows its default robot.
 
 ## Development
 
-- Tests: `.venv/bin/python -m pytest`
+- Tests: `.venv/bin/python -m pytest`. With the exact versions in the root `uv.lock`, as CI
+  runs them: `uv sync --locked --package wrfdb-bot --extra dev`, then `uv run --no-sync pytest`.
+- After changing a dependency in `pyproject.toml`, run `uv lock` and commit `uv.lock`; CI
+  fails when they disagree.
 - Try lookups without Discord: `DATA_DIR=... .venv/bin/python tools/try_lookup.py "Kate Sinclair" "talent:vanguard"`
 
 ```
