@@ -1,6 +1,6 @@
 /**
- * Drive mode's URL options, spawn list, boundary drawing and the generated
- * known-gaps list (MVP session 6b).
+ * Drive mode's URL options, spawn list, boundary drawing and the values'
+ * sources, H (MVP session 6b).
  */
 import fs from 'fs';
 import path from 'path';
@@ -8,21 +8,18 @@ import { describe, expect, it } from 'vitest';
 import { readDriveOptions } from '../../src/scripts/map_viewer/drive/options';
 import { boundarySegments } from '../../src/scripts/map_viewer/drive/boundary_mesh';
 import { spawnPins } from '../../src/scripts/map_viewer/pins';
-import { KMH_PER_CMS } from '../../src/scripts/map_viewer/drive/hud';
+import {
+  KMH_PER_CMS,
+  speedReadout,
+} from '../../src/scripts/map_viewer/drive/hud';
 import { parseCollisionFile } from '../../src/scripts/movement/data/collision_file';
 import { collidersFromFile } from '../../src/scripts/movement/collision/export_loader';
 import { ExactCollisionWorld } from '../../src/scripts/movement/collision/exact/world';
 import { emptyColliderSet } from '../../src/scripts/movement/collision/exact/colliders';
-import {
-  formatKnownGaps,
-  knownGaps,
-  layerGaps,
-} from '../../src/scripts/movement/known_gaps';
-import { RULES_KNOWN_GAPS } from '../../src/scripts/movement/rules/tuned_movement';
-import { vec } from '../../src/scripts/movement/math/vec';
+import { size, vec } from '../../src/scripts/movement/math/vec';
 import type { Pin } from '../../src/types/map';
 import { FLOOR, box, restingZ } from './support/rules_fixture';
-import { DATA, driveSession } from './support/drive_session';
+import { DATA, driveSession, drivingInput } from './support/drive_session';
 
 const q = (query: string) => readDriveOptions(new URLSearchParams(query));
 
@@ -42,13 +39,14 @@ describe('drive mode URL options', () => {
       sensitivity: 31,
       fullFuel: false,
       grid: true,
+      details: false,
       record: false,
     });
   });
 
   it('reads every option', () => {
     const o = q(
-      'chassis=Wyrm&level=3&lighting=CrashSite_Sunset_Light&spawn=4&boundary=1&hitboxes=1&tier=2&hz=120&capsule=500,800&sens=62&fuel=full&grid=0&record=1'
+      'chassis=Wyrm&level=3&lighting=CrashSite_Sunset_Light&spawn=4&boundary=1&hitboxes=1&tier=2&hz=120&capsule=500,800&sens=62&fuel=full&grid=0&details=1&record=1'
     );
     expect(o).toMatchObject({
       chassis: 'Wyrm',
@@ -63,6 +61,7 @@ describe('drive mode URL options', () => {
       sensitivity: 62,
       fullFuel: true,
       grid: false,
+      details: true,
       record: true,
     });
   });
@@ -75,6 +74,7 @@ describe('drive mode URL options', () => {
     expect(() => q('hz=-5')).toThrow(/hz=-5/);
     expect(() => q('sens=0')).toThrow(/sens=0/);
     expect(() => q('fuel=1')).toThrow(/fuel=1: expected full/);
+    expect(() => q('details=yes')).toThrow(/details=yes: expected 0 or 1/);
     expect(() => q('grid=yes')).toThrow(/grid=yes/);
     expect(() => q('capsule=700,600')).toThrow(/capsule=700,600/);
     expect(() => q('capsule=1,2,3')).toThrow(/capsule/);
@@ -149,40 +149,62 @@ describe.skipIf(!fs.existsSync(collision))('boundary drawing', () => {
   });
 });
 
-describe('known-gaps list', () => {
-  const world = new ExactCollisionWorld({
-    ...emptyColliderSet(),
-    hulls: [FLOOR],
+describe("the values' sources (H)", () => {
+  it('the gravity scale is measured (firing range G1, G1b), not a stand-in', () => {
+    const session = driveSession({
+      world: new ExactCollisionWorld({ ...emptyColliderSet(), hulls: [FLOOR] }),
+      chassisId: 'BP_Module_Loki_Chassis.0',
+      spawn: vec(0, 0, restingZ(0)),
+    });
+    const rows = session.values().filter((v) => /Gravity ?scale/i.test(v.name));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(['data', 'finding']).toContain(row.source);
   });
-  const session = driveSession({
-    world,
-    chassisId: 'BP_Module_Loki_Chassis.0',
-    spawn: vec(0, 0, restingZ(0)),
+});
+
+/** The game's speedometer (USWSpeedometer, `0x145826c40`) and what it reads
+ * (`0x1455a62e0`; findings/hud-speed-and-port-corrections-2026-12-28.md). */
+describe('the HUD speed', () => {
+  it('is the nearest whole km/h, halves up', () => {
+    expect(speedReadout(0)).toBe(0);
+    expect(speedReadout(90.49 / KMH_PER_CMS)).toBe(90);
+    expect(speedReadout(90.51 / KMH_PER_CMS)).toBe(91);
   });
 
-  it("is built from the session's provenance and the layers' lists", () => {
-    const groups = knownGaps(session.values(), session.unapplied());
-    const values = groups.find((g) => g.title === "Values not yet the game's");
-    // Every non-data, non-finding value is listed, none of the others.
-    const shaky = session
-      .values()
-      .filter((v) => v.source !== 'data' && v.source !== 'finding');
-    expect(values?.items).toHaveLength(shaky.length);
-    // Measured (firing range G1, G1b), so no longer listed.
-    expect(values?.items.some((i) => /Gravity ?scale/i.test(i))).toBe(false);
-    for (const layer of layerGaps())
-      expect(groups.find((g) => g.title === layer.title)?.items).toBe(
-        layer.items
-      );
-    expect(formatKnownGaps(groups)).toMatch(/^Values not yet the game's:/);
-  });
-
-  it('leaves out the robot model gaps when no model is drawn', () => {
-    const titles = knownGaps(session.values(), [], false).map((g) => g.title);
-    expect(titles).not.toContain('Robot model');
-  });
-
-  it('no longer lists the spawn facing (the pin yaw is applied)', () => {
-    expect(RULES_KNOWN_GAPS.join('\n')).not.toMatch(/Spawn facing/);
-  });
+  it.each([null, 1 / 120])(
+    "reads the last update's move over its time, not the stored velocity (step %s)",
+    (stepSeconds) => {
+      const set = emptyColliderSet();
+      // A 4 m drop, walked down: the capsule rolls over the edge, which the
+      // stored (level) velocity does not see.
+      set.hulls.push(FLOOR, box([-20000, -5000, 0], [2000, 5000, 400]));
+      const s = driveSession({
+        world: new ExactCollisionWorld(set),
+        chassisId: 'BP_Module_Loki_Chassis.0',
+        spawn: vec(0, 0, restingZ(400)),
+        mapId: 'FiringRange',
+        stepSeconds,
+        meshPose: false,
+      });
+      const dt = 1 / 60;
+      let apart = 0;
+      for (let i = 0; i < 180; i++) {
+        const from = s.movement.location;
+        s.update(dt, drivingInput(0));
+        const to = s.movement.location;
+        if (stepSeconds === null)
+          expect(size(s.realVelocity)).toBeCloseTo(
+            Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) / dt,
+            2
+          );
+        apart = Math.max(
+          apart,
+          size(s.realVelocity) - size(s.movement.velocity)
+        );
+      }
+      expect(apart).toBeGreaterThan(300);
+      s.respawn();
+      expect(size(s.realVelocity)).toBe(0);
+    }
+  );
 });

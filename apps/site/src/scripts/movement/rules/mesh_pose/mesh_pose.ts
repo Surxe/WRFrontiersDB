@@ -5,8 +5,9 @@
  * local robot (findings/robot-rotation-collision.md section 4), so this
  * never changes the simulation.
  *
- * The full two-legged recipe of findings/mesh-spring-damper.md, "Research
- * part 6", "For the Site", in the game's order within an update:
+ * The full recipe of findings/mesh-spring-damper.md, "Research part 6",
+ * "For the Site", in the game's order within an update (four legs differ in
+ * step 3's target only, four_leg_target.ts):
  *
  * 1. the jump reaction, before movement (`0x1455aaaa0`; reaction.ts);
  * 2. movement and the capsule's rotation (the rules layer);
@@ -36,6 +37,7 @@ import {
 import { rotatorQuaternion } from '../../math/rotator_quat';
 import type { ValueProvenance } from '../../placeholders';
 import type { TunedCharacterMovement } from '../tuned_movement';
+import { FourLegTarget } from './four_leg_target';
 import { MeshRotation } from './mesh_rotation';
 import { PelvisSway } from './pelvis_sway';
 import { LandingSweep } from './landing';
@@ -118,6 +120,9 @@ export class MeshPose {
   /** The `MeshLandingResponse` sweep and the landing back-pitch
    * (landing.ts). */
   readonly landing = new LandingSweep();
+  /** The floor-aligned target of a four-legged movement type (null: the
+   * capsule's rotation is the target, as on Kernel). */
+  readonly fourLegs: FourLegTarget | null;
   /** The mesh's rotation relative to the capsule (set by step 3). */
   private relativeRotation: Quat = IDENTITY_QUAT;
   private tilt: Tilt = ZERO_TILT;
@@ -130,6 +135,10 @@ export class MeshPose {
     readonly pivot: Vec3
   ) {
     this.sway = new PelvisSway(settings, pivot);
+    this.fourLegs =
+      movement.properties.type.chassisType === 'FourLegs'
+        ? new FourLegTarget()
+        : null;
     this.transform = this.placed();
   }
 
@@ -164,8 +173,8 @@ export class MeshPose {
    * A jump started (`0x1455a5050(key)`, two callers): the Jump Jet's
    * (`0x14532c57d`, key 0: `GroundJumpSettings`) or a multi-jump's
    * (`0x1453286a0`, USMultiJumpAbility: its `bLastJumpWasInAir`, so
-   * `InAirJumpSettings` when it jumped in the air; four-legged, 1.0). The
-   * bone is the pivot (identity attach).
+   * `InAirJumpSettings` when it jumped in the air). The bone is the pivot
+   * (identity attach).
    */
   jumpStarted(inAir = false): void {
     this.reaction.add(
@@ -190,10 +199,22 @@ export class MeshPose {
         walkableFloorZ: m.params.walkableFloorZ,
       });
     else this.landing.reset();
-    this.tilt = this.tiltTarget(walking, falling);
+    const capsule = m.componentRotation;
+    const base = this.rotation.base(this.meshWorld());
+    const frame: QuatIn =
+      this.fourLegs && (walking || falling)
+        ? this.fourLegs.target(base, {
+            input: m.consumedInput,
+            velocity: m.velocity,
+            location: m.location,
+            capsule: m.capsule,
+            floor: m.currentFloor.hitResult,
+            fallingHit: m.lastFallingHit,
+          })
+        : capsule;
+    this.tilt = this.tiltTarget(walking, falling, frame);
     const { x: stiffness, y: damping } =
       m.properties.meshRotationStiffnessDamping;
-    const capsule = m.componentRotation;
     const result = this.rotation.update(
       {
         dt,
@@ -204,10 +225,13 @@ export class MeshPose {
         stiffness,
         damping,
         reaction: this.reaction.offset.rotation,
+        frame,
         tilt: this.tilt,
       },
       this.meshWorld()
     );
+    if (this.rotation.unreacted)
+      this.fourLegs?.turned(base, this.rotation.unreacted);
     this.relativeRotation = quatMul(quatInverse(capsule), rotatorQuat(result));
   }
 
@@ -236,6 +260,7 @@ export class MeshPose {
    * capsule. */
   reset(): void {
     this.rotation.clear();
+    this.fourLegs?.clear();
     this.sway.reset();
     this.reaction.clear();
     this.landing.reset();
@@ -250,11 +275,11 @@ export class MeshPose {
   }
 
   /**
-   * The spring target's tilt. While the sway has not initialised (the
+   * The spring target's tilt, in `frame` (the target before it). While the sway has not initialised (the
    * first update) the game uses `0x1455842c0` with the zero offset, which
    * is exactly 0 for every pivot (part 6, item 4).
    */
-  private tiltTarget(walking: boolean, falling: boolean): Tilt {
+  private tiltTarget(walking: boolean, falling: boolean, frame: QuatIn): Tilt {
     if (!(walking || falling)) return ZERO_TILT;
     const s = this.settings;
     const sway = this.sway;
@@ -272,14 +297,23 @@ export class MeshPose {
           (s.flying.lean[1] - s.walking.lean[1]) * fb2 +
           extra,
       };
-      tilt = swayTilt(sway.offset, this.pivot, lean);
+      // The offset is in the capsule's frame, the tilt in the target's.
+      const offset = this.fourLegs
+        ? quatUnrotateVector(
+            frame,
+            quatRotateVector(this.movement.componentRotation, sway.offset)
+          )
+        : sway.offset;
+      tilt = swayTilt(offset, this.pivot, lean);
     }
     if (!falling) return clampTilt(tilt, GROUND_LIMIT);
     const m = this.movement;
     tilt = addTilt(
       tilt,
       airLean({
-        forward: m.forwardVector(),
+        forward: this.fourLegs
+          ? quatRotateVector(frame, vec(1, 0, 0))
+          : m.forwardVector(),
         velocity: m.velocity,
         input: m.consumedInput,
         acceleration: m.acceleration,
@@ -321,6 +355,20 @@ export class MeshPose {
     };
   }
 
+  private fourLegProvenance(): ValueProvenance[] {
+    const d = this.fourLegs?.direction;
+    if (!d) return [];
+    const yaw = (Math.atan2(d.y, d.x) * 180) / Math.PI;
+    return [
+      {
+        name: 'Model floor and leading side',
+        value: `leading side faces yaw ${yaw.toFixed(1)}; follows floors up to 45 degrees`,
+        source: 'finding',
+        note: "four legs' target in 0x145580570 (findings/4l-4-mesh-2026-12-28.md): the pitch and roll of CurrentFloor's normal, blended with the last hit in the air near it; the yaw turns the leading side to the input, and past 45 degrees another side leads",
+      },
+    ];
+  }
+
   provenance(): ValueProvenance[] {
     const m = this.movement;
     const { x: K, y: zeta } = m.properties.meshRotationStiffnessDamping;
@@ -333,8 +381,9 @@ export class MeshPose {
         name: 'Model rotation',
         value: `yaw ${r.relative.yaw.toFixed(1)}, pitch ${r.relative.pitch.toFixed(1)}, roll ${r.relative.roll.toFixed(1)} from the capsule; spring K ${K}, zeta ${zeta}`,
         source: 'finding',
-        note: 'mesh spring-damper 0x145580570: stock QuaternionSpringInterp to the capsule x tilt (MeshRotationStiffnessDamping, x 0.5 falling, 1/60 s sub-steps), yaw at most |V_xy| / 3000 x 180 deg/s',
+        note: 'mesh spring-damper 0x145580570: stock QuaternionSpringInterp to the capsule (four legs: the floor and the leading side) x tilt (MeshRotationStiffnessDamping, x 0.5 falling, 1/60 s sub-steps), yaw at most |V_xy| / 3000 x 180 deg/s',
       },
+      ...this.fourLegProvenance(),
       {
         name: 'Model tilt target',
         value: `pitch ${r.tilt.pitch.toFixed(1)}, roll ${r.tilt.roll.toFixed(1)} (limits ${m.isFalling() ? `${AIR_LIMIT.pitch} / ${AIR_LIMIT.roll} air` : `${GROUND_LIMIT.pitch} / ${GROUND_LIMIT.roll} ground`})`,
@@ -351,7 +400,7 @@ export class MeshPose {
         name: 'Chassis animation values',
         value: `${s.animClass}: R ${s.minMaxPelvisOffset}, walk K (${s.walking.stiffness.join(', ')}) D (${s.walking.damping.join(', ')}), step ${s.walkStepLengthMax}, drag clamp ${s.dragDownToFootsClamp}, fly blend ${s.flyStateBlendTime} s`,
         source: 'data',
-        note: "ChassisAnimation.json: the chassis's animation Blueprint over ABP_Master_Chassis; what neither sets (fly blend, drag clamp, step on some chassis) is the native constructor's (0x145161f80)",
+        note: "ChassisAnimation.json: the chassis's animation Blueprint (two legs: over ABP_Master_Chassis); what neither sets (fly blend, drag clamp, step on some chassis) is the native constructor's (0x145161f80)",
       },
       {
         name: 'Model pivot',
@@ -363,7 +412,7 @@ export class MeshPose {
         name: 'Jump reaction',
         value: `${s.groundJump.duration} s, ${s.groundJump.scale} cm x Curve_Jump_Animation_Float${r.reactions > 0 ? ` (${r.reactions} playing)` : ''}`,
         source: 'data',
-        note: `ChassisAnimation.json ground_jump (${s.animClass}'s GroundJumpSettings); added at the Jump Jet jump start (0x14532c57d), evaluated as read (0x1455aaaa0, 0x145583b40)`,
+        note: `ChassisAnimation.json ground_jump (${s.animClass}'s GroundJumpSettings; a jump in the air: in_air_jump); added at the Jump Jet's (0x14532c57d) or Glide Thrusters' (0x1453286a0) jump start, evaluated as read (0x1455aaaa0, 0x145583b40)`,
       },
       {
         name: 'Model placement',
@@ -374,14 +423,3 @@ export class MeshPose {
     ];
   }
 }
-
-/** The mesh pose's known gaps, for the H list. */
-export const MESH_POSE_KNOWN_GAPS: readonly string[] = [
-  'No leg animation: the model is the reference pose, so with the pelvis sway (ported exactly) the feet are not planted: up to about 0.5 m below the floor accelerating, 1 m stopping, 2 to 3 m walking up or down a 20-degree slope (findings/mesh-spring-damper.md part 6). The pelvis and everything on it are where the game puts them.',
-  "Jump dip: the mesh dips by the jump reaction as the game moves it (read, findings/mesh-spring-damper.md part 6), but the game draws the body less low: on a settled standing jump (TECH-reppush-Siren-13-1, the second jump) the torso goes down 89 px on screen where the sim goes 125, with the start and the end of the dip within about a pixel (findings/jump-reaction-2026-12-12.md). The cause is not known. It is not the chassis animation instance's own pelvis spring (0x1453c37d0), as first thought: the game leaves that spring out of the pelvis offset on every chassis, since the movement component's sway (ported) already moves the mesh by it (findings/leg-stepping-2026-12-12.md).",
-  "Landing sweep (0x1455a8d80): run at once on the static world and applied at the next update, as the game's async trace is; the reset 0x1455a924e is taken to clear the hit, the misses and the distance, and the ground's clear (0x1455a0680) to run every update on the ground (findings/static-gaps.md section 10).",
-  "Module attach: the chassis Pelvis component is taken to sit at the robot mesh's origin (every chassis's data says so); the runtime attach call is unread (part 6 Unknowns).",
-  'Only the chassis is drawn: the torso aims at the camera on its own (unread), so torso, shoulders and weapons are not shown.',
-  'Firing range Y4, by eye: after a 180-degree camera flick with W held the legs come round 2.5 to 3.0 s in; the simulated mesh is within 20 degrees of the capsule at 2.9 s and within 3 at 3.4 s (no frame-exact reading of the legs). The accelerating and stopping pitch, the pelvis offset and the 20-degree slope walk are unmeasured (findings/firing-range-2026-11-29.md, Y4).',
-  "Mesh arithmetic: the quaternion and float springs follow UE's declared float and double types but are not checked bit for bit against UE (display only).",
-];

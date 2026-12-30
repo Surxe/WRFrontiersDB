@@ -3,8 +3,8 @@
  * CharacterMovementComponent.cpp:6286, bOrientRotationToMovement from
  * BP_Character) with WRF's GetDeltaRotation (`0x145590ad0`) and
  * ComputeOrientToMovementRotation (`0x1455883a0`), from
- * `findings/step-3-ground.md` "Body (capsule) rotation". Two-legged
- * branches only (the monowheel's x1.2 / 540 deg/s cap is 1.0 scope).
+ * `findings/step-3-ground.md` "Body (capsule) rotation" and
+ * `findings/static-mw1-2026-12-15.md` A.4 (the monowheel).
  *
  * PerformMovement calls it once per update with the whole frame's time,
  * after the physics (CharacterMovementComponent.cpp:2828). The character
@@ -19,6 +19,7 @@ import {
   sizeSquared,
 } from '../math/vec';
 import { desiredYaw } from './ground_velocity';
+import { MAX_TURN_RATE, YAW_RATE_FACTOR } from './monowheel';
 import { fixedTurn, normalizeAxis, yawEquals, yawOf } from './rotator';
 import type { TunedCharacterMovement } from './tuned_movement';
 
@@ -52,10 +53,12 @@ export function deltaRotationYaw(
 export function orientToMovement(
   c: TunedCharacterMovement,
   currentYaw: number,
-  deltaYawIn: number
+  deltaYawIn: number,
+  deltaTime: number
 ): { target: number; deltaYaw: number } {
   let deltaYaw = deltaYawIn;
   if (c.isMovingOnGround()) {
+    const turning = c.forcedTurn;
     if (c.forcedTurn) {
       const target = yawOf(c.forcedTurnDir);
       if (yawEquals(currentYaw, target, ANGLE_TOLERANCE)) {
@@ -71,9 +74,17 @@ export function orientToMovement(
         return { target, deltaYaw };
       }
     }
-    deltaYaw = f32(
-      deltaYaw * f32(c.properties.yawRateScaleAtSpeed(size(c.velocity)))
-    );
+    // Not on the update a forced turn ends (`0x145588662` is inside "no
+    // forced turn"). It can only show on the monowheel, whose new target
+    // may be behind it: with two and four legs the body already faces it
+    // (findings/hud-speed-and-port-corrections-2026-12-28.md).
+    if (!turning) {
+      let rate = f32(c.properties.yawRateScaleAtSpeed(size(c.velocity)));
+      if (c.monowheel) rate = f32(rate * YAW_RATE_FACTOR);
+      deltaYaw = f32(deltaYaw * rate);
+      if (c.monowheel)
+        deltaYaw = Math.min(deltaYaw, f32(deltaTime * MAX_TURN_RATE));
+    }
     if (sizeSquared(c.acceleration) < KINDA_SMALL_NUMBER)
       return { target: currentYaw, deltaYaw };
     const dir = safeNormal(c.acceleration);
@@ -105,7 +116,8 @@ export function physicsRotation(
   const { target, deltaYaw } = orientToMovement(
     c,
     currentYaw,
-    deltaRotationYaw(c, deltaTime)
+    deltaRotationYaw(c, deltaTime),
+    deltaTime
   );
   const desired = normalizeAxis(target);
   if (yawEquals(currentYaw, desired, ANGLE_TOLERANCE)) return;

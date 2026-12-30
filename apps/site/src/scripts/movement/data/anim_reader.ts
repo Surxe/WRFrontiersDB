@@ -30,11 +30,12 @@ export class Reader {
     readonly where: string
   ) {}
 
-  struct(key: string): Reader {
+  /** A nested struct; `native` fills the fields it leaves out. */
+  struct(key: string, native: Raw = {}): Reader {
     const value = this.raw[key];
     if (typeof value !== 'object' || value === null)
       throw new Error(`${this.where}.${key}: missing from the data`);
-    return new Reader(value as Raw, `${this.where}.${key}`);
+    return new Reader({ ...native, ...value }, `${this.where}.${key}`);
   }
 
   number(key: string, native?: number): number {

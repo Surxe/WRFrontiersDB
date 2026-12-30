@@ -1,6 +1,6 @@
 /**
- * Where every value the simulation runs on comes from, so the overlay and
- * the console can say which ones are the game's and which aren't. Nothing
+ * Where every value the simulation runs on comes from, so the overlay
+ * (H) can say which ones are the game's and which aren't. Nothing
  * here may be presented as the game's behaviour unless its source is
  * 'data' or a reverse-engineering finding.
  */
@@ -24,12 +24,6 @@ export interface ValueProvenance {
   source: ValueSource;
   /** Where it comes from, or what would replace it. */
   note: string;
-}
-
-/** Exported fields that are loaded but don't drive anything yet. */
-export interface UnappliedField {
-  name: string;
-  why: string;
 }
 
 const LABELS: Readonly<Record<ValueSource, string>> = {

@@ -64,7 +64,10 @@ export function parseRichCurve(raw: unknown, where: string): RichCurve {
   if (!data || typeof data !== 'object') {
     throw new Error(`${where}: not a curve (no EditorCurveData)`);
   }
-  // A curve with no keys is cooked as `EditorCurveData: {}`.
+  // `EditorCurveData: {}`: every saved field equals the archetype's (a
+  // curve with no keys there, unless its owner's constructor adds some:
+  // data/movement_type.ts CONSTRUCTOR_CURVES). An emptied curve cooks as
+  // `Keys: []`.
   const rawKeys = data.Keys ?? [];
   if (!Array.isArray(rawKeys))
     throw new Error(`${where}: EditorCurveData.Keys is not a list`);

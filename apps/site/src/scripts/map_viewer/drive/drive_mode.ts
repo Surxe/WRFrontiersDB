@@ -30,11 +30,6 @@ import {
 import { parseCollisionFile } from '../../movement/data/collision_file';
 import { collidersFromFile } from '../../movement/collision/export_loader';
 import { ExactCollisionWorld } from '../../movement/collision/exact/world';
-import {
-  formatKnownGaps,
-  knownGaps,
-  type KnownGapGroup,
-} from '../../movement/known_gaps';
 import { resolveChassis } from '../../movement/data/chassis_list';
 import { checkLevel } from '../../movement/data/chassis_level';
 import {
@@ -244,7 +239,6 @@ export class DriveMode {
   private readonly shoulderTrigger = new ShoulderSwitchTrigger();
   /** Collision and start values for the details list. */
   private collisionValues: ValueProvenance[] = [];
-  private gaps: KnownGapGroup[] = [];
   private world: ExactCollisionWorld | null = null;
   /** The spawn pin in use (index into `start.spawns`). */
   private spawnIndex = 0;
@@ -271,7 +265,7 @@ export class DriveMode {
     private readonly ctx: DriveContext,
     private readonly start: DriveStart
   ) {
-    this.overlay = new DriveOverlay(ctx.container);
+    this.overlay = new DriveOverlay(ctx.container, start.options.details);
     this.hud = new DriveHud(ctx.container);
     this.capsuleMesh = new CapsuleMesh(start.options.capsule);
     this.capsuleMesh.group.visible = false;
@@ -293,10 +287,12 @@ export class DriveMode {
             (this.spawnIndex + 1) % Math.max(1, start.spawns.length)
           ),
         onLockChange: () => this.wake(),
-        onToggleDetails: () => {
-          this.overlay.toggleDetails();
-          this.wake();
-        },
+        onToggleDetails: start.options.details
+          ? () => {
+              this.overlay.toggleDetails();
+              this.wake();
+            }
+          : undefined,
         onToggleCameraRig: () => this.toggleCameraRig(),
         onToggleHitboxes: () =>
           this.robotModel?.setHitboxes(!this.robotModel.hitboxesShown),
@@ -461,6 +457,14 @@ export class DriveMode {
     }
     this.collisionValues.push(...this.spawnValues());
     const spawn = this.startPoint(world, this.spawnIndex);
+    const meshPose = this.meshPoseSetup(chassisId, model, {
+      characterModules,
+      chassisAnimations,
+    });
+    // Only two-legged chassis have a leg stepping to run.
+    const legs = options.legs && !!meshPose?.settings.legs;
+    if (options.legs && !legs)
+      console.warn(`[movement] ${chassisId}: no leg stepping, legs=1 ignored`);
     this.sessionOptions = {
       collision: world,
       movementTypes,
@@ -484,37 +488,27 @@ export class DriveMode {
       params: engine.params,
       killZ: engine.killZ,
       values: [
-        ...optionValues(options),
+        ...optionValues({ ...options, legs }),
         ...engine.values,
         ...this.collisionValues,
         {
           name: 'HUD speed',
           value:
-            '3D speed, km/h (whole number), with cm/s; refreshed every frame',
+            'distance moved over the frame, 3D, km/h (whole number), with cm/s; refreshed every frame',
           source: 'finding',
-          note: "the game's chassis readout: km/h, a whole number, the 3D speed (a standing jump reads 0 to 53 km/h), (firing range K2, findings/firing-range-2026-11-29.md). The game's readout holds a sample for 0.1 s (findings/techs-linux-2026-12-04.md section 6); this HUD does not, and cm/s is the simulator's extra",
+          note: "the game's speedometer (0x145826c40): the length of ASCharacter's RealVelocity, the move over the frame's time (0x1455a62e0), not the stored velocity (findings/hud-speed-and-port-corrections-2026-12-28.md). The game refreshes it every 0.1 s; this HUD does not, and cm/s is the simulator's extra",
         },
       ],
-      meshPose: this.meshPoseSetup(chassisId, model, {
-        characterModules,
-        chassisAnimations,
-      }),
+      meshPose,
       torsoId,
       cameraRig: options.camera,
     };
     this.session = new MovementSession(this.sessionOptions);
     this.input.lookAt(this.spawnYaw(this.spawnIndex));
-    const drawsModel = model !== null && this.session.robot.meshPose !== null;
-    this.gaps = knownGaps(
-      this.session.values(),
-      this.session.unapplied(),
-      drawsModel
-    );
-    console.warn('[movement] known gaps:\n' + formatKnownGaps(this.gaps));
     if (model && this.session.robot.meshPose) {
       this.robotModel = new RobotModel(model, options.hitboxes);
       this.ctx.scene.add(this.robotModel.group);
-      if (options.legs)
+      if (legs)
         await this.loadLegs(
           this.robotModel,
           model,
@@ -839,11 +833,14 @@ export class DriveMode {
 
     const robot = session.robot;
     this.hud.update({
-      speed: size(m.velocity),
+      speed: size(session.realVelocity),
       fuel: robot.fuel.value,
       fuelMax: robot.fuel.maxValue,
-      jumpCost: session.jetpack.jumpFuelCost,
-      dashFuel: robot.dash.startFuel,
+      jumpCost: robot.jetpack
+        ? robot.jetpack.data.jumpFuelCost
+        : (robot.glide?.cost(!m.isMovingOnGround()) ?? null),
+      dashFuel:
+        robot.dash?.startFuel ?? robot.vault?.data.minFuelRequired ?? null,
       noRegen: robot.fuel.regenBlockers.active,
       spawn: this.spawnLabel(),
       recording: this.recorder
@@ -860,8 +857,7 @@ export class DriveMode {
         this.stats.summary(),
         this.build,
         this.lastFrameStats,
-        this.input.locked,
-        this.gaps
+        this.input.locked
       );
     }
     // Resume from rest with a zero-length frame, not the idle time.

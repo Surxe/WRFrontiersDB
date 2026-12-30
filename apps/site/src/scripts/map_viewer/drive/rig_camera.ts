@@ -10,7 +10,7 @@
  * page's crosshair) is then the ray the aim trace runs along.
  *
  * The aim marker draws the traced point and the line the dash aims along
- * (capsule to point) while the details list (H) is shown.
+ * (capsule to point) while the details list (H, `details=1`) is shown.
  */
 import * as THREE from 'three';
 import { ueDirection } from '../../viewer3d/stage';

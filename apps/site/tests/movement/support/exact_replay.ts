@@ -47,6 +47,7 @@ import {
 import type { MovementSession } from '../../../src/scripts/movement/session';
 import { driveSession } from './drive_session';
 import { firingRangeStart } from './map_world';
+import { twoLegged } from './rules_fixture';
 
 export interface ExactTake {
   take: string;
@@ -116,6 +117,20 @@ export function cleanReadouts(take: ExactTake): [number, number][] {
   });
 }
 
+/** Speed readouts (cleaned) in [from, to) against the sim's hold windows of
+ * the HUD's value, km/h rms. */
+export function readoutRms(
+  take: ExactTake,
+  run: ReplayResult,
+  from: number,
+  to: number
+): number {
+  const e = cleanReadouts(take)
+    .filter(([f]) => f >= from && f < to)
+    .map(([f, v]) => readoutError(run.moved, f, v));
+  return Math.sqrt(e.reduce((a, x) => a + x * x, 0) / e.length);
+}
+
 /** Frames the focus trails the view (findings/update-order-2026-12-03.md). */
 export const FOCUS_DELAY = 2;
 /** The lane's target dummies (SDummySpawner roots): 350 m (302 m along the
@@ -160,6 +175,9 @@ export interface ReplayResult {
   session: MovementSession;
   /** Speed per game frame, km/h (the readout's quantity). */
   kmh: number[];
+  /** What the HUD shows (km/h): the distance each update moved over its
+   * time (session.ts `realVelocity`). Compare readouts with this. */
+  moved: number[];
   /** Game frames the dash went active. */
   dashes: number[];
   /** Game frames a Jump started. */
@@ -314,6 +332,7 @@ export function replay(
   const out: ReplayResult = {
     session: s,
     kmh: [],
+    moved: [],
     dashes: [],
     jumps: [],
     landings: [],
@@ -327,8 +346,8 @@ export function replay(
   };
   let target = -1;
   let falling = s.movement.isFalling();
-  let jet = s.robot.jetpack.state;
-  let active = s.robot.dash.isActive;
+  let jet = twoLegged(s.robot).jetpack.state;
+  let active = twoLegged(s.robot).dash.isActive;
   const y0 = s.movement.location.y;
   const frames = Math.min(take.view.length, options.frames ?? Infinity);
   for (let f = 0; f < frames; f++) {
@@ -391,14 +410,16 @@ export function replay(
     options.onFrame?.(f, s);
     cams[f] = s.lastCamera!;
     out.camera.push(s.lastCamera!.location);
-    if (s.robot.dash.isActive && !active) out.dashes.push(f);
-    active = s.robot.dash.isActive;
-    if (s.robot.jetpack.state === 'jump' && jet !== 'jump') out.jumps.push(f);
-    jet = s.robot.jetpack.state;
+    if (twoLegged(s.robot).dash.isActive && !active) out.dashes.push(f);
+    active = twoLegged(s.robot).dash.isActive;
+    if (twoLegged(s.robot).jetpack.state === 'jump' && jet !== 'jump')
+      out.jumps.push(f);
+    jet = twoLegged(s.robot).jetpack.state;
     const now = s.movement.isFalling();
     if (falling && !now) out.landings.push(f);
     falling = now;
     out.kmh.push(size(s.movement.velocity) * 0.036);
+    out.moved.push(size(s.realVelocity) * 0.036);
     out.lane.push((s.movement.location.y - y0) / 100);
     out.focus.push(target);
     out.range.push(size(sub(s.lastAim!.point, s.lastAim!.start)) / 100);

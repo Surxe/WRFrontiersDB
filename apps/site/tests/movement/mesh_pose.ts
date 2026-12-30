@@ -54,10 +54,7 @@ import {
   IDENTITY_TRANSFORM,
   reactionTransform,
 } from '../../src/scripts/movement/rules/mesh_pose/reaction';
-import {
-  MESH_POSE_KNOWN_GAPS,
-  meshRelativeLocation,
-} from '../../src/scripts/movement/rules/mesh_pose/mesh_pose';
+import { meshRelativeLocation } from '../../src/scripts/movement/rules/mesh_pose/mesh_pose';
 import {
   LandingSweep,
   smoothStep,
@@ -65,8 +62,6 @@ import {
 import type { CollisionWorld } from '../../src/scripts/movement/collision/world';
 import { RobotCharacter } from '../../src/scripts/movement/rules/robot_character';
 import { parseFuelResource } from '../../src/scripts/movement/data/character';
-import { parseJetpack } from '../../src/scripts/movement/data/jump_ability';
-import { parseDash } from '../../src/scripts/movement/data/dash_ability';
 import {
   FLOOR,
   chassisAnim,
@@ -75,6 +70,7 @@ import {
   chassisOn,
   readTable,
   restingZ,
+  chassisAbilities,
 } from './support/rules_fixture';
 
 const DT = 1 / 60;
@@ -636,13 +632,10 @@ describe('the pivot and the chassis animation values (data)', () => {
     }
   });
 
-  it('has values for every two-legged chassis and fails loudly for others', () => {
+  it('has values for every two-legged chassis and fails loudly for the monowheel', () => {
     const twoLegged = twoLeggedChassis(readTable('CharacterModule'));
     expect(twoLegged).toContain('BP_Module_Loki_Chassis.0');
     for (const id of twoLegged) expect(() => chassisAnim(id)).not.toThrow();
-    expect(() => chassisAnim('BP_Module_Kernel_Chassis.0')).toThrow(
-      /two-legged/
-    );
     expect(() => chassisAnim('BP_Module_Helios_Chassis.0')).toThrow(
       /chassis_animation_ref/
     );
@@ -698,8 +691,7 @@ export function posedRobot(chassisId = LOKI): RobotCharacter {
   const robot = new RobotCharacter(
     c,
     parseFuelResource(readTable('Character')),
-    parseJetpack(readTable('Ability'), readTable('CharacterModule'), chassisId),
-    parseDash(readTable('Ability'), readTable('CharacterModule'), chassisId),
+    chassisAbilities(chassisId),
     chassisFuel(chassisId),
     {
       settings: chassisAnim(chassisId),
@@ -789,7 +781,7 @@ describe('the mesh pose on the rules layer (Loki)', () => {
     const robot = posedRobot();
     for (let n = 0; n < 10; n++) robot.update(DT, ZERO, NO_ABILITY);
     robot.update(DT, ZERO, { ...NO_ABILITY, jump: true });
-    expect(robot.jetpack.state).toBe('jump');
+    expect(robot.jetpack?.state).toBe('jump');
     let lowest = 0;
     for (let n = 0; n < 40; n++) {
       robot.update(DT, ZERO, NO_ABILITY);
@@ -804,17 +796,6 @@ describe('the mesh pose on the rules layer (Loki)', () => {
     expect(lowest).toBeLessThan(-200);
     robot.respawn(vec(0, 0, restingZ(0)));
     expect(robot.meshPose?.readout().reactions).toBe(0);
-  });
-
-  it('lists its known gaps, the unplanted feet first', () => {
-    expect(MESH_POSE_KNOWN_GAPS[0]).toMatch(/feet are not planted/);
-    // Closed 2026-12-07 (findings/static-gaps.md sections 10 and 11).
-    expect(
-      MESH_POSE_KNOWN_GAPS.some((g) => /back-pitch.*not ported/.test(g))
-    ).toBe(false);
-    expect(MESH_POSE_KNOWN_GAPS.some((g) => /Sway springs lead/.test(g))).toBe(
-      false
-    );
   });
 
   it('pitches back toward 10 degrees falling onto a floor (landing back-pitch), its sweep a frame late', () => {

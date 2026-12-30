@@ -5,7 +5,7 @@
  *
  * Display only: nothing in the movement reads it.
  */
-import type { ChassisAnimSettings } from '../../../data/chassis_anim';
+import type { SteppedAnimSettings } from '../../../data/chassis_anim';
 import type { VectorCurve } from '../../../data/anim_reader';
 import type { CollisionWorld, QueryHit } from '../../../collision/world';
 import { evalCurve } from '../../../data/rich_curve';
@@ -143,7 +143,7 @@ export class LegBody {
   readonly footHeight: number;
 
   constructor(
-    readonly settings: ChassisAnimSettings,
+    readonly settings: SteppedAnimSettings,
     readonly left: Foot,
     readonly right: Foot,
     /** The pelvis's rest place in the mesh's space. */

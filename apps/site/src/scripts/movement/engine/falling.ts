@@ -460,8 +460,7 @@ export function physFalling(
           // (Not ported: the perch-radius "virtual ditch" nudge, a random push
           // from the character's FRandomStream when stuck on a walkable
           // perch edge with Hit.Time 1. No UE trace reaches it (the perch
-          // scenarios at 0, 200, 400 and 550 cm match without it); listed in
-          // engine/known_gaps.ts.)
+          // scenarios at 0, 200, 400 and 550 cm match without it).)
         }
       }
     }

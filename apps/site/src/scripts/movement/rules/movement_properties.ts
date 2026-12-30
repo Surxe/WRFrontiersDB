@@ -74,6 +74,9 @@ const STRUCT_DEFAULTS: Partial<Record<keyof MovementTier, number>> & {
   standingVelocityThreshold: 0.1,
 };
 
+/** MoveAlongFloor's default for the wall-hit lookup (`0x3f800000`). */
+const WALL_HIT_DEFAULT = 1;
+
 /** The wall-hit curve whose key is nearest `maxSpeed` (first on a tie). */
 function nearestWallCurve(
   curves: readonly { speed: number; curve: RichCurve }[],
@@ -239,15 +242,22 @@ export class MovementProperties {
    * the curve whose map key is nearest the tier's MaxWalkingSpeed (the
    * chassis MaxSpeed; first in map order on a tie), per tier, then blended
    * (`0x145526cd0`, `0x145526c60`; findings steps 2 and 4).
+   *
+   * The caller, MoveAlongFloor (`0x1455969e0`), passes 1.0 as the default:
+   * the tier lookup returns it when the map is empty (the constructor's
+   * empty map, every four-legged tier) and hands it to `FRichCurve::Eval`
+   * otherwise, so an empty map is no slowdown
+   * (findings/4l-1-tuning-ground-2026-12-16.md).
    */
   wallHitMultiplier(angle: number): number {
     const tier = (t: MovementTier): number => {
       const curves = t.velocityMultiplierOnWallAngleHit;
-      if (!curves || curves.length === 0)
-        throw new Error(
-          `${this.type.id}: VelocityMultiplierOnWallAngleHit not exported (struct default unknown)`
-        );
-      return evalCurve(nearestWallCurve(curves, this.maxWalkingSpeed), angle);
+      if (!curves || curves.length === 0) return WALL_HIT_DEFAULT;
+      return evalCurve(
+        nearestWallCurve(curves, this.maxWalkingSpeed),
+        angle,
+        WALL_HIT_DEFAULT
+      );
     };
     return lerp(tier(this.a), tier(this.b), this.blend.alpha);
   }

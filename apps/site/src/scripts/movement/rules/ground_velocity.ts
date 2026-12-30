@@ -23,10 +23,16 @@ import {
   sizeSquared2D,
   sub,
   vec,
+  ZERO,
   type Vec3,
 } from '../math/vec';
 import { MIN_TICK_TIME } from '../engine/constants';
 import { clampAngle, normalizeAxis, rotateZ, yawOf } from './rotator';
+import {
+  MAX_ANGLE_TO_MOVE_FORWARDS,
+  wheelFriction,
+  YAW_RATE_FACTOR,
+} from './monowheel';
 import type { TunedCharacterMovement } from './tuned_movement';
 
 const DEG = 180 / Math.PI;
@@ -51,7 +57,8 @@ export interface DesiredYaw {
  * `0x145590cb0`: forwards or backwards, and the input's angle from that
  * direction. Below BackwardMovementVelocityThreshold the robot counts as
  * facing forwards; above, the velocity's side of the capsule decides. Input
- * more than MaxAngleToMoveForwards away flips it.
+ * more than MaxAngleToMoveForwards away flips it (never on the monowheel,
+ * findings/static-mw1-2026-12-15.md A.2).
  */
 export function desiredYaw(
   c: TunedCharacterMovement,
@@ -59,8 +66,8 @@ export function desiredYaw(
   fwd: Vec3 = c.forwardVector()
 ): DesiredYaw {
   const p = c.properties;
-  // (bForwardDirectionFromInput, +0x17e8, is taken as false: who sets it is
-  // an open point of findings step 3, listed in RULES_KNOWN_GAPS.)
+  // (bForwardDirectionFromInput, +0x17e8, is false: the constructor clears
+  // it and nothing sets it, findings/robot-rotation-collision.md.)
   let sign =
     size(c.velocity) <= p.backwardMovementVelocityThreshold
       ? 1
@@ -69,7 +76,10 @@ export function desiredYaw(
         : 1;
   let facing = scale(fwd, sign);
   let angle = normalizeAxis(yawOf(accel) - yawOf(facing));
-  if (Math.abs(angle) > p.maxAngleToMoveForwards) {
+  const limit = c.monowheel
+    ? MAX_ANGLE_TO_MOVE_FORWARDS
+    : p.maxAngleToMoveForwards;
+  if (Math.abs(angle) > limit) {
     sign = -sign;
     facing = scale(facing, -1);
     angle = normalizeAxis(yawOf(accel) - yawOf(facing));
@@ -78,9 +88,10 @@ export function desiredYaw(
 }
 
 /** The slope angle `s` (`0x1455934c0`), degrees: positive uphill. 0 when
- * the velocity or floor is degenerate or |s| > 90.0001 (item 9). */
+ * the velocity or floor is degenerate or |s| > 90.0001 (item 9). The
+ * monowheel uses the current velocity, not the last update's. */
 export function slopeAngle(c: TunedCharacterMovement): number {
-  const v = safeNormal(c.lastUpdateVelocity);
+  const v = safeNormal(c.monowheel ? c.velocity : c.lastUpdateVelocity);
   if (isZero(v)) return 0;
   const n = c.currentFloor.hitResult.impactNormal;
   const cos = Math.min(Math.max(dot(v, n), -1), 1);
@@ -104,18 +115,27 @@ function steer(c: TunedCharacterMovement, deltaTime: number): void {
       c.startForcedTurn(
         rotateZ(safeNormal2D(facing), FORCED_TURN_OFFSET_DEGREES)
       );
+      // The starting update keeps the input as it came: `0x145587ec0` reads
+      // the flag once, first. The turn's direction applies from the next.
+      return;
     } else {
       let steered = angle;
       if (size(c.velocity) > CAPSULE_ROTATION_SPEED_THRESHOLD) {
         // RotationRateYawChannel(RotationRate.Yaw x dt): no modifiers
         // without buffs (findings step 2).
-        const step = f32(c.rotationRateYaw * deltaTime);
+        let step = f32(c.rotationRateYaw * deltaTime);
+        // The monowheel's step grows with speed, uncapped (`0x145588120`).
+        if (c.monowheel)
+          step = f32(
+            f32(step * f32(p.yawRateScaleAtSpeed(size(c.velocity)))) *
+              YAW_RATE_FACTOR
+          );
         steered = clampAngle(angle, -step, step);
       }
       c.acceleration = scale(rotateZ(facing, steered), size(c.acceleration));
       // Skipped while the last move's saved hit blocked without starting in
-      // penetration (two legs, +0x1dd5).
-      if (!c.lastMoveHit?.isValidBlockingHit())
+      // penetration (+0x1dd5); never on the monowheel (`0x145588317`).
+      if (c.monowheel || !c.lastMoveHit?.isValidBlockingHit())
         c.speedFactor = f32(p.speedFactorForDesiredYaw(angle));
     }
   }
@@ -141,27 +161,32 @@ function emergencyDeceleration(
   c.velocity = scale(vDir, Math.max(0, size(c.velocity) - decel));
 }
 
-/** Item 8: the sideways friction model (`0x14557ba20`, kernel
- * `0x145580290`). */
+/** The velocity the sideways friction takes away: kernel `0x145580290`, or
+ * the monowheel's (monowheel.ts); x FrictionChannel(1) = 1. */
+function frictionLoss(c: TunedCharacterMovement, deltaTime: number): Vec3 {
+  const fv = c.properties.frictionVector;
+  const fwd = c.forcedTurn ? c.forcedTurnDir : c.forwardVector();
+  if (c.monowheel) return wheelFriction(deltaTime, fwd, fv, c.velocity);
+  let g = rotateZ(vec(fv.x * deltaTime, fv.y * deltaTime, 0), yawOf(fwd));
+  g = scale(safeNormal(g), Math.min(size(g), 1));
+  const g2 = sizeSquared(g);
+  if (g2 === 0) return ZERO;
+  const q = dot(sub(c.velocity, scale(fwd, size(c.velocity))), g) / g2;
+  // dV_i = |g_i| x g_i x q, per world axis.
+  return vec(
+    Math.abs(g.x) * g.x * q,
+    Math.abs(g.y) * g.y * q,
+    Math.abs(g.z) * g.z * q
+  );
+}
+
+/** Item 8: the sideways friction model (`0x14557ba20`). */
 export function applyFriction(
   c: TunedCharacterMovement,
   deltaTime: number
 ): void {
   if (!c.frictionEnabled) return;
-  const p = c.properties;
-  const fv = p.frictionVector;
-  const fwd = c.forcedTurn ? c.forcedTurnDir : c.forwardVector();
-  let g = rotateZ(vec(fv.x * deltaTime, fv.y * deltaTime, 0), yawOf(fwd));
-  g = scale(safeNormal(g), Math.min(size(g), 1));
-  const g2 = sizeSquared(g);
-  if (g2 === 0) return;
-  const q = dot(sub(c.velocity, scale(fwd, size(c.velocity))), g) / g2;
-  // dV_i = |g_i| x g_i x q, per world axis; x FrictionChannel(1) = 1.
-  const dv = vec(
-    Math.abs(g.x) * g.x * q,
-    Math.abs(g.y) * g.y * q,
-    Math.abs(g.z) * g.z * q
-  );
+  const dv = frictionLoss(c, deltaTime);
   c.velocity = sub(c.velocity, dv);
   // Compensation along the acceleration's horizontal direction.
   const a2d =
@@ -171,7 +196,7 @@ export function applyFriction(
   c.velocity = addScaled(
     c.velocity,
     a2d,
-    size2D(dv) * p.frictionVelocityCompensationMultiplier
+    size2D(dv) * c.properties.frictionVelocityCompensationMultiplier
   );
 }
 

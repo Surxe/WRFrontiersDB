@@ -10,12 +10,17 @@
  * most MaxSimulationTimeStep. A fixed step (with interpolation) is available for
  * experiments.
  */
-import { add, lerp, sub, type Vec3 } from './math/vec';
+import { add, lerp, scale, sub, ZERO, type Vec3 } from './math/vec';
 import { parseChassis } from './data/chassis';
 import { parseChassisLevel, type ChassisLevel } from './data/chassis_level';
 import { parseMovementType, type MovementType } from './data/movement_type';
-import { parseJetpack } from './data/jump_ability';
-import { parseDash, type DashData } from './data/dash_ability';
+import {
+  chassisAirControl,
+  parseChassisAbilities,
+  type ChassisAbilityData,
+} from './data/chassis_abilities';
+import type { DashData } from './data/dash_ability';
+import type { MultiJumpData } from './data/multi_jump_ability';
 import { parseRepulsor, type RepulsorData } from './data/repulsor_ability';
 import { parseTalent, type TalentData } from './data/pilot_talent';
 import type { FuelResourceDefaults } from './data/character';
@@ -55,12 +60,11 @@ import {
 } from './rules/movement_properties';
 import {
   TunedCharacterMovement,
-  UNAPPLIED,
   type TuningInput,
 } from './rules/tuned_movement';
 import { RobotCharacter, type MeshPoseSetup } from './rules/robot_character';
 import type { JetpackData } from './data/jump_ability';
-import type { UnappliedField, ValueProvenance } from './placeholders';
+import type { ValueProvenance } from './placeholders';
 
 export interface SessionOptions {
   collision: CollisionWorld;
@@ -70,7 +74,7 @@ export interface SessionOptions {
   characterModules: Readonly<Record<string, unknown>>;
   /** Parsed `Objects/Module.json`. */
   modules: Readonly<Record<string, unknown>>;
-  /** Parsed `Objects/Ability.json` (the Jump Jet and the dash). */
+  /** Parsed `Objects/Ability.json` (the chassis's abilities). */
   abilities: Readonly<Record<string, unknown>>;
   /** BP_Character's fuel resource (`Character.json`). */
   fuel: FuelResourceDefaults;
@@ -146,8 +150,14 @@ export interface FrameStats {
 export class MovementSession {
   readonly movement: TunedCharacterMovement;
   readonly robot: RobotCharacter;
-  readonly jetpack: JetpackData;
-  readonly dash: DashData;
+  /** The chassis's abilities in tick order (data/chassis_abilities.ts). */
+  readonly abilities: readonly ChassisAbilityData[];
+  /** The Jump Jet's data (null: the chassis has none). */
+  readonly jetpack: JetpackData | null;
+  /** The dash's data (null: the chassis has none). */
+  readonly dash: DashData | null;
+  /** Glide Thrusters' data (null: the chassis has none). */
+  readonly glide: MultiJumpData | null;
   readonly repulsor: RepulsorData | null;
   readonly talents: readonly TalentData[];
   readonly chassisId: string;
@@ -156,6 +166,12 @@ export class MovementSession {
   private tierOverride: number | null;
   private readonly loop: FixedStep | null;
   private previous: Vec3;
+  /** `ASCharacter::RealVelocity` (+0xe40), cm/s: how far the capsule moved
+   * in the last update over its time (`0x1455a62e0`). The game's speedometer
+   * shows its length (`0x145826c40`), not the movement component's velocity:
+   * they differ where the capsule rolls over an edge or slides along a wall
+   * (findings/hud-speed-and-port-corrections-2026-12-28.md). */
+  realVelocity: Vec3 = ZERO;
   /** Where respawns go (the spawn pin chosen last). */
   private spawn: { location: Vec3; yaw: number };
   readonly torsoCamera: TorsoCamera;
@@ -193,16 +209,22 @@ export class MovementSession {
       options.level
     );
     this.tierOverride = options.tierOverride;
-    this.jetpack = parseJetpack(
+    this.abilities = parseChassisAbilities(
       options.abilities,
       options.characterModules,
       options.chassisId
     );
-    this.dash = parseDash(
-      options.abilities,
-      options.characterModules,
-      options.chassisId
-    );
+    let jetpack: JetpackData | null = null;
+    let dash: DashData | null = null;
+    let glide: MultiJumpData | null = null;
+    for (const a of this.abilities) {
+      if (a.kind === 'jetpack') jetpack = a.data;
+      else if (a.kind === 'dash') dash = a.data;
+      else if (a.kind === 'glide') glide = a.data;
+    }
+    this.jetpack = jetpack;
+    this.dash = dash;
+    this.glide = glide;
     this.repulsor = options.repulsor
       ? parseRepulsor(
           options.abilities,
@@ -241,8 +263,7 @@ export class MovementSession {
     this.robot = new RobotCharacter(
       this.movement,
       options.fuel,
-      this.jetpack,
-      this.dash,
+      this.abilities,
       this.chassisLevel,
       options.meshPose ?? null,
       this.repulsor,
@@ -287,7 +308,11 @@ export class MovementSession {
             source: 'placeholder',
             note: `override; the game blends by Mobility (${level.mobility} at level ${level.level}); key 0 returns to it`,
           };
-    return { properties, tierSource, airControl: this.jetpack.airControl };
+    return {
+      properties,
+      tierSource,
+      airControl: chassisAirControl(this.abilities, this.chassisId),
+    };
   }
 
   /** The one tier in use (null: the game's Mobility blend). */
@@ -389,7 +414,7 @@ export class MovementSession {
 
   /** The view to draw with the pawn root at `location`: the camera with
    * the landing's shake on it, as the player's camera manager makes it. The
-   * rotation lag's small roll is left out (camera/known_gaps.ts). */
+   * rotation lag's small roll (under 0.1 degree) is left out. */
   view(location: Vec3, input: InputState): CameraView {
     const { pitch, yaw } = this.cameraRotation(input);
     return this.shakes.apply({
@@ -439,7 +464,7 @@ export class MovementSession {
       jump: input.jump,
       dash: input.dash,
       repulsor: input.repulsor ?? false,
-      aim: this.robot.dash.aim,
+      aim: this.robot.aim,
     };
     // UCharacterMovementComponent::TickComponent checks CheckStillInWorld
     // before moving: below KillZ the pawn falls out of the world. The game
@@ -455,16 +480,15 @@ export class MovementSession {
         ({ steps, alpha } = this.loop.advance(frameSeconds, (step) => {
           this.previous = this.movement.location;
           this.robot.update(step, direction, abilities);
+          this.measureRealVelocity(step);
         }));
       } else if (frameSeconds > 0) {
         // As the game: the world clamps the frame (0.4 s), then movement
         // splits it into float sub-steps.
         this.previous = this.movement.location;
-        this.robot.update(
-          fixupDeltaSeconds(frameSeconds),
-          direction,
-          abilities
-        );
+        const dt = fixupDeltaSeconds(frameSeconds);
+        this.robot.update(dt, direction, abilities);
+        this.measureRealVelocity(dt);
         steps = 1;
       }
     } finally {
@@ -489,6 +513,13 @@ export class MovementSession {
     };
   }
 
+  private measureRealVelocity(deltaSeconds: number): void {
+    this.realVelocity = scale(
+      sub(this.movement.location, this.previous),
+      1 / deltaSeconds
+    );
+  }
+
   /** Place the camera on the arm as it is and trace the aim from it
    * (`0x14569fb20`); the dash aims at the point from the capsule. */
   private traceAim(input: InputState): void {
@@ -503,7 +534,7 @@ export class MovementSession {
     );
     this.lastCamera = camera;
     this.lastAim = aim;
-    this.robot.dash.aim = sub(aim.point, here);
+    this.robot.aim = sub(aim.point, here);
   }
 
   /** The capsule's center to draw (between the last two fixed steps). */
@@ -522,6 +553,7 @@ export class MovementSession {
     this.resetCamera(location);
     this.shakes.clear();
     this.previous = location;
+    this.realVelocity = ZERO;
     this.loop?.reset();
   }
 
@@ -620,9 +652,5 @@ export class MovementSession {
         note: 'Character.json BP_Character.0 landed_camera_shake; ASCharacter::Landed (0x145595c00), the stock shake patterns; the view only, not the aim (findings/jump-reaction-2026-12-12.md)',
       },
     ];
-  }
-
-  unapplied(): readonly UnappliedField[] {
-    return UNAPPLIED;
   }
 }

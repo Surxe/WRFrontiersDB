@@ -6,7 +6,7 @@
  *
  * Sin and cos are correctly rounded (sincos.ts). The game's Windows build
  * calls its CRT's vectorised sincos there, which may differ in the last
- * bit (a labelled gap, rules/abilities/known_gaps.ts).
+ * bit (sub-1e-12 effects on the dash's direction).
  */
 import { sinCos } from './sincos';
 import { vec, type Vec3 } from './vec';

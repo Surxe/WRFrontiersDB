@@ -5,8 +5,8 @@
  *
  *   drive     1 turns it on.
  *   chassis   the chassis to drive: a short name (Loki) or a chassis id
- *             (BP_Module_Loki_Chassis.0), one of the 39 two-legged chassis
- *             (movement/data/chassis_list.ts). Default: Loki.
+ *             (BP_Module_Loki_Chassis.0), one of the two- and four-legged chassis
+ *             or the monowheel (Helios) (movement/data/chassis_list.ts). Default: Loki.
  *   torso     the torso whose camera rig places the camera: a short name
  *             (Kernel, which the game calls Decker) or a torso id
  *             (BP_Module_Kernel_Torso.0). Default: the chassis's own torso.
@@ -42,6 +42,9 @@
  *   legs      1 steps and poses the legs as the game does: its stepping
  *             (rules/mesh_pose/legs/) and the chassis's Control Rig. Off by
  *             default until checked against the recordings.
+ *   details   1 turns on key H, the developer details: every value with
+ *             its source, and the aim marker. Off by default: H does
+ *             nothing.
  *   record    1 starts the run recorder once loaded (key C starts and stops
  *             it; run_recorder.ts): each recording begins a new attempt at
  *             the spawn pin in use and is saved as a JSON download.
@@ -87,6 +90,8 @@ export interface DriveOptions {
   grid: boolean;
   /** Step and pose the legs; off draws the reference pose. */
   legs: boolean;
+  /** Key H toggles the values, their sources and the aim marker. */
+  details: boolean;
   /** Start the run recorder once loaded. */
   record: boolean;
 }
@@ -190,6 +195,7 @@ export function readDriveOptions(params: URLSearchParams): DriveOptions {
     fullFuel: fuelOption(params),
     grid: raw(params, 'grid') === null ? true : flag(params, 'grid'),
     legs: flag(params, 'legs'),
+    details: flag(params, 'details'),
     record: flag(params, 'record'),
   };
 }

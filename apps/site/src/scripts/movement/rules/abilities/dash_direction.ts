@@ -1,7 +1,8 @@
 /**
  * The dash direction `D` (`0x1452d7e30`, findings step 6 and its 2026-11-21
- * note), player path, computed once when the active state starts (called
- * with its "use input" flag set, `0x1452ddd40`):
+ * note), player path. The dash computes it once when its active state
+ * starts, with the "use input" flag set (`0x1452ddd40`); Pneumatic Vault
+ * every update, without it (`requireInput`: no input gives zero):
  *
  * 1. `A` = the aim: the unit vector from the capsule to the aim target.
  * 2. The input (`CMC+0x11f0`, world axes) is taken into the aim's frame
@@ -25,6 +26,7 @@ import {
   safeNormal2D,
   UP,
   vec,
+  ZERO,
   type Vec3,
 } from '../../math/vec';
 import {
@@ -42,6 +44,9 @@ export interface DashDirectionInput {
   onGround: boolean;
   /** The capsule's forward (the root component's), the fallback. */
   forward: Vec3;
+  /** The function's flag argument is 0 (Pneumatic Vault): nearly zero input
+   * gives the zero vector, not the aim or the forward. */
+  requireInput?: boolean;
 }
 
 export function dashDirection({
@@ -49,10 +54,12 @@ export function dashDirection({
   input,
   onGround,
   forward,
+  requireInput = false,
 }: DashDirectionInput): Vec3 {
+  if (requireInput && isNearlyZero(input)) return ZERO;
   const a = safeNormal(aim);
-  // The aim's frame. The function is called with "use input" set, so the
-  // input branch runs even for (nearly) zero input.
+  // The aim's frame. For the dash the input branch runs even for (nearly)
+  // zero input.
   const r = safeNormal(cross(UP, a));
   const t = safeNormal(cross(a, r));
   const frame =

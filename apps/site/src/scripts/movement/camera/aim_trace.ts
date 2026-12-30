@@ -24,10 +24,10 @@
  * The dash then aims along `AimTarget - capsule`
  * (rules/abilities/dash_direction.ts).
  *
- * Not ported, known gaps (camera/known_gaps.ts): choosing the focused actor
- * (findings/focus-target-2026-12-02.md; none in drive mode), the artillery camera's longer trace,
- * the optional extra rotation, actors in the ignore set beyond the own robot
- * (robots, drones and destructibles are not in the world).
+ * Not ported: choosing the focused actor (findings/focus-target-2026-12-02.md;
+ * none in drive mode), the artillery camera's longer trace, the optional
+ * extra rotation, actors in the ignore set beyond the own robot (robots,
+ * drones and destructibles are not in the world).
  */
 import type { CollisionWorld } from '../collision/world';
 import {

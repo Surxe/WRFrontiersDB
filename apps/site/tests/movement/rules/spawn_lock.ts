@@ -13,9 +13,8 @@ import { parseSpawnDuration } from '../../../src/scripts/movement/data/character
 import { NO_INPUT } from '../../../src/scripts/movement/input/input_state';
 import { vec } from '../../../src/scripts/movement/math/vec';
 import type { MovementSession } from '../../../src/scripts/movement/session';
-import { knownGaps } from '../../../src/scripts/movement/known_gaps';
 import { driveSession } from '../support/drive_session';
-import { box, readTable } from '../support/rules_fixture';
+import { box, readTable, twoLegged } from '../support/rules_fixture';
 
 const DT = 1 / 60;
 
@@ -52,11 +51,11 @@ describe('spawn lock (SpawnDuration)', () => {
       locked++;
       expect(s.movement.getMaxSpeed()).toBe(0);
       expect(Math.hypot(s.movement.velocity.x, s.movement.velocity.y)).toBe(0);
-      expect(s.robot.jetpack.state).toBe('inactive');
-      expect(s.robot.dash.state).not.toBe('active');
+      expect(twoLegged(s.robot).jetpack.state).toBe('inactive');
+      expect(twoLegged(s.robot).dash.state).not.toBe('active');
     }
-    // 3 s at 60 fps; the timer's frame within the world tick is a listed
-    // gap (one frame).
+    // 3 s at 60 fps; the timer's frame within the world tick is
+    // unread (one frame).
     expect(Math.abs(locked - 180)).toBeLessThanOrEqual(1);
     // It fell the 20 m and landed while locked.
     expect(s.movement.isMovingOnGround()).toBe(true);
@@ -66,7 +65,7 @@ describe('spawn lock (SpawnDuration)', () => {
     // The first unlocked update: the dash (it ticks first) fires on the
     // flag Shift still holds; Idle reached during the lock, so at once.
     s.update(DT, held);
-    expect(s.robot.dash.state).toBe('active');
+    expect(twoLegged(s.robot).dash.state).toBe('active');
     for (let f = 0; f < 10; f++) s.update(DT, held);
     expect(
       Math.hypot(s.movement.velocity.x, s.movement.velocity.y)
@@ -90,14 +89,5 @@ describe('spawn lock (SpawnDuration)', () => {
     });
     expect(free.robot.spawnLocked).toBe(false);
     expect(free.values().some((v) => v.name === 'Spawn lock')).toBe(false);
-  });
-
-  it('closes the spawn gaps it settles in the known-gaps list', () => {
-    const s = spawned();
-    const text = knownGaps(s.values(), s.unapplied())
-      .flatMap((g) => g.items)
-      .join('\n');
-    expect(text).not.toMatch(/respawn path was not read/);
-    expect(text).toMatch(/Robot spawn.*SpawnDuration/);
   });
 });

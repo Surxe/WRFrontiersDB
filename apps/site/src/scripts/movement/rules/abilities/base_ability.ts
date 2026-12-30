@@ -33,10 +33,13 @@ import { f32 } from '../../math/vec';
 
 export type AbilityState = 'inactive' | 'idle' | 'cast' | 'active';
 
-/** The base state machine's transitions, by state and event. */
-const TRANSITIONS: Readonly<
+/** A state machine's transitions, by state and event. */
+export type TransitionTable = Readonly<
   Record<AbilityState, Readonly<Partial<Record<number, AbilityState>>>>
-> = {
+>;
+
+/** The base state machine's transitions, by state and event. */
+const TRANSITIONS: TransitionTable = {
   inactive: { 1: 'idle' },
   idle: { 4: 'cast', 2: 'inactive' },
   cast: { 7: 'active', 8: 'inactive' },
@@ -54,6 +57,8 @@ export abstract class BaseAbility {
   /** The ability is blocked (interface `+0x30` slot `+0x20`); the spawn
    * lock blocks every ability (robot_character.ts). */
   blocked = false;
+  /** The key's state at the last `setInput`. */
+  private pressed = false;
   private readonly queue: number[] = [];
 
   constructor(
@@ -83,15 +88,39 @@ export abstract class BaseAbility {
     return this.state === 'active';
   }
 
-  /** The state's "can activate" (state vtable `+0x18`): true in Idle only. */
-  private canActivateInState(): boolean {
+  /** The state machine's transitions (a subclass with its own builder,
+   * vtable `+0x380`, overrides them). */
+  protected get transitions(): TransitionTable {
+    return TRANSITIONS;
+  }
+
+  /** The state's "can activate" (state vtable `+0x18`): true in Idle only
+   * (`0x140b9c1f0`); Inactive, Cast and Active answer false. */
+  protected canActivateInState(): boolean {
     return this.state === 'idle';
   }
+
+  /** What a subclass's Active state runs on entry before the generic
+   * Active entry (`0x1452f36a0`); nothing in the base. */
+  protected beforeActiveEnter(): void {}
+
+  /** What a subclass's Inactive state runs on entry before the generic
+   * Inactive entry (`0x1452f3a70`); nothing in the base. */
+  protected beforeInactiveEnter(): void {}
 
   /** Time since the active state started, s (`0x1452e7e80`). */
   elapsed(): number {
     const duration = f32(this.initialDuration);
     return duration > 0 ? f32(duration - this.remaining) : duration;
+  }
+
+  /** The ability's key: a press sets the activation flag (`0x1452cea20`)
+   * and a release clears it (`0x1452dc2a0`), Enhanced Input's Started and
+   * Completed. Only a change is written: Inactive's entry clears the flag,
+   * and a key still held must not start the ability again. */
+  setInput(held: boolean): void {
+    if (held !== this.pressed) this.activationHeld = held;
+    this.pressed = held;
   }
 
   /** The base tick (`0x145302250`): the current state's tick, then an
@@ -110,6 +139,7 @@ export abstract class BaseAbility {
   /** A new robot: Inactive without its entry, nothing running. */
   protected resetStates(): void {
     this.state = 'inactive';
+    this.pressed = false;
     this.activationHeld = false;
     this.remaining = 0;
     this.cooldownRemaining = 0;
@@ -118,11 +148,11 @@ export abstract class BaseAbility {
 
   // ---- Dispatch ----
 
-  private fire(event: number): void {
+  protected fire(event: number): void {
     this.queue.push(event);
     if (this.queue.length > 1) return;
     while (this.queue.length > 0) {
-      const to = TRANSITIONS[this.state][this.queue[0]];
+      const to = this.transitions[this.state][this.queue[0]];
       if (to) this.transition(to);
       this.queue.shift();
     }
@@ -138,6 +168,7 @@ export abstract class BaseAbility {
   private enter(state: AbilityState): void {
     switch (state) {
       case 'inactive': // 0x1452f3a70
+        this.beforeInactiveEnter();
         this.activationHeld = false;
         return;
       case 'idle': // 0x1452f39e0: a HUD notification only
@@ -145,7 +176,8 @@ export abstract class BaseAbility {
       case 'cast': // 0x1452f3710: CastDuration 0
         this.fire(7);
         return;
-      case 'active': // 0x1452cefe0
+      case 'active': // 0x1452f36a0 -> 0x1452cefe0
+        this.beforeActiveEnter();
         this.doActivate();
         // 0x145300a80: the active time; 0 or less ends at once.
         this.remaining = f32(this.initialDuration);

@@ -23,14 +23,16 @@ import {
   parseFuelResource,
 } from '../../../src/scripts/movement/data/character';
 import {
-  parseJetpack,
-  parseJetpackAirControl,
-} from '../../../src/scripts/movement/data/jump_ability';
-import {
   RobotCharacter,
   type ChassisFuel,
 } from '../../../src/scripts/movement/rules/robot_character';
-import { parseDash } from '../../../src/scripts/movement/data/dash_ability';
+import {
+  chassisAirControl,
+  parseChassisAbilities,
+} from '../../../src/scripts/movement/data/chassis_abilities';
+import type { Jetpack } from '../../../src/scripts/movement/rules/abilities/jetpack';
+import type { DashAbility } from '../../../src/scripts/movement/rules/abilities/dash';
+import type { GlideThrusters } from '../../../src/scripts/movement/rules/abilities/multi_jump';
 import { parseRepulsor } from '../../../src/scripts/movement/data/repulsor_ability';
 import { parseTalent } from '../../../src/scripts/movement/data/pilot_talent';
 import { parseMapPhysics } from '../../../src/scripts/movement/data/map_physics';
@@ -121,7 +123,9 @@ export function lokiOn(
   return chassisOn(LOKI, hulls, location, level);
 }
 
-/** A chassis on a fixture world, walking at `location` (capsule centre). */
+/** A chassis on a fixture world, walking at `location` (capsule centre).
+ * The air control is the chassis's Jump Jet's, or its Glide Thrusters'
+ * (four-legged), whichever it has: both setups copy it into the CMC. */
 export function chassisOn(
   chassisId: string,
   hulls: HullCollider[],
@@ -136,11 +140,7 @@ export function chassisOn(
     {
       properties: chassisProperties(chassisId, level),
       tierSource: { name: 'Tiers', value: '', source: 'finding', note: '' },
-      airControl: parseJetpackAirControl(
-        readTable('Ability'),
-        readTable('CharacterModule'),
-        chassisId
-      ),
+      airControl: chassisAirControl(chassisAbilities(chassisId), chassisId),
     },
     lokiParams()
   );
@@ -273,14 +273,38 @@ export interface RobotOptions {
   gravityScale?: number;
   /** Replaces the chassis FuelCapacity (a synthetic capacity). */
   fuelMax?: number;
-  /** The chassis level (null: its highest). Drives the fuel maximum only:
-   * the movement stays at the highest level's tuning. */
+  /** The chassis level (null: its highest). Drives the fuel maximum only,
+   * unless `levelTuning`: the movement stays at the highest level's tuning
+   * (the MVP's tests). */
   level?: number | null;
+  /** Tune the movement to `level` too, as the game does. */
+  levelTuning?: boolean;
   /** Fit the Repulsor gear at this level (null: its highest). */
   repulsor?: number | null;
   /** The pilot's talent ids (PilotTalent.json); default none. */
   talents?: readonly string[];
 }
+
+/** A robot with a Jump Jet and a dash (every two-legged chassis). */
+export type TwoLeggedRobot = RobotCharacter & {
+  readonly jetpack: Jetpack;
+  readonly dash: DashAbility;
+};
+
+/** `robot`, checked to have a Jump Jet and a dash. */
+export function twoLegged(robot: RobotCharacter): TwoLeggedRobot {
+  if (!robot.jetpack || !robot.dash)
+    throw new Error('this robot has no Jump Jet or no dash');
+  return robot as TwoLeggedRobot;
+}
+
+/** The chassis's abilities in tick order (data/chassis_abilities.ts). */
+export const chassisAbilities = (chassis: string) =>
+  parseChassisAbilities(
+    readTable('Ability'),
+    readTable('CharacterModule'),
+    chassis
+  );
 
 /** Loki as a robot (Jump Jet and fuel, findings step 5) on fixture
  * geometry. */
@@ -288,26 +312,42 @@ export function lokiRobot(
   hulls: HullCollider[],
   location: Vec3,
   options: RobotOptions = {}
-): RobotCharacter {
+): TwoLeggedRobot {
   return chassisRobot(LOKI, hulls, location, options);
 }
 
-/** A chassis as a robot (Jump Jet, dash and fuel) on fixture geometry. */
+/** A two-legged chassis as a robot (Jump Jet, dash and fuel) on fixture
+ * geometry. */
 export function chassisRobot(
   chassis: string,
   hulls: HullCollider[],
   location: Vec3,
   options: RobotOptions = {}
+): TwoLeggedRobot {
+  return twoLegged(robotOf(chassis, hulls, location, options));
+}
+
+/** Any chassis as a robot, with whichever abilities it has, on fixture
+ * geometry. */
+export function robotOf(
+  chassis: string,
+  hulls: HullCollider[],
+  location: Vec3,
+  options: RobotOptions = {}
 ): RobotCharacter {
-  const c = chassisOn(chassis, hulls, location);
+  const c = chassisOn(
+    chassis,
+    hulls,
+    location,
+    options.levelTuning ? (options.level ?? null) : null
+  );
   if (options.gravityScale !== undefined)
     c.params.gravityScale = Math.fround(options.gravityScale);
   const fuel = chassisFuel(chassis, options.level ?? null);
   const robot = new RobotCharacter(
     c,
     parseFuelResource(readTable('Character')),
-    parseJetpack(readTable('Ability'), readTable('CharacterModule'), chassis),
-    parseDash(readTable('Ability'), readTable('CharacterModule'), chassis),
+    chassisAbilities(chassis),
     options.fuelMax === undefined
       ? fuel
       : { ...fuel, fuelCapacity: options.fuelMax },
@@ -328,4 +368,29 @@ export function chassisRobot(
   );
   robot.respawn(location);
   return robot;
+}
+
+/** A robot with Glide Thrusters (four legs and Kernel). */
+export type GlideRobot = RobotCharacter & { readonly glide: GlideThrusters };
+
+/**
+ * A chassis with Glide Thrusters as the real robot (4L-1; 4L-3 drove a
+ * stand-in): fuel regeneration, then its abilities in `abilities_refs`
+ * order (Pneumatic Vault, then the Glide). Its movement
+ * is tuned to `level` as well as its fuel. Gravity scale stays
+ * BP_Character's 1.2: nothing on four legs writes it
+ * (findings/static-4l-2026-12-15.md A).
+ */
+export function glideRobot(
+  chassisId: string,
+  hulls: HullCollider[],
+  location: Vec3,
+  options: Pick<RobotOptions, 'fuelMax' | 'level'> = {}
+): GlideRobot {
+  const robot = robotOf(chassisId, hulls, location, {
+    ...options,
+    levelTuning: true,
+  });
+  if (!robot.glide) throw new Error(`${chassisId}: no Glide Thrusters`);
+  return robot as GlideRobot;
 }

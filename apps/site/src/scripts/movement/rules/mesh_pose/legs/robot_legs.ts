@@ -3,7 +3,10 @@
  * the movement each frame, and the chassis's Control Rig posing the bones
  * from it (rig/leg_rig.ts). Display only: the movement reads none of it.
  */
-import type { ChassisAnimSettings } from '../../../data/chassis_anim';
+import {
+  steppedAnim,
+  type ChassisAnimSettings,
+} from '../../../data/chassis_anim';
 import type { ChassisRigRef } from '../../../data/chassis_rig';
 import type { RigProgram } from '../../../data/rig_program';
 import { quatRotateVector } from '../../../math/quat';
@@ -37,19 +40,22 @@ export class RobotLegs {
     const pelvis = this.rig.restBone('Pelvis');
     if (!pelvis) throw new Error('the model has no Pelvis bone');
     this.stepping = new LegStepping({
-      settings,
+      settings: steppedAnim(settings),
       skeleton: this.rig,
       feet: rig,
       collision: robot.movement.collision,
       pelvisRest: pelvis.Translation,
       random: setup.random,
     });
+    // The two-legged legs' jump reaction (the rig is two-legged only).
     const jetpack = robot.jetpack;
-    const before = jetpack.onJumpStarted;
-    jetpack.onJumpStarted = () => {
-      before?.();
-      this.stepping.jumpStarted();
-    };
+    if (jetpack) {
+      const before = jetpack.onJumpStarted;
+      jetpack.onJumpStarted = () => {
+        before?.();
+        this.stepping.jumpStarted();
+      };
+    }
   }
 
   /** A respawn: the legs start again from the reference pose. */
@@ -74,7 +80,7 @@ export function legInput(robot: RobotCharacter, dt: number): LegInput {
   const floor = m.currentFloor;
   const falling = m.isFalling();
   const dash = robot.dash;
-  const duration = Math.fround(dash.initialDuration);
+  const duration = dash ? Math.fround(dash.initialDuration) : 0;
   return {
     dt,
     mesh: transform([...pose.rotation], pose.location),
@@ -83,7 +89,7 @@ export function legInput(robot: RobotCharacter, dt: number): LegInput {
     velocity: m.velocity,
     moveInput: m.consumedInput,
     walking: m.isMovingOnGround(),
-    flying: robot.jetpack.state === 'fly',
+    flying: robot.jetpack?.state === 'fly',
     floorNormal: floor.hitResult.normal,
     floorImpactNormal: floor.hitResult.impactNormal,
     walkableFloorZ: m.params.walkableFloorZ,
@@ -91,7 +97,9 @@ export function legInput(robot: RobotCharacter, dt: number): LegInput {
       ? m.properties.maxFallingSpeed
       : m.properties.maxWalkingSpeed,
     dashProgress:
-      dash.remaining > 0 && duration > 0 ? 1 - dash.remaining / duration : 0,
+      dash && dash.remaining > 0 && duration > 0
+        ? 1 - dash.remaining / duration
+        : 0,
     forcedTurn: m.forcedTurn,
     forcedTurnRatio: m.forcedTurnRotationRatio,
     teleported: false,

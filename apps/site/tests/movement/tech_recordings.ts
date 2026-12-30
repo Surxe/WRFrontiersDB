@@ -35,8 +35,9 @@ import { emptyColliderSet } from '../../src/scripts/movement/collision/exact/col
 import { NO_INPUT } from '../../src/scripts/movement/input/input_state';
 import { size, vec } from '../../src/scripts/movement/math/vec';
 import { driveSession } from './support/drive_session';
+import { readoutError } from './support/exact_replay';
 import { firingRangeStart } from './support/map_world';
-import { box } from './support/rules_fixture';
+import { box, twoLegged } from './support/rules_fixture';
 
 interface Take {
   keys: Record<string, [number, number][]>;
@@ -156,7 +157,8 @@ function run(take: Take, setup: Setup, ground: Ground = 'map') {
   const down = (key: string, f: number) =>
     (take.keys[key] ?? []).some(([a, b]) => f - LAG >= a && f - LAG <= b);
   if (setup.cooldown !== undefined)
-    (s.robot.dash as { cooldown: number }).cooldown = setup.cooldown;
+    (twoLegged(s.robot).dash as { cooldown: number }).cooldown = setup.cooldown;
+  /** The HUD's quantity: the distance moved over the frame. */
   const kmh: number[] = [];
   const jumps: number[] = [];
   let jetpack = '';
@@ -191,15 +193,18 @@ function run(take: Take, setup: Setup, ground: Ground = 'map') {
         ? take.dashes.some((a) => f >= a && f < a + 6)
         : down('Shift', f),
     });
-    if (s.robot.jetpack.state === 'jump' && jetpack !== 'jump') jumps.push(f);
-    jetpack = s.robot.jetpack.state;
+    if (twoLegged(s.robot).jetpack.state === 'jump' && jetpack !== 'jump')
+      jumps.push(f);
+    jetpack = twoLegged(s.robot).jetpack.state;
     const now = s.movement.isFalling();
     if (falling && !now) landings.push(f);
     falling = now;
-    kmh.push(size(s.movement.velocity) * 0.036);
+    kmh.push(size(s.realVelocity) * 0.036);
     travel.push((s.movement.location.y - startY) / 100);
   }
-  const errors = take.readout.map(([f, v]) => kmh[f] - v);
+  // Against the 6-frame hold (a readout is up to 5 frames old), not the
+  // readout's own frame: in a push that alone is 12 km/h.
+  const errors = take.readout.map(([f, v]) => readoutError(kmh, f, v));
   return {
     gravityAtStart,
     kmh,
@@ -220,22 +225,29 @@ const surf: Setup = {
 /** Lone surf: file:///mnt/os-shared/dev/wrf-movement-sim/recordings/firing-range/2026-11-29/TECH-surf-Loki-max-1.mp4 (no fresh-robot take:
  * block A was dropped, 2026-12-04). */
 describe('surf (Loki)', () => {
+  // The turn before the jump starts one update before it: with the turn's
+  // direction already used on that update (the port until 2026-12-28) the
+  // flight ran 1.3 to 2.2 km/h fast
+  // (findings/hud-speed-and-port-corrections-2026-12-28.md).
   it('keeps its speed as recorded after an earlier ground dash', () => {
     const r = run(TECHS.surf, { ...surf, priorDash: true });
     expect(r.gravityAtStart).toBe(1);
-    // The air phase, the slow part before; the push (3 km/h per frame) and
-    // the landing brake also carry the input timing (1 to 3 frames).
+    // The push and the flight, the landing brake (its input timing, 1 to 3
+    // frames), then the walk.
     TECHS.surf.readout.forEach(([f], i) => {
-      const limit = f >= 317 && f <= 491 ? 2.1 : f >= 497 && f < 533 ? 6 : 11;
+      const limit = f < 497 ? 1.25 : f < 533 ? 6 : 1;
       expect(Math.abs(r.errors[i])).toBeLessThan(limit);
-      if (f >= 533) expect(Math.abs(r.errors[i])).toBeLessThan(1);
     });
     expect(Math.abs(r.landings[r.landings.length - 1] - 494)).toBeLessThan(5);
   });
 
-  it('is about 8 km/h slow without one (the wait time is not left over)', () => {
+  it('flies 2 to 7 km/h slow without one (the wait time is not left over)', () => {
     const r = run(TECHS.surf, surf);
-    expect(r.kmh[318]).toBeLessThan(195); // 201 recorded
+    TECHS.surf.readout.forEach(([f], i) => {
+      if (f < 317 || f > 491) return;
+      expect(r.errors[i]).toBeGreaterThan(2);
+      expect(r.errors[i]).toBeLessThan(7);
+    });
   });
 });
 
@@ -348,8 +360,27 @@ describe('surf dash (Tyr), through the fifth dash', () => {
   const sdash: Setup = { ...tyr, start: [1900, -1090] };
   const check = (ground: Ground) => {
     const r = run(TECHS.sdash, sdash, ground);
-    for (const [seen, sim] of peaks(TECHS.sdash, r.kmh))
-      expect(Math.abs(sim - seen)).toBeLessThanOrEqual(8);
+    // The first flight, right after the turn the jump cuts short: every
+    // readout to 0.6 km/h (1.8 fast with the turn's direction already used
+    // on its first update).
+    const at = (from: number, to: number) =>
+      r.errors.filter((_, i) => {
+        const f = TECHS.sdash.readout[i][0];
+        return f >= from && f < to;
+      });
+    expect(at(289, 454).length).toBe(20);
+    for (const e of at(289, 454)) expect(Math.abs(e)).toBeLessThan(0.6);
+    // From the second landing on the sim runs 2 to 8 km/h fast. The take has
+    // no mouse log, and 0.6 degrees of view pitch (its track's error) moves
+    // these legs by up to 7 km/h.
+    const { dashes, readout } = TECHS.sdash;
+    dashes!.forEach((a, i) => {
+      const leg = readout.filter(
+        ([f]) => f >= a + 10 && f < (dashes![i + 1] ?? Infinity)
+      );
+      const [f, v] = leg.reduce((p, q) => (q[1] > p[1] ? q : p));
+      expect(Math.abs(readoutError(r.kmh, f, v))).toBeLessThanOrEqual(8);
+    });
     expect(r.jumps.length).toBe(5);
   };
   it('peaks and jumps as recorded (flat)', () => check('flat'));
@@ -427,7 +458,7 @@ describe('gravity scale of a new robot (Loki)', () => {
       for (let f = 0; f < 400; f++) {
         s.update(1 / 60, { ...NO_INPUT, jump: f < 3 });
         const vz = s.movement.velocity.z;
-        if (s.robot.jetpack.state === 'jump')
+        if (twoLegged(s.robot).jetpack.state === 'jump')
           expect(s.movement.params.gravityScale).toBe(m.scale);
         else if (off >= 0) expect(s.movement.params.gravityScale).toBe(1);
         peak = Math.max(peak, vz * 0.036);
