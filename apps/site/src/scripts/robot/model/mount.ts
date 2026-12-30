@@ -3,19 +3,13 @@
  * preset's, or a flattened build's; see build/graph.ts `toPresetModules`):
  *
  *   world(module) = world(parent) · socketFrame(parent, socketName)
- *                   · T(adapterOffset) · R(mountRotation)
+ *                   · T(adapterOffset)
  *
- * plus the runtime weapon-rotation overrides the export does not serialize
- * (see docs/weapon_mount_findings.md and the model-correction skill).
+ * No weapon is rotated by its mount, and no hardpoint needs a correction (see
+ * docs/weapon_mount_findings.md and the model-correction skill).
  */
 import { Matrix4, Vector3 } from 'three';
-import {
-  boneWorlds,
-  multiply,
-  rotatorMatrix,
-  translationMatrix,
-  withRotation,
-} from './math';
+import { boneWorlds, multiply, rotatorMatrix, translationMatrix } from './math';
 import { meshBounds } from './mesh';
 import { kindOfModule } from '../build/classify';
 import { refToId } from '../../../utils/object_reference';
@@ -24,8 +18,6 @@ import {
   RIGHT_SOCKET_SUFFIX,
   TORSO_MOUNT_BONE,
   TORSO_SOCKET,
-  WEAPON_MOUNT_ROTATION,
-  WEAPON_ROTATION_OVERRIDES,
 } from '../../../utils/constants';
 import type { RobotTables } from '../data';
 import type { CharacterPresetModule } from '../../../types/character_preset';
@@ -93,46 +85,6 @@ export function modelIdForModule(
   );
 }
 
-/** Whether a model's side adapter points toward `side` (robot-left = -Y). */
-function adapterFacesSide(model: ModuleModel, side: Side): boolean {
-  return model.adapters.some(
-    ({ mount_way, offset }) =>
-      mount_way !== 'Standard' &&
-      offset !== null &&
-      (side === 'left' ? offset[1] < 0 : offset[1] > 0)
-  );
-}
-
-/**
- * The model a weapon renders as on its shoulder's `side`. A weapon with a
- * model per side (Hive, Scrubber) renders the one whose side adapter points
- * toward that side: their adapters' Left/Right labels are the reverse of
- * where the adapters sit (every other weapon's agree), and the placement the
- * adapters imply is what the game shows. Falls back to the label when no
- * loaded model settles it.
- */
-function weaponModelId(
-  moduleId: string,
-  tables: MountTables,
-  models: ModelLookup,
-  side: Side | null
-): string | null {
-  const byLabel = modelIdForModule(moduleId, tables, side);
-  const exported = exportedModels(moduleId, tables);
-  if (!side || exported.length < 2) return byLabel;
-  const facing = exported.find(({ id }) => {
-    const model = models.get(id);
-    return model !== undefined && adapterFacesSide(model, side);
-  });
-  return facing?.id ?? byLabel;
-}
-
-/** Per entry: the side its own socket implies (a shoulder's), used to pick
- * the model a non-weapon renders as. */
-function ownSide(entry: CharacterPresetModule): Side | null {
-  return socketSide(entry.socket_name);
-}
-
 /** A weapon's mount side: its parent shoulder's socket side. */
 function parentSide(
   list: readonly CharacterPresetModule[],
@@ -140,6 +92,21 @@ function parentSide(
 ): Side | null {
   const parent = list[entry.parent_socket_index];
   return parent ? socketSide(parent.socket_name) : null;
+}
+
+/** The model an entry of `list` renders as: a weapon's by its shoulder's
+ * side, any other module's by the side its own socket implies. */
+function renderModelId(
+  list: readonly CharacterPresetModule[],
+  entry: CharacterPresetModule,
+  tables: MountTables
+): string | null {
+  const moduleId = refToId(entry.module_ref);
+  const side =
+    kindOfModule(moduleId, tables) === 'weapon'
+      ? parentSide(list, entry)
+      : socketSide(entry.socket_name);
+  return modelIdForModule(moduleId, tables, side);
 }
 
 /** World matrix of a mount bone in the parent's MESH (component) space. Some
@@ -170,61 +137,50 @@ function socketFrame(model: ModuleModel, socketName: string): Matrix4 | null {
   return mountBoneFrame(model, boneName);
 }
 
-/** The adapter a weapon mounts with on `side`: mirrored light weapons carry
- * per-side adapters, centered titan weapons only a Standard one. */
-function adapterMountWay(
-  model: ModuleModel | undefined,
-  side: Side | null
-): AdapterMountWay | null {
-  const wanted = side ? SIDE_MOUNT_WAY[side] : null;
-  if (!model) return wanted;
-  const ways = new Set(model.adapters.map((adapter) => adapter.mount_way));
-  if (wanted && ways.has(wanted)) return wanted;
-  if (ways.has('Standard')) return 'Standard';
-  return wanted;
-}
-
-/** The weapon-specific part of a weapon's mount: the Standard adapter's
- * offset (Left/Right offsets position the unrendered adapter mesh, not the
- * weapon), then the runtime mount rotation. The rotation follows the
- * shoulder's side even when the rendered per-side model's adapter is labeled
- * for the other side (see {@link weaponModelId}): such a model has no
- * Standard adapter, so {@link adapterMountWay} falls back to the side. */
-function weaponMount(
-  model: ModuleModel | undefined,
-  side: Side | null
-): Matrix4 {
-  const way = adapterMountWay(model, side) ?? 'Standard';
-  const offset =
-    way === 'Standard'
-      ? model?.adapters.find((adapter) => adapter.mount_way === 'Standard')
-          ?.offset
-      : null;
-  const rotation = rotatorMatrix(WEAPON_MOUNT_ROTATION[way]);
-  return offset ? multiply(translationMatrix(offset), rotation) : rotation;
+/** The mount way of the socket `entry` sits in: the socket's own, with
+ * `Inherited` (or none declared) resolving to its shoulder's side. */
+function socketMountWay(
+  list: readonly CharacterPresetModule[],
+  entry: CharacterPresetModule,
+  tables: MountTables
+): AdapterMountWay {
+  const parent = list[entry.parent_socket_index];
+  const declared = parent
+    ? tables.modules[refToId(parent.module_ref)]?.sockets?.find(
+        ({ name }) => name === entry.socket_name
+      )?.mount_way
+    : undefined;
+  if (declared === 'Left' || declared === 'Right' || declared === 'Standard') {
+    return declared;
+  }
+  const side = parentSide(list, entry);
+  return side ? SIDE_MOUNT_WAY[side] : 'Standard';
 }
 
 /**
- * Every model id placing `list` needs: each entry's render model, and for a
- * weapon every exported model, since which per-side model it renders depends
- * on their adapters (see {@link weaponModelId}). Load these before
- * {@link placeModules}.
+ * The weapon-specific part of a weapon's mount: the offset of the adapter for
+ * its socket's mount way (the Standard one if it has none for that way). The
+ * weapon stays upright on every mount; a side adapter holds it out beside the
+ * shoulder. The adapter mesh itself is not drawn, so a gap shows in its place.
  */
+function weaponMount(
+  model: ModuleModel | undefined,
+  way: AdapterMountWay
+): Matrix4 {
+  const offsetFor = (wanted: AdapterMountWay) =>
+    model?.adapters.find(({ mount_way }) => mount_way === wanted)?.offset;
+  const offset = offsetFor(way) ?? offsetFor('Standard');
+  return offset ? translationMatrix(offset) : new Matrix4();
+}
+
+/** The model id of every entry of `list`: load these before
+ * {@link placeModules}. */
 export function requiredModelIds(
   list: readonly CharacterPresetModule[],
   tables: MountTables
 ): Set<string> {
-  const ids = new Set<string>();
-  for (const entry of list) {
-    const moduleId = refToId(entry.module_ref);
-    if (kindOfModule(moduleId, tables) === 'weapon') {
-      for (const { id } of exportedModels(moduleId, tables)) ids.add(id);
-      continue;
-    }
-    const id = modelIdForModule(moduleId, tables, ownSide(entry));
-    if (id) ids.add(id);
-  }
-  return ids;
+  const ids = list.map((entry) => renderModelId(list, entry, tables));
+  return new Set(ids.filter((id) => id !== null));
 }
 
 /**
@@ -237,15 +193,7 @@ export function placeModules(
   tables: MountTables,
   models: ModelLookup
 ): ModulePlacement[] {
-  const isWeapon = list.map(
-    (entry) => kindOfModule(refToId(entry.module_ref), tables) === 'weapon'
-  );
-  const renderModel = list.map((entry, i) => {
-    const moduleId = refToId(entry.module_ref);
-    return isWeapon[i]
-      ? weaponModelId(moduleId, tables, models, parentSide(list, entry))
-      : modelIdForModule(moduleId, tables, ownSide(entry));
-  });
+  const renderModel = list.map((entry) => renderModelId(list, entry, tables));
   const worlds: Matrix4[] = [];
   for (const [i, entry] of list.entries()) {
     const parent = entry.parent_socket_index;
@@ -258,18 +206,15 @@ export function placeModules(
     let local =
       (parentModel && socketFrame(parentModel, entry.socket_name)) ??
       new Matrix4();
-    if (isWeapon[i]) {
+    if (kindOfModule(refToId(entry.module_ref), tables) === 'weapon') {
       const modelId = renderModel[i];
       const model = modelId ? models.get(modelId) : undefined;
-      local = multiply(local, weaponMount(model, parentSide(list, entry)));
+      local = multiply(
+        local,
+        weaponMount(model, socketMountWay(list, entry, tables))
+      );
     }
-    let world = multiply(worlds[parent], local);
-    // A few hardpoints need their mounted module's final rotation overridden
-    // (WEAPON_ROTATION_OVERRIDES), keeping its position.
-    const override =
-      WEAPON_ROTATION_OVERRIDES[`${parentModelId}|${entry.socket_name}`];
-    if (override) world = withRotation(world, override);
-    worlds.push(world);
+    worlds.push(multiply(worlds[parent], local));
   }
 
   return list.map((entry, i) => ({

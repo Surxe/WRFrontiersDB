@@ -1,16 +1,81 @@
-# Weapon -> mount relative transform: source investigation (Shocktrain vs Bayonet/Callisto)
+# How weapons mount on robots
 
-> **Note (2026-09):** this investigation predates the consolidation of model
-> composition into the Site. References below to the Python precomputer
-> (`wrf_models`, `combine.module_worlds`, `config.MOUNT_ORIENTATION`, etc.) describe
-> the now-removed `WRFrontiersDB-Models` repo; the live implementation is
-> `src/scripts/robot/model/` (`mount.ts` = resolution) with the correction tables
-> in `src/utils/constants.ts` (`WEAPON_MOUNT_ROTATION`,
-> `WEAPON_ROTATION_OVERRIDES`). The "Recommended pipeline changes" below have
-> since been implemented there (mount way driven by the adapter set, a mount
-> rotation per mount way, the `Standard` adapter offset applied, light-weapon
-> roll restored to -90). The findings themselves are retained as the
-> source-of-truth rationale for those constants.
+The rule, as implemented in `src/scripts/robot/model/mount.ts`:
+
+- **A mount never rotates a weapon.** On every socket it is upright and points
+  straight ahead, like a torso weapon.
+- **The shoulder socket's `mount_way` decides the place.** `Standard` puts the
+  weapon on top of the shoulder. `Left`, `Right` and `Inherited` (the shoulder's
+  own side) hold it out beside the shoulder.
+- **The place is the offset of the weapon's adapter for that way:** the `Adapter`
+  socket of the adapter's static mesh. A weapon with no adapter for the way
+  (centered titan weapons) uses its `Standard` one.
+- **A weapon with a model per side** (Hive, Scrubber) renders the one labeled for
+  its shoulder's side.
+
+There are no per-weapon or per-robot corrections.
+
+## Evidence (in game, 2026-12-29)
+
+Screenshots from the garage and Firing Range, compared by eye with the old
+rendering and this rule. Small offsets, or a small equal turn on both sides,
+would not be seen.
+
+| Build                                      | Socket       | In game                                        |
+| ------------------------------------------ | ------------ | ---------------------------------------------- |
+| Relic Thunder, Hitcher right shoulder      | `Standard`   | Upright, on top                                |
+| Relic Thunder, Decker right shoulder       | `Inherited`  | Upright, held out beside                       |
+| Apollo in all four slots, Crix shoulders   | both         | All upright; one on top, one beside; mirrored  |
+| Apollo in both slots, Garuda left shoulder | both         | Both upright; one on top, one beside           |
+| Volta (Spire), launchers on both shoulders | `Standard`   | Right mirrors left; no outward turn            |
+| Norna, launchers on both shoulders         | `Standard`   | Right mirrors left; no outward turn            |
+| Hive on both Matriarch shoulders           | `Left/Right` | Upright, high above the arm, side tube outside |
+
+## Hive and Scrubber
+
+`BP_Weapon_Hive_L`/`_R` and `BP_Weapon_Scrubber_L`/`_R` are the only weapons with a
+model per side, and only Matriarch mounts them. Its two shoulder sockets are the
+only ones that declare `Left` and `Right` outright.
+
+- **Their adapters point inward.** Every other `Left` adapter's offset is toward the
+  robot's left (-Y); `Hive_L`'s is `(4.561, +34.911, 120)`, toward the center. The
+  labels are still right: Matriarch's mounting arm ends inward of the hardpoint,
+  so the offset puts the gun's rear clamp on top of the arm.
+- **The game confirms the labels.** Hive's curved side tube is on the outer lower
+  side. On the left shoulder only `Hive_L` has it there (`Tube` bone at Y -91, Z -74).
+- **The gap between arm and gun is the adapter mesh,** which the Site does not draw.
+  Around the left hardpoint the arm ends at Z 57, `SM_HiveL_Adapter_L` spans Z -55
+  to 94, and the gun's clamp starts at Z 90.
+- **Scrubber follows from the data, not from a screenshot.** Its models use Hive's
+  own adapter Blueprints (`BP_Hive_Adapter_L`/`_R`) on the same shoulders.
+
+## What was wrong before
+
+Until 2026-12 the Site rolled every shoulder weapon 90 degrees outward by side,
+ignored side adapter offsets, swapped Hive's and Scrubber's models, and overrode
+three hardpoints. These were calibrated by eye against renders that had other
+errors at the time:
+
+- **The roll** (`WEAPON_MOUNT_ROTATION`) stood in for the missing side offset.
+- **The swap** most likely compensated for the roll: with the guns turned on their
+  side, the opposite model looked closer.
+- **The overrides** (`WEAPON_ROTATION_OVERRIDES`: Garuda left, Norna right, Spire
+  right) compensated for wrong bone poses, which the Parser has since fixed by
+  reading the mesh's own skeleton (WRFrontiersDB-Parser#119). None of the 166
+  weapon hardpoints in the 2026-12-01 data carries a rotation.
+
+If a weapon looks wrong again, check the parsed bones and adapters before adding
+a constant.
+
+---
+
+# Original investigation (superseded)
+
+> Kept for the asset research. **Its conclusion is wrong:** it assumed a runtime
+> rotation that is not serialized. There is none, which is why no asset carries
+> one. It also predates the move of model composition into the Site: the Python
+> names (`combine.module_worlds`, `config.MOUNT_ORIENTATION`, ...) are from the
+> removed `WRFrontiersDB-Models` repo, and the constants it mentions are gone.
 
 _Goal: determine whether the exported source assets carry a mounted weapon's relative
 rotation/position to its shoulder hardpoint, so the combined model can place titan weapons
@@ -100,7 +165,7 @@ AttachSocketName|SocketOverride` across all four BPs: **zero hits.**
 
 ## Recommended pipeline changes
 
-_(All implemented in `src/scripts/robot/model/mount.ts` — retained as rationale.)_
+_(Implemented in 2026-09, since removed.)_
 
 1. **Drive mount way from the weapon's `CharacterModules` key, not the hardpoint suffix.**
    Standard-only weapons are titan/centered; L/R weapons are light/mirrored. Store the mount
@@ -117,30 +182,6 @@ _(All implemented in `src/scripts/robot/model/mount.ts` — retained as rational
    Bayonet `(0,0,30)`). Now `weaponMount` in `mount.ts`, for `Standard` only.
 4. Revert the experimental global `roll_deg=180` back to the light-weapon `-90` before
    shipping; it un-calibrates Typhon. Done — see `WEAPON_MOUNT_ROTATION`.
-
-## Per-side titan weapons: Hive and Scrubber (2026-09)
-
-The only weapons with a separate model per side (`BP_Weapon_Hive_L`/`_R`,
-`BP_Weapon_Scrubber_L`/`_R`), both mounted only on Matriarch. Each model carries
-one side adapter (no `Standard`), and the L/R meshes are Y-mirrors of each other.
-
-- **The adapter labels are reversed.** Of the 100 Left/Right weapon adapters, the
-  other 96 put a `Left` adapter's `Adapter` socket at -Y (robot-left) and a `Right`
-  one's at +Y. These four do the opposite: `Hive_R`'s `Right` adapter sits at
-  `(4.561, -34.911, 120)`, `Hive_L`'s `Left` at `(4.561, 34.911, 120)` (same for
-  Scrubber; the raw `SM_*_Adapter_*` meshes agree, so not a parser bug). The
-  `DA_Module_Weapon_*` `CharacterModules` table and the Matriarch shoulders'
-  `MountWay` are not swapped.
-- **In game, the geometry wins:** the robot's left shoulder shows the `_R` model,
-  the right shoulder the `_L` one, as exact mirrors across the robot's center
-  (verified in game on the Hive and Scrubber Matriarch presets). So
-  `weaponModelId` (`mount.ts`) renders the per-side model whose side adapter points
-  toward the shoulder, not the one labeled for it.
-- **Rotation and offset are the light-weapon ones:** the usual `Left` +90 /
-  `Right` -90 roll by shoulder side, and no adapter offset (applying the +120 Z
-  offset lifts the weapon well off the hardpoint, which does not match the game).
-  The Matriarch weapon hardpoints are unrotated and symmetric, so no
-  `WEAPON_ROTATION_OVERRIDES` entry is needed.
 
 ## Only exhaustive alternative to a constant
 

@@ -202,5 +202,6 @@ exported tuning, every value not established listed as a known gap.
   `drive_all.heavy.ts` (`npm run vitest:heavy`) drives every chassis on
   every map.
 
-Mount-correction constants live in `src/utils/constants.ts`; see the
-`model-correction` skill and `docs/weapon_mount_findings.md`.
+Weapon mounts come from the data alone (the shoulder socket's `mount_way` and the
+weapon's adapter offset), with no rotation or per-robot correction; see
+`docs/weapon_mount_findings.md` and the `model-correction` skill.
