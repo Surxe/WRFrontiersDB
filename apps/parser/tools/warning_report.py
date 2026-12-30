@@ -108,10 +108,10 @@ def resolve_log(arg: str | None) -> Path:
     Symlinks are resolved (e.g. patch_day.sh's logs/latest.log): the version, the
     report's name and the decisions file all come from the real file name."""
     if arg is None:
-        runs = sorted(p for p in PIPELINE_LOG_ROOT.glob("*/") if _parse_log_in(p))
-        if not runs:
+        logs = [log for run in sorted(PIPELINE_LOG_ROOT.glob("*/")) if (log := _parse_log_in(run))]
+        if not logs:
             raise SystemExit(f"no pipeline run with a parse log under {PIPELINE_LOG_ROOT}")
-        return _parse_log_in(runs[-1])
+        return logs[-1]
     path = Path(arg)
     if path.is_dir():
         found = _parse_log_in(path)

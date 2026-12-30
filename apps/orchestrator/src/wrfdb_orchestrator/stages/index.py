@@ -71,7 +71,7 @@ def _collect_builds(manifest_id: str | None, game_version: str) -> dict[str, dic
     what the probe handed the pipeline).
     """
     registry = versioning.load_registry(probe.registry_path(probe.DEFAULT_STATE))
-    builds = {gid: {"version": version} for gid, version in registry.items()}
+    builds: dict[str, dict] = {gid: {"version": version} for gid, version in registry.items()}
 
     if manifest_id:
         build = builds.setdefault(manifest_id, {"version": game_version})
@@ -82,7 +82,7 @@ def _collect_builds(manifest_id: str | None, game_version: str) -> dict[str, dic
             )
 
     state = probe.load_state(probe.DEFAULT_STATE)
-    latest = builds.get(state.get("last_gid"))
+    latest = builds.get(state.get("last_gid") or "")
     if latest is not None:
         latest["buildid"] = state.get("buildid")
         latest["patch_released_at_utc"] = probe.epoch_to_utc_iso(state.get("timeupdated"))

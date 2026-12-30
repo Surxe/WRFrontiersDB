@@ -24,7 +24,7 @@ import json
 
 import glob
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from loguru import logger
 
@@ -151,7 +151,7 @@ def _game_mode_asset(export_dir: str, mode: str) -> Optional[str]:
 
 def mode_info(export_dir: str, mode: str, queue_modes: Dict[str, dict]) -> dict:
     """A mode's name (the queue screen's, else its DA_GameMode's) and GameMode ref."""
-    info = {"id": mode}
+    info: Dict[str, Any] = {"id": mode}
     code = MODE_CODES.get(mode)
     if code is None:
         logger.warning(

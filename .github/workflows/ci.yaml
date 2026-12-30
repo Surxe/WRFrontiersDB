@@ -66,6 +66,23 @@ jobs:
       - name: Workflow security (zizmor)
         run: uvx zizmor==1.34.0 --offline --persona regular .github
 
+  # A type error can come from any app or a changed package, and it takes seconds: always.
+  types:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version-file: .python-version
+      - run: pip install uv==0.13.0
+      - run: uv sync --locked --all-packages --all-extras
+      - name: Python types (pyright)
+        run: uvx pyright@1.1.414
+
   python:
     needs: changes
     if: needs.changes.outputs.python != '[]'
@@ -119,7 +136,7 @@ jobs:
 
   # The one required check.
   ci:
-    needs: [changes, repository, python, site]
+    needs: [changes, repository, types, python, site]
     if: always()
     runs-on: ubuntu-latest
     permissions: {}
@@ -130,4 +147,5 @@ jobs:
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$RESULTS"
           jq -e 'all(.[]; .result == "success" or .result == "skipped")
-                 and .changes.result == "success" and .repository.result == "success"' <<<"$RESULTS"
+                 and .changes.result == "success" and .repository.result == "success"
+                 and .types.result == "success"' <<<"$RESULTS"

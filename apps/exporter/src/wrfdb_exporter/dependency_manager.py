@@ -91,6 +91,7 @@ class DependencyManager:
         )
 
         output_path = Path(output_path)
+        zip_path = None
 
         try:
             # Create output directory if needed
@@ -170,7 +171,7 @@ class DependencyManager:
 
             logger.error(f"Failed to install dependency: {e}")
             # Cleanup on failure
-            if "zip_path" in locals() and zip_path.exists():
+            if zip_path is not None and zip_path.exists():
                 zip_path.unlink()
             raise
 

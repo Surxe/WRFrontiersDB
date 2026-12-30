@@ -35,7 +35,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
 from loguru import logger
@@ -280,7 +280,7 @@ def glb_triangles(glb_file: Path) -> Tuple[int, int]:
 
 
 def _pack(
-    baked: dict, mask: np.ndarray, glb_file: Path, gltfpack_cmd: Path, work_dir: Path, extra_options: List[str] = ()
+    baked: dict, mask: np.ndarray, glb_file: Path, gltfpack_cmd: Path, work_dir: Path, extra_options: Sequence[str] = ()
 ) -> Optional[dict]:
     """Write the selected instances to ``glb_file`` through gltfpack; None (nothing written)
     when nothing is selected."""
@@ -487,7 +487,7 @@ def cook_map(
     digest = input_hash(scene, settings)
 
     cached = _cached(cache_dir, map_name, digest)
-    if cached is not None:
+    if cached is not None and cache_dir is not None:
         _copy_files(cache_dir / map_name, out_dir, cooked_files(cached))
         logger.info(f"Map {map_name}: unchanged, copied from the cook cache ({time.time() - started:.1f}s)")
         return cached
@@ -503,17 +503,18 @@ def cook_map(
     foliage = foliage_mask(baked)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    files = {"base": f"{map_name}.glb", "foliage": f"{map_name}.foliage.glb"}
+    base_file, foliage_file = f"{map_name}.glb", f"{map_name}.foliage.glb"
+    files: Dict[str, Optional[str]] = {"base": base_file, "foliage": foliage_file}
     mode_files = {}
     with tempfile.TemporaryDirectory(prefix=f"cook-{map_name}-") as work:
         work_dir = Path(work)
-        base = _pack(baked, always & drawn & ~foliage, out_dir / files["base"], gltfpack_cmd, work_dir)
+        base = _pack(baked, always & drawn & ~foliage, out_dir / base_file, gltfpack_cmd, work_dir)
         if base is None:
             raise ValueError(f"Map {map_name}: nothing to draw")
         logger.info(f"Map {map_name}: base: {_describe(base)}")
 
         foliage_counts = _pack(
-            baked, always & drawn & foliage, out_dir / files["foliage"], gltfpack_cmd, work_dir, FOLIAGE_PACK_OPTIONS
+            baked, always & drawn & foliage, out_dir / foliage_file, gltfpack_cmd, work_dir, FOLIAGE_PACK_OPTIONS
         )
         if foliage_counts is None:
             files["foliage"] = None
@@ -529,8 +530,8 @@ def cook_map(
 
     profiles = CollisionProfiles.from_config(export_dir / "config")
     map_collision = collisions.build(scene, profiles, modes)
-    files["collision"] = f"{map_name}.collision.bin"
-    collision_file = out_dir / files["collision"]
+    collision_file = out_dir / f"{map_name}.collision.bin"
+    files["collision"] = collision_file.name
     collision_file.write_bytes(collisions.encode(map_collision))
     logger.info(
         f"Map {map_name}: collision: {map_collision.collider_count():,} colliders "

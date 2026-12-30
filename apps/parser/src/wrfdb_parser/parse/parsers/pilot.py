@@ -42,7 +42,7 @@ class Pilot(ParseObject):
 
     def _p_second_name(self, data: dict):
         second_name = parse_localization(data)
-        if "InvariantString" in second_name and second_name["InvariantString"] == " ":
+        if second_name and "InvariantString" in second_name and second_name["InvariantString"] == " ":
             return  # if last name is a space, ignore it
         return second_name
 

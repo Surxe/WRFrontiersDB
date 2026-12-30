@@ -74,7 +74,7 @@ def parse_currency(data):
         return
     elif currency_data is None:
         raise Exception(
-            f"Structure change: {Currency.__class__.__name__} {Currency.id} has currency data with no Currency but Amount is {current_amount} and length of array is {len(data)}."
+            f"Structure change: currency data with no Currency but Amount is {current_amount} and length of array is {len(data)}."
         )
 
     currency_ref = Currency.create_from_asset(currency_data).to_ref()

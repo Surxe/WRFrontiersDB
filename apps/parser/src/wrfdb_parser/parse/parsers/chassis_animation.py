@@ -11,6 +11,7 @@ class's constructor value, which is not in the export.
 """
 
 import re
+from typing import Any
 
 from loguru import logger
 from wrfdb_parser.parse.parsers.object import ParseObject
@@ -160,7 +161,7 @@ def merged_class_defaults(defaults: dict) -> dict:
     return _overlay(base, defaults.get("Properties", {}))
 
 
-def _overlay(base, own):
+def _overlay(base, own) -> Any:
     if _is_map(base) and _is_map(own):
         entries = {entry["Key"]: entry["Value"] for entry in base}
         for entry in own:

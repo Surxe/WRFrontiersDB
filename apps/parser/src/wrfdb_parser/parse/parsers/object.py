@@ -14,10 +14,17 @@ from wrfdb_parser.utils import (
 )
 
 import json
+from typing import TYPE_CHECKING, Any, Self
 
 
 class ParseObject:  # generic object that all classes extend
     objects = dict()  # Dictionary to hold all object instances
+
+    if TYPE_CHECKING:
+        # Parsing sets the attributes by the game's keys, so a type checker can't know them.
+        def __getattr__(self, name: str) -> Any: ...
+        def __setattr__(self, name: str, value: Any) -> None: ...
+        def __delattr__(self, name: str) -> None: ...
 
     def __init__(self, id: str = "", source_data: dict = {}):  # noqa: B006 (compared, never changed)
         self.source_data = source_data
@@ -52,7 +59,7 @@ class ParseObject:  # generic object that all classes extend
             default_configuration=default_configuration,
         )
 
-    def _parse_from_data(source_data: dict):
+    def _parse_from_data(self, source_data: dict) -> dict | None:
         raise NotImplementedError("Subclasses must implement _parse_from_data to use _parse_and_merge_template()")
 
     def _parse_and_merge_template(self, template: dict):
@@ -115,7 +122,7 @@ class ParseObject:  # generic object that all classes extend
         return cls.create_from_asset_path(asset_path, sub_index=sub_index)
 
     @classmethod
-    def create_from_asset_path(cls, asset_path: str, sub_index=True) -> str:
+    def create_from_asset_path(cls, asset_path: str, sub_index=True) -> Self:
         """
         Creates an object if it doesn't already exist, and returns itself
         sub_index: Whether to use the sub-index when parsing the asset file.

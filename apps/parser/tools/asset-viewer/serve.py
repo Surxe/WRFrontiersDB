@@ -84,9 +84,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def log_message(self, fmt, *args):  # quieter: only log misses
+    def log_message(self, format, *args):  # quieter: only log misses
         if args and str(args[0]).startswith(('"GET', "'GET")) and "404" in " ".join(map(str, args)):
-            super().log_message(fmt, *args)
+            super().log_message(format, *args)
 
 
 class Server(socketserver.ThreadingTCPServer):

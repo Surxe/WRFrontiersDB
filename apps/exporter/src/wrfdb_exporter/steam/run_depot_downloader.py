@@ -27,10 +27,13 @@ class DepotDownloader:
         self.manifest_path = os.path.join(self.wrf_dir, "manifest.txt")
         self.force = force
 
-    def run(self, manifest_id: str) -> None:
+    def run(self, manifest_id: str) -> bool:
         # no input manifest id downloads the latest version
         if manifest_id == "latest":
-            manifest_id = self._get_latest_manifest_id()
+            latest = self._get_latest_manifest_id()
+            if latest is None:
+                raise Exception("DepotDownloader wrote no manifest file, so the latest manifest id is unknown")
+            manifest_id = latest
             logger.debug(f"DepotDownloader retrieved latest manifest id of: {manifest_id}")
 
         # Check if the manifest is already downloaded

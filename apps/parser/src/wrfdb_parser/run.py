@@ -3,7 +3,6 @@ from datetime import datetime
 from pathlib import Path
 import argparse
 from argparse import Namespace
-from typing import Optional
 from optionsconfig import init_options, ArgumentWriter
 from wrfdb_parser.options import set_options
 from wrfdb_parser.parse.parse import main as parse_main
@@ -11,7 +10,7 @@ from wrfdb_parser.push.push import main as push_main, ensure_parser_tree_clean
 from wrfdb_parser.parse.process_parsed_images import main as process_images_main
 
 
-def get_log_file_path(args: Namespace) -> Optional[str]:
+def get_log_file_path(args: Namespace) -> Path:
     """
     Determine the log file path from the provided arguments.
 

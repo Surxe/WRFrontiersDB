@@ -213,7 +213,7 @@ def native_default(actor: dict, component: dict, unknown: Optional[Counter] = No
     """(profile, collision enabled set after it, bUseDefaultCollision) of a component whose
     template chain sets nothing."""
     for cls in actor.get("class_chain") or [actor.get("class")]:
-        hit = ACTOR_DEFAULTS.get((cls, component["name"]))
+        hit = ACTOR_DEFAULTS.get((cls or "", component["name"]))
         if hit:
             return hit
     if unknown is not None and _NATIVE_SUBOBJECT_TEMPLATE.search(component.get("template") or ""):
@@ -285,7 +285,7 @@ def resolve(
     named = profiles.profile(profile_name)
     if named is not None:
         return dict(named)
-    base = profiles.profile(base_profile) or profiles.profile("BlockAll")
+    base = profiles.profile(base_profile) or profiles.profile("BlockAll") or {}
     responses = profiles.responses(response_sets[settings["responses"]]) if "responses" in settings else None
     return _custom(profiles, base, settings.get("enabled", base_enabled), settings.get("object_type"), responses)
 
@@ -663,7 +663,7 @@ def build(scene: Scene, profiles: CollisionProfiles, modes: Dict[str, List[str]]
             if kind in ("static_mesh", "instanced_static_mesh"):
                 info = builder.mesh_info(mesh_path) if mesh_path else None
                 body = (info or {}).get("collision")
-                if queried_geometry(body) is None:
+                if body is None or queried_geometry(body) is None:
                     out.stats["blocking, no queried geometry"] += 1
                     continue
                 transforms = (
@@ -674,7 +674,7 @@ def build(scene: Scene, profiles: CollisionProfiles, modes: Dict[str, List[str]]
                 builder.add_body(body, transforms, meta, mesh_path)
             elif kind == "spline_mesh":
                 body = component.get("body")
-                if queried_geometry(body) is None:
+                if body is None or queried_geometry(body) is None:
                     out.stats["blocking, no queried geometry"] += 1
                     continue
                 builder.add_body(body, [_transform(component["world"])], meta, None)
@@ -692,7 +692,10 @@ def build(scene: Scene, profiles: CollisionProfiles, modes: Dict[str, List[str]]
                         ("hull_instances", first, np.stack([world.min(axis=0), world.max(axis=0)]), len(hulls))
                     )
             else:
-                builder.add_body(shape_body(component), [_transform(component["world"])], meta, None)
+                body = shape_body(component)
+                if body is None:
+                    raise ValueError(f"Map {scene.map_name}: unknown collision component kind {kind}")
+                builder.add_body(body, [_transform(component["world"])], meta, None)
             out.stats[f"blocking {kind}"] += 1
 
     navmesh = scene.navmesh_bounds()

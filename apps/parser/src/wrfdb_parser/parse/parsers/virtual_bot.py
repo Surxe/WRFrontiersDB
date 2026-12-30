@@ -20,7 +20,7 @@ class VirtualBot(ParseObject):
         core_module_refs: list,
         factory_preset_refs: list,
         has_distinct_shoulders: bool,
-        icon_path: str = None,
+        icon_path: str | None = None,
     ):
         self.id = id
         self.name = name

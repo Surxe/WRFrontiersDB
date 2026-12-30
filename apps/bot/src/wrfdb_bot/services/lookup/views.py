@@ -5,7 +5,7 @@ A button carries its object in its custom id (`wrf:lookup:<type>:<id>`) and is a
 """
 
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import discord
 
@@ -36,9 +36,9 @@ class LookupButton(
 
     @classmethod
     async def from_custom_id(
-        cls, interaction: discord.Interaction, item: discord.ui.Button, match: re.Match[str]
+        cls, interaction: discord.Interaction, item: discord.ui.Item[Any], match: re.Match[str], /
     ) -> "LookupButton":
-        return cls(match["type_name"], match["object_id"], item.label or "?")
+        return cls(match["type_name"], match["object_id"], getattr(item, "label", None) or "?")
 
     async def callback(self, interaction: discord.Interaction) -> None:
         cog: "LookupCog | None" = interaction.client.get_cog("LookupCog")  # type: ignore[attr-defined]

@@ -8,7 +8,12 @@ the Discount-Visualizer, and how the visualizer's GitHub Actions run ended.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from wrfdb_orchestrator.report import RunReport
+
+if TYPE_CHECKING:
+    from wrfdb_orchestrator.gh_runs import WorkflowRun
 
 
 class DiscountReport(RunReport):
@@ -20,8 +25,8 @@ class DiscountReport(RunReport):
         super().__init__(runlog)
         # The watch step's `discount-announced` event, once it has run.
         self.announced: dict | None = None
-        # The dispatched visualizer run (stages.discount.VisualizerRun), if followed.
-        self.visualizer = None
+        # The dispatched visualizer run if followed.
+        self.visualizer: WorkflowRun | None = None
 
     def subject(self) -> str:
         week = (self.announced or {}).get("week_id") or "no new week"

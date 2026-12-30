@@ -10,6 +10,7 @@ discarded before it ever reached the remote.
 from __future__ import annotations
 
 import base64
+import importlib
 import os
 import subprocess
 import sys
@@ -44,16 +45,9 @@ def import_tools(data_dir: Path):
     tools_dir = str(Path(data_dir) / TOOLS_REL)
     if tools_dir not in sys.path:
         sys.path.insert(0, tools_dir)
-    import wrfdb_data.abbreviations  # noqa: F401
-    import wrfdb_data.build_codes  # noqa: F401
-    import wrfdb_data.nicknames  # noqa: F401
-    import wrfdb_data.paths  # noqa: F401
-    import wrfdb_data.releases  # noqa: F401
-    import wrfdb_data.robot_parts  # noqa: F401
-    import wrfdb_data.slug_map  # noqa: F401
-    import wrfdb_data
-
-    return wrfdb_data
+    for module in ("abbreviations", "build_codes", "nicknames", "paths", "releases", "robot_parts", "slug_map"):
+        importlib.import_module(f"wrfdb_data.{module}")
+    return importlib.import_module("wrfdb_data")
 
 
 def _basic_auth_value(pat: str) -> str:

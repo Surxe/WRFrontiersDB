@@ -16,7 +16,7 @@ when both sides block: the capsule blocks the other's object type, and the other
 
 import re
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 ENGINE_CHANNELS = (
     ["WorldStatic", "WorldDynamic", "Pawn", "Visibility", "Camera", "PhysicsBody", "Vehicle", "Destructible"]
@@ -33,13 +33,13 @@ _SECTION = "[/Script/Engine.CollisionProfile]"
 CONFIG_FILES = ("Engine/Config/BaseEngine.ini", "WRFrontiers/Config/DefaultEngine.ini")
 
 
-def parse_struct(text: str):
+def parse_struct(text: str) -> Any:
     """A UE config struct value, ``(Name="X",List=((A=1),(A=2)),Flag=)``, as dicts, lists and strings."""
     value, _ = _parse_value(text, 0)
     return value
 
 
-def _parse_value(text: str, i: int):
+def _parse_value(text: str, i: int) -> Tuple[Any, int]:
     if i >= len(text) or text[i] in ",)":
         return "", i
     if text[i] == '"':

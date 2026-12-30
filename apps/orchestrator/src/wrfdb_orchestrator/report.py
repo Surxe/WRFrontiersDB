@@ -40,6 +40,10 @@ import html
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from wrfdb_orchestrator.parse_warnings import ParseWarnings
 
 # Steps whose logs are loguru-formatted (level token leads the line).
 _LOGURU_STAGES = {"preflight", "export", "parse", "index", "site-ci", "visualizer"}
@@ -123,9 +127,9 @@ class RunReport:
         self._runlog = runlog
         self.game_version = game_version
         self.result = "INCOMPLETE"  # set via finalize()
-        # parse_warnings.ParseWarnings once the parse step's log was grouped;
+        # Set once the parse step's log was grouped;
         # None if parse never ran or the grouping failed.
-        self.parse_warnings = None
+        self.parse_warnings: ParseWarnings | None = None
 
     def finalize(self, result: str, *, game_version: str | None = None) -> None:
         """Record the run's outcome (e.g. 'COMPLETE', 'FAILED at PARSE')."""
