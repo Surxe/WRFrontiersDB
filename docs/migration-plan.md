@@ -138,8 +138,10 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
       the models were drafted 2026-12-30: `docs/research/2026-12-model-draft.md`). `misc`
       is renamed `detail` everywhere. The route table (`routes.py`) and the data
       release id (`release.py`) were added 2026-12-31.
-- [ ] `packages/common`: settings and secret loading (G-0003-2), log redaction
-      (G-0022-8), slug rules, the shared name matcher (G-0010-4, G-0017-2).
+- [x] `packages/common`: settings and secret loading (G-0003-2), log redaction
+      (G-0022-8), slug rules, the shared name matcher (G-0010-4, G-0017-2). Done
+      2026-12-31. Storage settings are added with the first stage that uploads, and secret
+      expiry dates (G-0022-7) with the first token that has one.
 - [ ] `packages/build-codes`: Python and TypeScript codec with one test-vector file.
 - [ ] `packages/types`: generated TypeScript types and OpenAPI (G-0003-4).
 - [ ] State import script, re-runnable with a merge rule per file (G-0012-5,

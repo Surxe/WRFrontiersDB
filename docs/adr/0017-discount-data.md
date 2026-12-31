@@ -165,6 +165,15 @@ announced name or refuses, and only it falls back to Jev. The test set is built 
 implementation by pairing archived weeks with the announcement text in the scraped
 posts, where that text exists.
 
+*Built 2026-12-31:* `find_announced()` in `packages/common` takes an exact name, or a typo
+that leaves every word at least 84% alike, and refuses the rest. The test set is the 114
+names in the Discount Visualizer's run logs, which hold the announced name beside its id;
+GitHub deletes them after 90 days. No two discountable items are more than 77% alike and the
+known typos are at 89% or more. `split_announced()` also accepts names that lost the comma
+between them (`Ceresm Norna`), if every word is a different item; the mapping step reports
+each split. `Recon Boost` and `Treb` are aliases, in `announced_aliases.py`. With these, every
+name in `manual_mapping.json` maps without Jev.
+
 ### G-0017-3. What exactly `manual_mapping.json` does
 
 - **Kind:** verification

@@ -1,0 +1,26 @@
+[project]
+name = "wrfdb-common"
+version = "0.1.0"
+description = "Settings and secret loading, log redaction, the slug rules and the shared name matcher"
+requires-python = "==3.13.*"
+dependencies = [
+    "pydantic==2.14.2",
+    "pydantic-settings==2.16.4",
+    "RapidFuzz==3.14.6",
+    "wrfdb-models",
+]
+
+[project.optional-dependencies]
+dev = [
+    "loguru==0.7.3",   # the redaction tests log through it, as the apps do
+]
+
+[tool.uv.sources]
+wrfdb-models = { workspace = true }
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

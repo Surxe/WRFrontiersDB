@@ -35,7 +35,7 @@ jobs:
       - id: apps
         env:
           # On a hand dispatch nothing was filtered: every app.
-          CHANGED: ${{ steps.filter.outputs.changes || '["bot","exporter","models","news-scraper","orchestrator","parser","site"]' }}
+          CHANGED: ${{ steps.filter.outputs.changes || '["bot","common","exporter","models","news-scraper","orchestrator","parser","site"]' }}
         run: |
           echo "python=$(jq -c 'map(select(startswith("_") | not)) - ["site"]' <<<"$CHANGED")" >> "$GITHUB_OUTPUT"
           echo "site=$(jq -c 'index("site") != null' <<<"$CHANGED")" >> "$GITHUB_OUTPUT"
@@ -109,6 +109,18 @@ jobs:
           path: WRFrontiersDB-Data
           sparse-checkout: |
             tools/wrfdb_data
+            index
+
+      # The slug rules must give the published addresses, and the name matcher the published
+      # objects.
+      - if: matrix.app == 'common'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          repository: Surxe/WRFrontiersDB-Data
+          path: WRFrontiersDB-Data
+          sparse-checkout: |
+            current/Objects
             index
 
       # The models are checked against every published object.

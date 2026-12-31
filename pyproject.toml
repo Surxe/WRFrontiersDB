@@ -8,7 +8,7 @@
 # made by tools/setup.sh from the same lock file: the server runs them from those. The News-Scraper stays out: it
 # moves into the Orchestrator (docs/migration-plan.md, phase 2).
 [tool.uv.workspace]
-members = ["apps/bot", "apps/exporter", "apps/orchestrator", "apps/parser", "packages/models"]
+members = ["apps/bot", "apps/exporter", "apps/orchestrator", "apps/parser", "packages/common", "packages/models"]
 
 # The one lint and format configuration for the repository's Python (ADR-0003, decision 11).
 # From the root:
@@ -47,6 +47,7 @@ include = [
     "apps/orchestrator/src",
     "apps/parser/src",
     "apps/parser/tools",
+    "packages/common/src",
     "packages/models/src",
     "tools",
 ]
