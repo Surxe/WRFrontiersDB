@@ -132,11 +132,12 @@ the rest are marked.
 
 The design questions that blocked it (G-0025-4) were answered in ADR-0026.
 
-- [ ] `packages/models`: models mirroring today's Parser output, strict for the fields
+- [x] `packages/models`: models mirroring today's Parser output, strict for the fields
       consumers read (G-0010-5; the inventory was made 2026-12-30:
       `docs/research/2026-12-field-inventory.md`; generation method: G-0010-6;
       the models were drafted 2026-12-30: `docs/research/2026-12-model-draft.md`). `misc`
-      is renamed `detail` everywhere. Left: the route table; the data release id.
+      is renamed `detail` everywhere. The route table (`routes.py`) and the data
+      release id (`release.py`) were added 2026-12-31.
 - [ ] `packages/common`: settings and secret loading (G-0003-2), log redaction
       (G-0022-8), slug rules, the shared name matcher (G-0010-4, G-0017-2).
 - [ ] `packages/build-codes`: Python and TypeScript codec with one test-vector file.
@@ -165,7 +166,10 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
 - [ ] Fold the News-Scraper into the Orchestrator as its discount watch (ADR-0003): the
       code of its `scripts/`, not its post archive, which goes into the state snapshot
       (ADR-0012).
-- [ ] Classify every existing error-level log call as blocking or not (G-0011-1).
+- [ ] Classify every existing error-level log call as blocking or not (G-0011-1). One such
+      error is known: the control rig `CR_Mercury_Chassis` uses `ArrayMake`, which the Site
+      does not implement. It is left open on purpose, to be the first real case handled with
+      the new patch-day pipeline.
 
 **Done when:** the pipeline, run on the server, produces a database that passes the
 gate, with assets in staging storage.

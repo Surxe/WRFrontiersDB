@@ -1,7 +1,7 @@
 [project]
 name = "wrfdb-models"
 version = "0.1.0"
-description = "Pydantic models of the objects the Parser writes"
+description = "Pydantic models of the objects the Parser writes, the route table and the data release id"
 requires-python = "==3.13.*"
 dependencies = [
     "pydantic==2.14.2",
