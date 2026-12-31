@@ -144,6 +144,7 @@ export function replay(
     pitch0 = 0,
     until,
     fuel0,
+    refuel,
     jumped = false,
     perch,
     hz,
@@ -154,6 +155,9 @@ export function replay(
     until?: number;
     /** The fuel the clip starts with, % (default full). */
     fuel0?: number;
+    /** The fuel gear's supply: units a second, up to video frame `until`
+     * (measured off the take's fuel bar; the gear is not ported). */
+    refuel?: { perSecond: number; until: number };
     /** The robot has used its Jump Jet (Bounce Drive) before the clip: the
      * Jump's exit left the gravity scale at 1 (findings step 5). */
     jumped?: boolean;
@@ -205,6 +209,8 @@ export function replay(
       viewYaw: yaw0 + view.yaw,
       viewPitch: Math.max(-89, pitch0 + view.pitch),
     });
+    if (refuel && f >= 0 && f < refuel.until)
+      s.robot.fuel.add((refuel.perSecond * DT) / n);
     if (f >= 0 && s.movement.isFalling()) out.falling++;
     const v = s.movement.velocity;
     const l = s.movement.location;
