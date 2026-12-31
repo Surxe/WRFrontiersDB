@@ -21,7 +21,6 @@
  * drive mode keeps the gear always ready (Ethan, 2026-12-07).
  */
 
-import { abilityDetail } from './ability_detail';
 /** float32 rounding (data/ imports nothing else from movement/). */
 const f32 = Math.fround;
 
@@ -122,7 +121,7 @@ export function parseRepulsor(
     );
   const id = String(refs[0]).replace(ABILITY_PREFIX, '');
   const entry = abilities[id] as Raw | undefined;
-  const detail = abilityDetail(entry);
+  const detail = entry?.detail as Raw | undefined;
   if (!detail) throw new Error(`Ability.json ${id}: no detail`);
   const label = `Ability.json ${id}.detail`;
   const base = {
