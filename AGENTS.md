@@ -16,6 +16,7 @@ beside it; edit only the latter. Skills are in `.claude/skills/`, for every app.
 | `apps/site`         | wrf-db.info, a static Astro site                                                |
 | `apps/bot`          | The Discord bot                                                                 |
 | `apps/news-scraper` | Reads the game's news for the discount weeks; standard library only             |
+| `packages/models`   | Pydantic models of the objects the Parser writes; nothing uses them yet         |
 | `docs/`             | Decision records and the plan. What is being done now: `docs/migration-plan.md` |
 
 The published data is a repository of its own, WRFrontiersDB-Data, cloned beside this one

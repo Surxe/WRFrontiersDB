@@ -134,8 +134,9 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
 
 - [ ] `packages/models`: models mirroring today's Parser output, strict for the fields
       consumers read (G-0010-5; the inventory was made 2026-12-30:
-      `docs/research/2026-12-field-inventory.md`; generation method: G-0010-6);
-      `misc` renamed `detail`; the route table; the data release id.
+      `docs/research/2026-12-field-inventory.md`; generation method: G-0010-6;
+      the models were drafted 2026-12-30: `docs/research/2026-12-model-draft.md`). Left:
+      `misc` renamed `detail`, in the order given there; the route table; the data release id.
 - [ ] `packages/common`: settings and secret loading (G-0003-2), log redaction
       (G-0022-8), slug rules, the shared name matcher (G-0010-4, G-0017-2).
 - [ ] `packages/build-codes`: Python and TypeScript codec with one test-vector file.

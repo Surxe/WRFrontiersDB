@@ -1,0 +1,15 @@
+[project]
+name = "wrfdb-models"
+version = "0.1.0"
+description = "Pydantic models of the objects the Parser writes"
+requires-python = "==3.13.*"
+dependencies = [
+    "pydantic==2.14.2",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
