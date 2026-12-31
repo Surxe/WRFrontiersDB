@@ -196,7 +196,7 @@ describe('dash data (Ability.json, merged actions; findings step 6)', () => {
 
   it('fails loudly on fields the port does not cover', () => {
     const base = {
-      misc: { Actions: [{}], InitialDuration: 1 },
+      detail: { Actions: [{}], InitialDuration: 1 },
       cooldown: { Cooldown: 1 },
     };
     const modules = { C: { abilities_refs: ['OBJID_Ability::X'] } };
@@ -204,7 +204,7 @@ describe('dash data (Ability.json, merged actions; findings step 6)', () => {
       parseDash({ X: entry }, modules, 'C');
     expect(load(base)).not.toThrow();
     expect(
-      load({ ...base, misc: { ...base.misc, CastDuration: 0.5 } })
+      load({ ...base, detail: { ...base.detail, CastDuration: 0.5 } })
     ).toThrow(/CastDuration/);
     expect(
       load({
@@ -215,16 +215,16 @@ describe('dash data (Ability.json, merged actions; findings step 6)', () => {
     expect(
       load({
         ...base,
-        misc: {
-          ...base.misc,
+        detail: {
+          ...base.detail,
           Actions: [{ MaxSpeedModifier: { Value: 1, Type: 'Multiply' } }],
         },
       })
     ).toThrow(/Multiply/);
     expect(
-      load({ ...base, misc: { ...base.misc, Actions: [{ Speed: 1 }] } })
+      load({ ...base, detail: { ...base.detail, Actions: [{ Speed: 1 }] } })
     ).toThrow(/unknown/);
-    expect(load({ ...base, misc: { Actions: [{}] } })).toThrow(
+    expect(load({ ...base, detail: { Actions: [{}] } })).toThrow(
       /InitialDuration/
     );
   });

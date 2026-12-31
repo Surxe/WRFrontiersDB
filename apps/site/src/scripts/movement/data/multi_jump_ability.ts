@@ -3,7 +3,7 @@
  * `Objects/Ability.json` (Parser change of 2026-12-15,
  * findings/parser-glide-actions-2026-12-15.md; 4L-3,
  * findings/4l-3-glide-2026-12-16.md):
- * - `misc.GroundAction` / `misc.InAirAction`: the two
+ * - `detail.GroundAction` / `detail.InAirAction`: the two
  *   `USMultiJumpImpulseAction`s (curves by vertical speed, `Duration`,
  *   `FuelUsageOnStart`, `FuelUsagePerSecond`, `NumCharges`), the C++
  *   defaults already filled in by the Parser;
@@ -19,6 +19,7 @@
  * `abilities_refs`; Glide Thrusters is the one with `GroundAction`.
  */
 
+import { abilityDetail } from './ability_detail';
 import { parseRichCurve, type RichCurve } from './rich_curve';
 import type { JetpackAirControl } from './jump_ability';
 
@@ -78,23 +79,23 @@ export function findMultiJumpEntry(
   abilities: Readonly<Record<string, unknown>>,
   characterModules: Readonly<Record<string, unknown>>,
   chassisId: string
-): { id: string; misc: Raw } | null {
+): { id: string; detail: Raw } | null {
   const chassis = characterModules[chassisId] as Raw | undefined;
   if (!chassis)
     throw new Error(`Chassis ${chassisId}: not in CharacterModule.json`);
   const refs = chassis.abilities_refs;
   if (!Array.isArray(refs))
     throw new Error(`Chassis ${chassisId}: no abilities_refs`);
-  const found: { id: string; misc: Raw }[] = [];
+  const found: { id: string; detail: Raw }[] = [];
   for (const ref of refs) {
     if (typeof ref !== 'string' || !ref.startsWith(ABILITY_PREFIX)) continue;
     const id = ref.slice(ABILITY_PREFIX.length);
     const entry = abilities[id] as Raw | undefined;
     if (!entry)
       throw new Error(`Chassis ${chassisId}: ${id} not in Ability.json`);
-    const misc = entry.misc as Raw | undefined;
-    if (misc && typeof misc === 'object' && 'GroundAction' in misc)
-      found.push({ id, misc });
+    const detail = abilityDetail(entry);
+    if (detail && typeof detail === 'object' && 'GroundAction' in detail)
+      found.push({ id, detail });
   }
   if (found.length > 1)
     throw new Error(
@@ -140,8 +141,8 @@ export function parseMultiJump(
 ): MultiJumpData | null {
   const found = findMultiJumpEntry(abilities, characterModules, chassisId);
   if (!found) return null;
-  const { id, misc } = found;
-  const where = `Ability.json ${id}.misc`;
+  const { id, detail } = found;
+  const where = `Ability.json ${id}.detail`;
   const defaulted: string[] = [];
   const num = (
     field:
@@ -149,7 +150,7 @@ export function parseMultiJump(
       | 'DelayBetweenActions'
       | 'WalkingModeBlockingTime'
   ): number => {
-    const value = misc[field];
+    const value = detail[field];
     if (value === undefined) {
       defaulted.push(field);
       return MULTI_JUMP_CPP_DEFAULTS[field];
@@ -159,7 +160,7 @@ export function parseMultiJump(
     return value;
   };
   let penalty: readonly number[];
-  const rawPenalty = misc.InAirJumpFuelCostPenaltyByNum;
+  const rawPenalty = detail.InAirJumpFuelCostPenaltyByNum;
   if (rawPenalty === undefined) {
     defaulted.push('InAirJumpFuelCostPenaltyByNum');
     penalty = MULTI_JUMP_CPP_DEFAULTS.InAirJumpFuelCostPenaltyByNum;
@@ -173,10 +174,10 @@ export function parseMultiJump(
       `${where}.InAirJumpFuelCostPenaltyByNum: not an array of integers`
     );
   }
-  const override = misc.bOverrideAirControl;
+  const override = detail.bOverrideAirControl;
   if (override === undefined) defaulted.push('bOverrideAirControl');
   const airNum = (field: string): number => {
-    const value = misc[field];
+    const value = detail[field];
     if (typeof value !== 'number' || !Number.isFinite(value))
       throw new Error(`${where}.${field}: missing or not a number`);
     return value;
@@ -201,8 +202,8 @@ export function parseMultiJump(
         };
   return {
     id,
-    groundAction: parseAction(misc.GroundAction, `${where}.GroundAction`),
-    inAirAction: parseAction(misc.InAirAction, `${where}.InAirAction`),
+    groundAction: parseAction(detail.GroundAction, `${where}.GroundAction`),
+    inAirAction: parseAction(detail.InAirAction, `${where}.InAirAction`),
     inAirJumpFuelCostPenaltyByNum: penalty,
     afterJumpFuelRegenerationDelay: num('AfterJumpFuelRegenerationDelay'),
     delayBetweenActions: num('DelayBetweenActions'),

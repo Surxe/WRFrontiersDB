@@ -65,12 +65,12 @@ export interface VaultData {
   defaulted: string[];
 }
 
-/** The Vault's values from its ability entry's `misc`. */
-export function parseVault(id: string, misc: Raw): VaultData {
-  const where = `Ability.json ${id}.misc`;
+/** The Vault's values from its ability entry's `detail`. */
+export function parseVault(id: string, detail: Raw): VaultData {
+  const where = `Ability.json ${id}.detail`;
   const defaulted: string[] = [];
   const num = (field: keyof typeof VAULT_CPP_DEFAULTS): number => {
-    const value = misc[field];
+    const value = detail[field];
     if (value === undefined) {
       defaulted.push(field);
       return VAULT_CPP_DEFAULTS[field];
@@ -80,7 +80,7 @@ export function parseVault(id: string, misc: Raw): VaultData {
     return value;
   };
   // No chassis stores it in this build, so its exported shape is unknown.
-  if (misc.MinMaxVerticalAngleToFullImpulse !== undefined)
+  if (detail.MinMaxVerticalAngleToFullImpulse !== undefined)
     throw new Error(
       `${where}.MinMaxVerticalAngleToFullImpulse: stored, but no build had it when this was written`
     );

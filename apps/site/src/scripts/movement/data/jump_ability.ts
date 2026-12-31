@@ -16,6 +16,7 @@
  * `USJetpackAbility` member (the dash has `Actions` instead).
  */
 
+import { abilityDetail } from './ability_detail';
 import { parseRichCurve, type RichCurve } from './rich_curve';
 
 const ABILITY_PREFIX = 'OBJID_Ability::';
@@ -38,23 +39,23 @@ export function findJetpackEntry(
   abilities: Readonly<Record<string, unknown>>,
   characterModules: Readonly<Record<string, unknown>>,
   chassisId: string
-): { id: string; misc: Raw } {
+): { id: string; detail: Raw } {
   const chassis = characterModules[chassisId] as Raw | undefined;
   if (!chassis)
     throw new Error(`Chassis ${chassisId}: not in CharacterModule.json`);
   const refs = chassis.abilities_refs;
   if (!Array.isArray(refs))
     throw new Error(`Chassis ${chassisId}: no abilities_refs`);
-  const found: { id: string; misc: Raw }[] = [];
+  const found: { id: string; detail: Raw }[] = [];
   for (const ref of refs) {
     if (typeof ref !== 'string' || !ref.startsWith(ABILITY_PREFIX)) continue;
     const id = ref.slice(ABILITY_PREFIX.length);
     const entry = abilities[id] as Raw | undefined;
     if (!entry)
       throw new Error(`Chassis ${chassisId}: ${id} not in Ability.json`);
-    const misc = entry.misc as Raw | undefined;
-    if (misc && typeof misc === 'object' && 'JumpTime' in misc)
-      found.push({ id, misc });
+    const detail = abilityDetail(entry);
+    if (detail && typeof detail === 'object' && 'JumpTime' in detail)
+      found.push({ id, detail });
   }
   if (found.length !== 1)
     throw new Error(
@@ -70,13 +71,17 @@ export function parseJetpackAirControl(
   characterModules: Readonly<Record<string, unknown>>,
   chassisId: string
 ): JetpackAirControl {
-  const { id, misc } = findJetpackEntry(abilities, characterModules, chassisId);
-  const override = misc.bOverrideAirControl === true;
+  const { id, detail } = findJetpackEntry(
+    abilities,
+    characterModules,
+    chassisId
+  );
+  const override = detail.bOverrideAirControl === true;
   const num = (field: string): number => {
-    const value = misc[field];
+    const value = detail[field];
     if (typeof value !== 'number' || !Number.isFinite(value))
       throw new Error(
-        `Ability.json ${id}.misc.${field}: missing or not a number`
+        `Ability.json ${id}.detail.${field}: missing or not a number`
       );
     return value;
   };
@@ -148,26 +153,30 @@ export function parseJetpack(
   characterModules: Readonly<Record<string, unknown>>,
   chassisId: string
 ): JetpackData {
-  const { id, misc } = findJetpackEntry(abilities, characterModules, chassisId);
+  const { id, detail } = findJetpackEntry(
+    abilities,
+    characterModules,
+    chassisId
+  );
   const defaulted: string[] = [];
   const num = (field: keyof typeof JETPACK_CPP_DEFAULTS): number => {
-    const value = misc[field];
+    const value = detail[field];
     if (value === undefined) {
       defaulted.push(field);
       return JETPACK_CPP_DEFAULTS[field] as number;
     }
     if (typeof value !== 'number' || !Number.isFinite(value))
-      throw new Error(`Ability.json ${id}.misc.${field}: not a number`);
+      throw new Error(`Ability.json ${id}.detail.${field}: not a number`);
     return value;
   };
-  const rawMode = misc.JumpMovementMode;
+  const rawMode = detail.JumpMovementMode;
   if (rawMode === undefined) defaulted.push('JumpMovementMode');
   const mode = String(rawMode ?? JETPACK_CPP_DEFAULTS.JumpMovementMode);
   if (mode !== 'MOVE_Falling')
     throw new Error(
-      `Ability.json ${id}.misc.JumpMovementMode: ${mode} is not ported (only MOVE_Falling)`
+      `Ability.json ${id}.detail.JumpMovementMode: ${mode} is not ported (only MOVE_Falling)`
     );
-  const rawCurve = misc.VerticalAccelerationForceCurve as
+  const rawCurve = detail.VerticalAccelerationForceCurve as
     | { FloatCurve?: unknown }
     | undefined;
   let curve: RichCurve | null = null;
@@ -176,11 +185,11 @@ export function parseJetpack(
   } else {
     if (!rawCurve || typeof rawCurve !== 'object' || !rawCurve.FloatCurve)
       throw new Error(
-        `Ability.json ${id}.misc.VerticalAccelerationForceCurve: no FloatCurve`
+        `Ability.json ${id}.detail.VerticalAccelerationForceCurve: no FloatCurve`
       );
     curve = parseRichCurve(
       { EditorCurveData: rawCurve.FloatCurve },
-      `Ability.json ${id}.misc.VerticalAccelerationForceCurve`
+      `Ability.json ${id}.detail.VerticalAccelerationForceCurve`
     );
   }
   const entry = abilities[id] as Raw;

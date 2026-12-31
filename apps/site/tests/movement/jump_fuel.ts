@@ -162,16 +162,19 @@ describe('Jump Jet data (Ability.json, findings step 5 table)', () => {
 
   it('fills an absent field from the C++ constructor and rejects MOVE_Flying', () => {
     const abilities = {
-      X: { misc: { JumpTime: 0.5, JumpMovementMode: 'MOVE_Falling' } },
+      X: { detail: { JumpTime: 0.5, JumpMovementMode: 'MOVE_Falling' } },
     };
     const modules = { C: { abilities_refs: ['OBJID_Ability::X'] } };
     const j = parseJetpack(abilities, modules, 'C');
+    // Data published before the rename has `misc`.
+    const old = { X: { misc: abilities.X.detail } };
+    expect(parseJetpack(old, modules, 'C')).toEqual(j);
     expect(j.jumpTime).toBe(0.5);
     expect(j.jumpFuelCost).toBe(JETPACK_CPP_DEFAULTS.JumpFuelCost);
     expect(j.verticalAccelerationForceCurve).toBeNull();
     expect(j.defaulted).toContain('VerticalAccelerationForceCurve');
     expect(() =>
-      parseJetpack({ X: { misc: { JumpTime: 0.5 } } }, modules, 'C')
+      parseJetpack({ X: { detail: { JumpTime: 0.5 } } }, modules, 'C')
     ).toThrow(/MOVE_Flying is not ported/);
   });
 

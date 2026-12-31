@@ -46,18 +46,18 @@ export interface BurstData {
   defaulted: string[];
 }
 
-/** The burst's values from its ability entry's `misc`. */
-export function parseBurst(id: string, misc: Raw): BurstData {
-  const where = `Ability.json ${id}.misc`;
+/** The burst's values from its ability entry's `detail`. */
+export function parseBurst(id: string, detail: Raw): BurstData {
+  const where = `Ability.json ${id}.detail`;
   const defaulted: string[] = [];
   const num = (field: string): number => {
-    const value = misc[field];
+    const value = detail[field];
     if (typeof value !== 'number' || !Number.isFinite(value))
       throw new Error(`${where}.${field}: missing or not a number`);
     return value;
   };
   const absent = (field: keyof typeof BURST_CPP_DEFAULTS): boolean => {
-    if (misc[field] !== undefined) return false;
+    if (detail[field] !== undefined) return false;
     defaulted.push(field);
     return true;
   };
@@ -68,7 +68,7 @@ export function parseBurst(id: string, misc: Raw): BurstData {
     field: 'bEnableMonowheelTakeoff' | 'bOverrideWalkableFloorAngle'
   ): boolean => {
     if (absent(field)) return BURST_CPP_DEFAULTS[field];
-    const value = misc[field];
+    const value = detail[field];
     if (typeof value !== 'boolean')
       throw new Error(`${where}.${field}: not a boolean`);
     return value;
