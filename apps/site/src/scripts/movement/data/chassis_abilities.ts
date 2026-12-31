@@ -14,6 +14,7 @@
  * `USNitroAbility`). Anything else is listed as not ported, with its
  * name, so drive mode can say what the robot lacks.
  */
+import { abilityDetail } from './ability_detail';
 import {
   parseJetpack,
   type JetpackAirControl,
@@ -61,31 +62,31 @@ export function parseChassisAbilities(
     const entry = abilities[id] as Raw | undefined;
     if (!entry)
       throw new Error(`Chassis ${chassisId}: ${id} not in Ability.json`);
-    const misc = (entry.misc ?? {}) as Raw;
+    const detail = abilityDetail(entry) ?? {};
     // Each parser checks that the chassis has exactly one entry of its
     // kind (at most one Glide), so the kinds below cannot repeat.
-    if ('JumpTime' in misc)
+    if ('JumpTime' in detail)
       out.push({
         kind: 'jetpack',
         data: parseJetpack(abilities, characterModules, chassisId),
       });
-    else if ('Actions' in misc)
+    else if ('Actions' in detail)
       out.push({
         kind: 'dash',
         data: parseDash(abilities, characterModules, chassisId),
       });
-    else if ('GroundAction' in misc) {
+    else if ('GroundAction' in detail) {
       const data = parseMultiJump(abilities, characterModules, chassisId);
       if (!data) throw new Error(`Chassis ${chassisId}: ${id} not parsed`);
       out.push({ kind: 'glide', data });
-    } else if ('LevitationHeight' in misc) {
+    } else if ('LevitationHeight' in detail) {
       if (out.some((a) => a.kind === 'vault'))
         throw new Error(`Chassis ${chassisId}: more than one Pneumatic Vault`);
-      out.push({ kind: 'vault', data: parseVault(id, misc) });
-    } else if ('MaxSpeedMultiplier' in misc) {
+      out.push({ kind: 'vault', data: parseVault(id, detail) });
+    } else if ('MaxSpeedMultiplier' in detail) {
       if (out.some((a) => a.kind === 'burst'))
         throw new Error(`Chassis ${chassisId}: more than one Throttle Burst`);
-      out.push({ kind: 'burst', data: parseBurst(id, misc) });
+      out.push({ kind: 'burst', data: parseBurst(id, detail) });
     } else {
       const name = (entry.name as { en?: unknown } | undefined)?.en;
       out.push({

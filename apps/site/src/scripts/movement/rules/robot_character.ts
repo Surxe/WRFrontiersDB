@@ -372,7 +372,7 @@ export class RobotCharacter {
         name: 'Glide Thrusters',
         value: `${g.state}${running ? ` (${running === g.groundAction ? 'ground' : 'air'} action, ${running.elapsed.toFixed(2)} of ${running.data.duration} s)` : ''}; ${g.airJumps} air jumps since landing; ground jump costs ${ground.fuelUsageOnStart}, air jump ${air.fuelUsageOnStart} x [${penalty.join(', ') || '1'}] by count (next ${g.cost(true)})`,
         source: 'data',
-        note: `Ability.json ${d.id} misc.GroundAction / InAirAction (the continuous force by vertical speed for Duration, the start impulse curve; findings/parser-glide-actions-2026-12-15.md, findings/4l-3-glide-2026-12-16.md)${defaulted}`,
+        note: `Ability.json ${d.id} detail.GroundAction / InAirAction (the continuous force by vertical speed for Duration, the start impulse curve; findings/parser-glide-actions-2026-12-15.md, findings/4l-3-glide-2026-12-16.md)${defaulted}`,
       },
       {
         name: 'Glide delays',

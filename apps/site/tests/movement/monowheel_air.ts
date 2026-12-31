@@ -22,6 +22,7 @@ import {
 } from '../../src/scripts/movement/engine/hit';
 import { ledgeLaunchVelocity } from '../../src/scripts/movement/rules/monowheel';
 import { deltaRotationYaw } from '../../src/scripts/movement/rules/rotation';
+import { abilityDetail } from '../../src/scripts/movement/data/ability_detail';
 import { parseBurst } from '../../src/scripts/movement/data/burst_ability';
 import { parseMovementType } from '../../src/scripts/movement/data/movement_type';
 import type { MovementSession } from '../../src/scripts/movement/session';
@@ -42,7 +43,7 @@ import {
 const table = (name: string) =>
   JSON.parse(
     fs.readFileSync(path.join(DATA, 'Objects', `${name}.json`), 'utf-8')
-  ) as Record<string, { misc: Record<string, unknown> }>;
+  ) as Record<string, Record<string, unknown>>;
 
 const HELIOS = 'BP_Module_Helios_Chassis.0';
 const KUMO = 'BP_Module_Kumo_Chassis.0';
@@ -94,12 +95,14 @@ describe('Throttle Burst (USNitroAbility)', () => {
   });
 
   it('fails loudly on a missing multiplier, and reads a stored default', () => {
-    const { misc } = table('Ability')['BP_Module_Helios_Chassis.2'];
+    const detail = abilityDetail(
+      table('Ability')['BP_Module_Helios_Chassis.2']
+    )!;
     expect(() =>
-      parseBurst('x', { ...misc, MaxAccelerationMultiplier: undefined })
+      parseBurst('x', { ...detail, MaxAccelerationMultiplier: undefined })
     ).toThrow(/MaxAccelerationMultiplier/);
     expect(
-      parseBurst('x', { ...misc, bOverrideWalkableFloorAngle: false })
+      parseBurst('x', { ...detail, bOverrideWalkableFloorAngle: false })
         .walkableFloorAngle
     ).toBeNull();
   });

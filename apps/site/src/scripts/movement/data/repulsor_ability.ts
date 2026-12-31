@@ -3,7 +3,7 @@
  * OnActions`): the values its kickback on the owner runs on. Static read of
  * build 5886399475557598571, findings/repulsor-2026-12-07.md:
  *
- * - `Objects/Ability.json` `BP_Ability_Repulsor.2` `misc`: `ImpulsePower`,
+ * - `Objects/Ability.json` `BP_Ability_Repulsor.2` `detail`: `ImpulsePower`,
  *   `VerticalImpulsePowerRatio`, `MinVerticalImpulsePower` (Blueprint
  *   doubles) and `bSyncOwnerKickbackFromProjectileAndScaler` (`+0x478`).
  * - With that flag set, the ability's init (vtable slot 98, `0x145326a20`)
@@ -20,6 +20,8 @@
  * Charges (`MaxCharges` 3) and the cooldown are read but not ported:
  * drive mode keeps the gear always ready (Ethan, 2026-12-07).
  */
+
+import { abilityDetail } from './ability_detail';
 /** float32 rounding (data/ imports nothing else from movement/). */
 const f32 = Math.fround;
 
@@ -120,23 +122,23 @@ export function parseRepulsor(
     );
   const id = String(refs[0]).replace(ABILITY_PREFIX, '');
   const entry = abilities[id] as Raw | undefined;
-  const misc = entry?.misc as Raw | undefined;
-  if (!misc) throw new Error(`Ability.json ${id}: no misc`);
-  const label = `Ability.json ${id}.misc`;
+  const detail = abilityDetail(entry);
+  if (!detail) throw new Error(`Ability.json ${id}: no detail`);
+  const label = `Ability.json ${id}.detail`;
   const base = {
-    impulsePower: num(misc.ImpulsePower, `${label}.ImpulsePower`),
+    impulsePower: num(detail.ImpulsePower, `${label}.ImpulsePower`),
     verticalImpulsePowerRatio: num(
-      misc.VerticalImpulsePowerRatio,
+      detail.VerticalImpulsePowerRatio,
       `${label}.VerticalImpulsePowerRatio`
     ),
     minVerticalImpulsePower: num(
-      misc.MinVerticalImpulsePower,
+      detail.MinVerticalImpulsePower,
       `${label}.MinVerticalImpulsePower`
     ),
   };
   // USSpawnProjectileAbility_OnActions' constructor (0x145226f90) clears it.
   const syncWithScaler =
-    misc.bSyncOwnerKickbackFromProjectileAndScaler === true;
+    detail.bSyncOwnerKickbackFromProjectileAndScaler === true;
 
   const [moduleId, raw] = mountingModule(modules, REPULSOR_CHARACTER_MODULE);
   const scalars = raw.module_scalars as Raw | undefined;

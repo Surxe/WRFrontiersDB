@@ -19,6 +19,8 @@
  *   activation") fail loudly: they are not ported (MVP session 5).
  */
 
+import { abilityDetail } from './ability_detail';
+
 const ABILITY_PREFIX = 'OBJID_Ability::';
 
 type Raw = Record<string, unknown>;
@@ -129,23 +131,23 @@ export function findDashEntry(
   abilities: Readonly<Record<string, unknown>>,
   characterModules: Readonly<Record<string, unknown>>,
   chassisId: string
-): { id: string; entry: Raw; misc: Raw } {
+): { id: string; entry: Raw; detail: Raw } {
   const chassis = characterModules[chassisId] as Raw | undefined;
   if (!chassis)
     throw new Error(`Chassis ${chassisId}: not in CharacterModule.json`);
   const refs = chassis.abilities_refs;
   if (!Array.isArray(refs))
     throw new Error(`Chassis ${chassisId}: no abilities_refs`);
-  const found: { id: string; entry: Raw; misc: Raw }[] = [];
+  const found: { id: string; entry: Raw; detail: Raw }[] = [];
   for (const ref of refs) {
     if (typeof ref !== 'string' || !ref.startsWith(ABILITY_PREFIX)) continue;
     const id = ref.slice(ABILITY_PREFIX.length);
     const entry = abilities[id] as Raw | undefined;
     if (!entry)
       throw new Error(`Chassis ${chassisId}: ${id} not in Ability.json`);
-    const misc = entry.misc as Raw | undefined;
-    if (misc && typeof misc === 'object' && 'Actions' in misc)
-      found.push({ id, entry, misc });
+    const detail = abilityDetail(entry);
+    if (detail && typeof detail === 'object' && 'Actions' in detail)
+      found.push({ id, entry, detail });
   }
   if (found.length !== 1)
     throw new Error(
@@ -222,14 +224,14 @@ export function parseDash(
   characterModules: Readonly<Record<string, unknown>>,
   chassisId: string
 ): DashData {
-  const { id, entry, misc } = findDashEntry(
+  const { id, entry, detail } = findDashEntry(
     abilities,
     characterModules,
     chassisId
   );
   const label = `Ability.json ${id}`;
   const defaulted: string[] = [];
-  for (const key of Object.keys(misc)) {
+  for (const key of Object.keys(detail)) {
     if (
       key === 'Actions' ||
       key === 'InitialDuration' ||
@@ -238,27 +240,27 @@ export function parseDash(
     )
       continue;
     if (key in BASE_ABILITY_FIXED) {
-      if (misc[key] !== BASE_ABILITY_FIXED[key])
+      if (detail[key] !== BASE_ABILITY_FIXED[key])
         throw new Error(
-          `${label}.misc.${key}: ${JSON.stringify(misc[key])} is not ported (only ${JSON.stringify(BASE_ABILITY_FIXED[key])})`
+          `${label}.detail.${key}: ${JSON.stringify(detail[key])} is not ported (only ${JSON.stringify(BASE_ABILITY_FIXED[key])})`
         );
       continue;
     }
-    throw new Error(`${label}.misc.${key}: unknown dash field`);
+    throw new Error(`${label}.detail.${key}: unknown dash field`);
   }
   const num = (field: keyof typeof DASH_CPP_DEFAULTS): number => {
-    const value = misc[field];
+    const value = detail[field];
     if (value === undefined) {
       defaulted.push(field);
       return DASH_CPP_DEFAULTS[field];
     }
     if (typeof value !== 'number' || !Number.isFinite(value))
-      throw new Error(`${label}.misc.${field}: not a number`);
+      throw new Error(`${label}.detail.${field}: not a number`);
     return value;
   };
-  const initialDuration = misc.InitialDuration;
+  const initialDuration = detail.InitialDuration;
   if (typeof initialDuration !== 'number' || !Number.isFinite(initialDuration))
-    throw new Error(`${label}.misc.InitialDuration: missing or not a number`);
+    throw new Error(`${label}.detail.InitialDuration: missing or not a number`);
   const rawCooldown = entry.cooldown as Raw | undefined;
   if (!rawCooldown || typeof rawCooldown.Cooldown !== 'number')
     throw new Error(`${label}.cooldown.Cooldown: missing or not a number`);
@@ -267,9 +269,9 @@ export function parseDash(
       throw new Error(
         `${label}.cooldown.${key}: not ported (the C++ default CooldownPolicy 0, cooldown from activation, is)`
       );
-  const rawActions = misc.Actions;
+  const rawActions = detail.Actions;
   if (!Array.isArray(rawActions) || rawActions.length === 0)
-    throw new Error(`${label}.misc.Actions: missing or empty`);
+    throw new Error(`${label}.detail.Actions: missing or empty`);
   return {
     id,
     usageFuelCost: num('UsageFuelCost'),
@@ -280,7 +282,7 @@ export function parseDash(
     initialDuration,
     cooldown: rawCooldown.Cooldown,
     actions: rawActions.map((a, i) =>
-      parseAction(a, i, `${label}.misc.Actions[${i}]`)
+      parseAction(a, i, `${label}.detail.Actions[${i}]`)
     ),
     defaulted,
   };
