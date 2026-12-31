@@ -39,6 +39,7 @@ parser:
 models:
   - *python
   - 'packages/models/**'
+  - 'apps/site/src/pages/**'   # its folders are compared with the route table
 
 site:
   - *ci

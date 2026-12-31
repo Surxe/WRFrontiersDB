@@ -1,4 +1,6 @@
-"""The shape of the objects the Parser writes (ADR-0010, ADR-0011)."""
+"""The shape of the objects the Parser writes (ADR-0010, ADR-0011).
+
+Beside the models: `routes`, where objects have their page, and `release`, the data release id."""
 
 from collections.abc import Mapping
 from typing import Any
