@@ -81,6 +81,10 @@ export interface MeshSkin {
   /** The few vertices that follow several bones, heaviest first:
    * `[vertex, bone, weight, bone, weight, ...]`. */
   blends: number[][];
+  /** The bones the mesh is bound to in another pose than the model's, with
+   * that pose: `[bone, m11, m12, m13, m14, m21, ...]`, three rows, in
+   * component space. */
+  bind?: number[][];
 }
 
 export interface ModelMesh {

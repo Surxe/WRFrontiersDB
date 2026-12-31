@@ -103,7 +103,8 @@ describe('the settings', () => {
       expect(s.flying.lean).toEqual([1, 1, 1]);
       expect(s.groundJump.scale).toBe(650);
       expect(s.inAirJump.scale).toBe(650);
-      expect(s.legs).toBeNull();
+      // No four-legged Blueprint sets it: the constructor leaves 0.
+      expect(s.legs.idleStepLength).toBe(0);
     }
   );
 

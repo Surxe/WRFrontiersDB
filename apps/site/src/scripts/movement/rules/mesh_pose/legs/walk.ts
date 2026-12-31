@@ -30,7 +30,6 @@ import {
   halfWave,
   interpTo,
   mix,
-  RAD_TO_DEG,
   relativeRotation,
   rInterpTo,
   rotatorDelta,
@@ -52,11 +51,13 @@ export class LegWalk {
   /** Returns true when the step ended. */
   update(): boolean {
     this.updatePhase();
-    this.body.ratios.updateRunning({
-      velocity: this.body.input.velocity,
-      meshForward: quatRotateVector(this.body.mesh.Rotation, vec(1, 0, 0)),
-      maxSpeed: this.body.input.maxSpeed,
-    });
+    // Once an update, with the front pair.
+    if (this.body.current === 0)
+      this.body.ratios.updateRunning({
+        velocity: this.body.input.velocity,
+        share: this.body.runShare(),
+        maxSpeed: this.body.input.maxSpeed,
+      });
     this.aimStep();
     this.moveStepping();
     this.movePlanted();
@@ -66,7 +67,7 @@ export class LegWalk {
   /** `0x1453c5d60`: the distance walked over the step's length. */
   private updatePhase(): void {
     const { body } = this;
-    const { step, stepLength, ratios } = body;
+    const { step, stepLength } = body;
     const foot = body.standing;
     const back = body.limitReach(
       addScaled(foot.now.Translation, body.velocityDirection, -stepLength),
@@ -81,28 +82,16 @@ export class LegWalk {
     let advance = f32(
       Math.abs(f32(clamp01(safeDivide(step.travelled, length))) - step.phase)
     );
-    if (!body.input.teleported) {
-      // Virtual 153: turning back against the input hurries the step.
-      const against = clamp01(
-        -(
-          body.moveInput.x * body.velocityDirection.x +
-          body.moveInput.y * body.velocityDirection.y +
-          body.moveInput.z * body.velocityDirection.z
-        )
-      );
-      const rate =
-        against + ratios.running * 3 + (1 - safeDivide(length, stepLength)) + 1;
-      advance = Math.max(Math.min(advance, f32(rate * body.input.dt)), 0);
-    }
+    if (!body.input.teleported) advance = body.limitAdvance(advance, length);
     body.setPhase(clamp01(step.phase + advance));
   }
 
-  /** `0x145387aa0`: ahead of the hip by half a step, and by what is left of
+  /** `0x145387aa0`: ahead of the hip by half a step (virtual 150), and by what is left of
    * the stride; stopped by walls. */
   private stridePoint(foot: Foot): Vec3 {
     const { body } = this;
     const { stepLength } = body;
-    const half = scale(body.realDirection, stepLength * 0.5);
+    const half = scale(body.realDirection, stepLength * body.strideAhead(foot));
     const rest = scale(
       safeNormal(half),
       stepLength *
@@ -135,20 +124,12 @@ export class LegWalk {
       reach
     );
     const target = transform(
-      rotatorQuat(body.onSurface(hit.normal, this.stepYaw())),
+      rotatorQuat(body.onSurface(hit.normal, body.stepYaw(foot))),
       vec(place.x, place.y, body.limitHeight(place.z))
     );
     foot.target = body.jumps.active
       ? target
       : tInterpTo(foot.target, target, body.input.dt, 5);
-  }
-
-  /** Virtual 163: the stepping foot turns with the input, going forward. */
-  private stepYaw(): number {
-    const { body } = this;
-    if (!(body.moveInput.x > 0)) return 0;
-    const yaw = Math.asin(clamp(body.moveInput.y, -1, 1)) * RAD_TO_DEG;
-    return body.limitYaw(f32(yaw), body.step.right);
   }
 
   /** Virtual 155 (`0x1453b8890`). */
@@ -179,7 +160,7 @@ export class LegWalk {
       body.footPath(foot, settings.legs.runningFoot, step.phase),
       ratios.running
     );
-    const ahead = clamp01(body.realDirection.x);
+    const ahead = clamp01(body.forwardness);
     place = addScaled(
       place,
       path,

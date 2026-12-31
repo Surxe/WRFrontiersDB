@@ -127,7 +127,8 @@ export class LegPelvis {
     );
   }
 
-  /** Virtual 154 (`0x1453c2080`): toward the standing foot at mid-step. */
+  /** Virtual 154 (`0x1453c2080`): toward the standing foot at mid-step
+   * (between the front and the back one on four legs). */
   updateFromFeet(): void {
     const { body } = this;
     const { absolute, running, flyAlpha } = body.ratios;
@@ -143,7 +144,7 @@ export class LegPelvis {
       s.fromFeetScale *
       (1 - flyAlpha);
     this.fromFeet.update(
-      scale(body.standing.now.Translation, weight),
+      scale(body.leanPoint(), weight),
       s.fromFeetSpring[0],
       s.fromFeetSpring[1],
       body.input.dt,

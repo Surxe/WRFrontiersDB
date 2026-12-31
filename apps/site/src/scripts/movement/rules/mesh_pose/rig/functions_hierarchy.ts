@@ -25,6 +25,7 @@ import {
 } from '../../../math/spring';
 import {
   axisAngle,
+  equivalentEuler,
   eulerFromQuat,
   IDENTITY_TRANSFORM,
   inverseTransformPosition,
@@ -55,12 +56,14 @@ import {
   size,
   SMALL_NUMBER,
   sub,
+  UP,
   vec,
   ZERO,
   type Vec3,
 } from '../../../math/vec';
 import type { RigHierarchy } from './hierarchy';
 import type { FunctionTable, Operand, RunningRig } from './operand';
+import { solveCcdIk } from './ccd_ik';
 import { isLength, solveBasicTwoBoneIk } from './two_bone_ik';
 import { NO_KEY } from './values';
 
@@ -351,15 +354,30 @@ const parentConstraint: FunctionTable[string] = (o, { hierarchy: h }) => {
   };
 };
 
+/** The angles about some axes from one rotation and about the rest from
+ * another, by whichever of the first's two sets of angles is nearer. */
+function filterTurn(
+  turn: Quat,
+  old: Quat,
+  axes: AxisFilter,
+  order: EulerOrder
+): Quat {
+  const from = eulerFromQuat(old, order);
+  const to = eulerFromQuat(turn, order);
+  const other = equivalentEuler(to, order);
+  const apart = ({ x, y, z }: Vec3): number =>
+    f32(Math.abs(x - from.x) + Math.abs(y - from.y) + Math.abs(z - from.z));
+  const nearer = apart(to) < apart(other) ? to : other;
+  return quatFromEuler(filtered(axes, nearer, from), order);
+}
+
 const aimConstraint: FunctionTable[string] = (o, { hierarchy: h }) => {
   const [child, maintainOffset, filter, aimAxis, upAxis] = o;
-  const [worldUp, parents, , weight] = o.slice(5);
+  const [worldUp, parents, advanced, weight] = o.slice(5);
   return () => {
     const w = weight.number();
     const index = h.find(child.key());
     if (w < KINDA_SMALL_NUMBER || index < 0) return;
-    if (!filtersNothing(filter.get() as AxisFilter))
-      throw new Error('AimConstraintLocalSpaceOffset: filters unsupported');
     const used = weightedParents(h, parents.get() as never);
     if (used.length === 0) return;
     const up = worldUp.get() as {
@@ -417,6 +435,13 @@ const aimConstraint: FunctionTable[string] = (o, { hierarchy: h }) => {
       const [aimed, start] = solve(true);
       rotation = quatMul(rotation, quatMul(quatInverse(aimed), start.Rotation));
     }
+    const axes = filter.get() as AxisFilter;
+    if (!filtersNothing(axes)) {
+      const { RotationOrderForFilter: order } = advanced.get() as {
+        RotationOrderForFilter: EulerOrder;
+      };
+      rotation = filterTurn(rotation, old.Rotation, axes, order);
+    }
     let local: Transform = { ...old, Rotation: rotation };
     if (w < 1 - KINDA_SMALL_NUMBER) local = lerpTransform(old, local, w);
     if (offset) local = normalizeRotation(transformRelative(local, offset));
@@ -453,8 +478,9 @@ const twoBoneIk: FunctionTable[string] = (o, { hierarchy: h }) => {
     const c = h.find(effectorItem.key());
     const w = weight.number();
     if (a < 0 || b < 0 || w <= SMALL_NUMBER) return;
-    if (secondaryWeight.number() !== 1)
-      throw new Error('TwoBoneIK: a secondary axis weight other than 1');
+    const rollWeight = secondaryWeight.number();
+    if (rollWeight !== 1 && rollWeight !== 0)
+      throw new Error('TwoBoneIK: a secondary axis weight other than 0 or 1');
     const pole = inSpace(
       h,
       poleVector.vector(),
@@ -481,7 +507,8 @@ const twoBoneIk: FunctionTable[string] = (o, { hierarchy: h }) => {
         enabled: stretch.get() as boolean,
         startRatio: stretchStart.number(),
         maxRatio: stretchMax.number(),
-      }
+      },
+      rollWeight === 1
     );
     if (w < f32(1 - SMALL_NUMBER)) {
       const blend = (index: number, t: Transform): Transform => ({
@@ -500,6 +527,48 @@ const twoBoneIk: FunctionTable[string] = (o, { hierarchy: h }) => {
     h.setGlobal(a, ta, children);
     h.setGlobal(b, tb, children);
     if (c >= 0) h.setGlobal(c, tc, children);
+  };
+};
+
+/** CCDIKItemArray (RigUnit_CCDIK.cpp): the chain is the items under the
+ * first one's parent, which stays. */
+const ccdIk: FunctionTable[string] = (o, { hierarchy: h }) => {
+  const [items, effector, precision, weight, maxIterations] = o;
+  const [fromTail, baseLimit, limits, affectChildren] = o.slice(5);
+  return () => {
+    if (weight.number() !== 1)
+      throw new Error('CCDIKItemArray: a weight other than 1');
+    const keys = items.get() as string[];
+    if (keys.length === 0) return;
+    const chain = [h.parentKey(h.find(keys[0])), ...keys].map((key) =>
+      h.find(key)
+    );
+    if (chain.includes(-1))
+      throw new Error('CCDIKItemArray: an item the rig does not have');
+    const limitOf = new Map(
+      (limits.get() as { Item: string; Limit: number }[]).map((l) => [
+        h.find(l.Item),
+        l.Limit,
+      ])
+    );
+    const target = effector.transform();
+    const children = affectChildren.get() as boolean;
+    const solved = solveCcdIk(
+      chain.map((index) => ({
+        global: h.getGlobal(index),
+        local: h.getLocal(index),
+        limit: limitOf.get(index) ?? baseLimit.number(),
+      })),
+      target.Translation,
+      {
+        precision: precision.number(),
+        maxIterations: maxIterations.number(),
+        fromTail: fromTail.get() as boolean,
+        limited: limitOf.size > 0,
+      }
+    );
+    solved?.forEach((t, i) => h.setGlobal(chain[i], t, children));
+    h.setGlobal(chain[chain.length - 1], target, children);
   };
 };
 
@@ -565,6 +634,16 @@ const spring =
       if (kind.velocity) velocity.set(kind.velocity(s.spring));
     };
   };
+
+/** What a collection looks for: bones, controls, or (null) elements of any type.
+ * ERigElementType::First is an alias of Bone. */
+function searchedType(type: Operand): 'bone' | 'control' | null {
+  const wanted = type.get();
+  if (wanted === 'Control') return 'control';
+  if (wanted !== 'First' && wanted !== 'All')
+    throw new Error(`a collection of ${String(wanted)} is unsupported`);
+  return wanted === 'First' ? 'bone' : null;
+}
 
 export const HIERARCHY_FUNCTIONS: FunctionTable = {
   // The events an entry starts with.
@@ -669,13 +748,25 @@ export const HIERARCHY_FUNCTIONS: FunctionTable = {
       const index = hierarchy.find(child.key());
       parent.set(index < 0 ? NO_KEY : hierarchy.parentKey(index));
     },
+  // The items are the array itself; nothing to do.
+  FRigUnit_Item: nothing,
+  FRigUnit_ItemArray: nothing,
+  FRigUnit_CollectionChildrenArray:
+    ([parent, recursive, includeParent, type, items], { hierarchy }) =>
+    () => {
+      if (recursive.get() || includeParent.get())
+        throw new Error('CollectionChildrenArray: only the children');
+      const index = hierarchy.find(parent.key());
+      items.set(
+        index < 0 ? [] : hierarchy.childKeys(index, searchedType(type))
+      );
+    },
   FRigUnit_CollectionNameSearchArray:
     ([name, type, items], { hierarchy }) =>
     () => {
-      // ERigElementType::First is an alias of Bone.
-      if (type.get() !== 'First')
-        throw new Error('CollectionNameSearchArray: only bones');
-      items.set(hierarchy.searchByName(name.get() as string, 'bone'));
+      items.set(
+        hierarchy.searchByName(name.get() as string, searchedType(type))
+      );
     },
 
   FRigUnit_GetControlFloat:
@@ -716,18 +807,24 @@ export const HIERARCHY_FUNCTIONS: FunctionTable = {
     () => {
       const index = hierarchy.find(`control:${name.get() as string}`);
       if (index < 0) return;
-      if (
-        space.get() !== 'LocalSpace' ||
-        hierarchy.control(index).type !== 'position'
-      )
-        throw new Error('SetControlVector: only a local position');
-      hierarchy.setLocal(index, {
-        ...IDENTITY_TRANSFORM,
-        Translation: scale(
-          value.vector(),
-          Math.min(Math.max(weight.number(), 0), 1)
-        ),
-      });
+      if (hierarchy.control(index).type !== 'position')
+        throw new Error('SetControlVector: only a position');
+      const global = space.get() === 'GlobalSpace';
+      const old = global ? hierarchy.getGlobal(index) : IDENTITY_TRANSFORM;
+      const w = weight.number();
+      const t = {
+        ...old,
+        Translation:
+          Math.abs(w - 1) <= SMALL_NUMBER
+            ? value.vector()
+            : lerp(
+                old.Translation,
+                value.vector(),
+                Math.min(Math.max(w, 0), 1)
+              ),
+      };
+      if (global) hierarchy.setGlobal(index, t);
+      else hierarchy.setLocal(index, t);
     },
   FRigUnit_SetControlRotator:
     ([name, weight, value, space], { hierarchy }) =>
@@ -753,6 +850,26 @@ export const HIERARCHY_FUNCTIONS: FunctionTable = {
   FRigUnit_AimConstraintLocalSpaceOffset: aimConstraint,
   FRigUnit_ParentConstraint: parentConstraint,
   FRigUnit_TwoBoneIKSimplePerItem: twoBoneIk,
+  FRigUnit_CCDIKItemArray: ccdIk,
+  FRigUnit_SphereTraceByTraceChannel: ([start, end, channel, ...rest], rig) => {
+    const [radius, isHit, location, normal] = rest;
+    return () => {
+      // The project's first trace channel: ECC_Visibility.
+      if (channel.get() !== 'TraceTypeQuery1')
+        throw new Error('SphereTraceByTraceChannel: only Visibility');
+      const hit =
+        rig.trace?.(start.vector(), end.vector(), radius.number()) ?? null;
+      isHit.set(hit !== null);
+      location.set(hit?.point ?? ZERO);
+      normal.set(hit?.normal ?? UP);
+    };
+  },
+  // The game's own (`0x1452065f0`): the world's type is Editor. Not in a
+  // match.
+  FSRigUnit_IsEditorWorld:
+    ([result]) =>
+    () =>
+      result.set(false),
 
   FRigUnit_SpringInterpV2: spring({
     newState: newFloatSpringState,

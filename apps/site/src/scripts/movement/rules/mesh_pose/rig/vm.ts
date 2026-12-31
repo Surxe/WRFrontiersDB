@@ -19,7 +19,7 @@ import { f32, type Vec3 } from '../../../math/vec';
 import { HIERARCHY_FUNCTIONS } from './functions_hierarchy';
 import { MATH_FUNCTIONS } from './functions_math';
 import { RigHierarchy } from './hierarchy';
-import type { FunctionTable, Operand, RunningRig } from './operand';
+import type { FunctionTable, Operand, RigTrace, RunningRig } from './operand';
 import { decodeValue, getPath, NO_NAME, parsePath, setPath } from './values';
 
 /** Every function the interpreter has. */
@@ -60,6 +60,7 @@ interface Slice {
 export class RigVM implements RunningRig {
   readonly hierarchy: RigHierarchy;
   deltaTime = 0;
+  trace: RigTrace | null = null;
   private readonly variables: unknown[];
   private readonly variableIndex: ReadonlyMap<string, number>;
   private readonly work: unknown[];
@@ -111,10 +112,7 @@ export class RigVM implements RunningRig {
     this.states.set(register.register, states);
     return () => {
       const index = this.slices.at(-1)?.index ?? 0;
-      while (states.length <= index)
-        states.push(
-          states.length > 0 ? structuredClone(states.at(-1)!) : create()
-        );
+      while (states.length <= index) states.push(create());
       return states[index];
     };
   }

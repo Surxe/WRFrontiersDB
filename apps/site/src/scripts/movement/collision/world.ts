@@ -45,8 +45,9 @@ export interface QueryHit {
  *   and passes through invisible walls (`InvisibleWall` ignores the channel).
  *   The export has no bit for it: a collider counts when it blocks both the
  *   robot and the Visibility channel, which invisible walls do not.
+ * - `visibility`: ECC_Visibility, a leg rig's traces (Kernel's toes).
  */
-export type SweepChannel = 'pawn' | 'walking';
+export type SweepChannel = 'pawn' | 'walking' | 'visibility';
 
 export interface SweepOptions {
   /** Default `pawn`. */

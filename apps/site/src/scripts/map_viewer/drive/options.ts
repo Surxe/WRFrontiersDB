@@ -220,7 +220,7 @@ export function optionValues(options: DriveOptions): ValueProvenance[] {
             name: 'Legs',
             value: 'legs=1: stepped and posed',
             source: 'finding' as const,
-            note: "the game's leg stepping (USMasterChassisAnimInstance, read in full: findings/leg-live-2026-12-12.md) and the chassis's own Control Rig (findings/leg-rigs-2026-12-12.md). Not yet checked against the recordings. The hoses are rigid (the game swings them; accepted, Ethan 2026-12-12), the hitboxes stay in the reference pose, the torso's turn against the legs is not passed to the rig, and every floor counts as a plain one (no surface types in the export). Angler, Artemis, Garuda, Heike, Hitcher, Mesa and Wyrm draw their feet 9 to 41 cm off and Alpha its pelvis 250 cm high: their own rigs do that",
+            note: "the game's leg stepping (USMasterChassisAnimInstance, findings/leg-live-2026-12-12.md; four legs, findings/4l-5-legs-2026-12-31.md) and the chassis's own Control Rig (findings/leg-rigs-2026-12-12.md). Not yet checked against the recordings. The hoses are rigid (the game swings them; accepted, Ethan 2026-12-12), the hitboxes stay in the reference pose, the torso's turn against the legs is not passed to the rig, and every floor counts as a plain one (no surface types in the export). Angler, Artemis, Garuda, Heike, Hitcher, Mercury, Mesa and Wyrm draw their feet 9 to 41 cm off, Anansi, Nipper, Norna and Spire 27 to 100, and Alpha its pelvis 250 cm high: their own rigs do that",
           },
         ]
       : []),

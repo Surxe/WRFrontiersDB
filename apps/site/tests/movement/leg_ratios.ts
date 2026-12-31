@@ -19,13 +19,12 @@ const SETTINGS = {
   runningExtraMaxSpeedMultiplier: 1,
   flyStateBlendTime: 1.65,
 };
-const X = vec(1, 0, 0);
 
 interface RatiosInput {
   dt: number;
   velocity: Vec3;
   realVelocity: Vec3;
-  meshForward: Vec3;
+  share: number;
   maxSpeed: number;
   mode: LegMode;
 }
@@ -34,7 +33,7 @@ const input = (v: Vec3, over: Partial<RatiosInput> = {}): RatiosInput => ({
   dt: DT,
   velocity: v,
   realVelocity: v,
-  meshForward: X,
+  share: 1,
   maxSpeed: 2000,
   mode: 'walk' as const,
   ...over,
@@ -91,7 +90,9 @@ describe('leg ratios', () => {
     expect(at(vec(2000, 0, 0))).toBeCloseTo(0.5, 6);
     expect(at(vec(-2000, 0, 0))).toBeCloseTo(0.5, 6);
     expect(at(vec(2500, 0, 0))).toBe(1);
-    expect(at(vec(0, 2500, 0))).toBe(0);
+    // Two legs do not run sideways (LegBody.runShare).
+    update(r, input(vec(0, 2500, 0), { share: 0 }));
+    expect(r.running).toBe(0);
     at(vec(4000, 0, 0));
     expect(r.runningExcess).toBeCloseTo(1.5, 6);
     expect(r.runningExtra).toBeCloseTo(1, 6);

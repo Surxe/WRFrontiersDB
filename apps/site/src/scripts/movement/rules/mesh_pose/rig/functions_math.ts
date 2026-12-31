@@ -16,6 +16,7 @@ import {
   type Quat,
 } from '../../../math/quat';
 import {
+  axisAngle,
   eulerFromQuat,
   quatFromEuler,
   rigQuatBetweenVectors,
@@ -252,7 +253,22 @@ function clampLength(value: Vec3, min: number, max: number): Vec3 {
   return scale(scale(value, clamp(length, min, max)), 1 / length);
 }
 
+/** UE_PI is a float literal, wherever it ends up. */
+const UE_PI = f32(Math.PI);
+
+/** FQuat::ToAxisAndAngle, then back with a part of the angle. */
+function scaleTurn(q: Quat, factor: number): Quat {
+  const [x, y, z, w] = q;
+  const axis = vec(x, y, z);
+  const length = size(axis);
+  return axisAngle(
+    length * length < SMALL_NUMBER ? vec(1, 0, 0) : scale(axis, 1 / length),
+    f32(f32(2 * Math.acos(clamp(w, -1, 1))) * factor)
+  );
+}
+
 export const MATH_FUNCTIONS: FunctionTable = {
+  FRigVMFunction_MathBoolAnd: binary((a: boolean, b: boolean) => a && b),
   FRigVMFunction_MathBoolOr: binary((a: boolean, b: boolean) => a || b),
   FRigVMFunction_MathIntGreater: binary((a: number, b: number) => a > b),
   FRigVMFunction_MathIntLess: binary((a: number, b: number) => a < b),
@@ -277,8 +293,18 @@ export const MATH_FUNCTIONS: FunctionTable = {
     v < 0 ? 0 : Math.sqrt(v)
   ),
   FRigVMFunction_MathDoubleAbs: unary(Math.abs),
+  FRigVMFunction_MathDoubleSin: unary(Math.sin),
+  // Out of range is 0, with a warning.
+  FRigVMFunction_MathDoubleAcos: unary((v: number) =>
+    v >= -1 && v <= 1 ? Math.acos(v) : 0
+  ),
+  FRigVMFunction_MathDoubleConstPi:
+    ([result]) =>
+    () =>
+      result.set(UE_PI),
   FRigVMFunction_MathDoubleClamp: clampOp,
   FRigVMFunction_MathDoubleRemap: remap((v) => v),
+  FRigVMFunction_MathDoubleGreater: binary((a: number, b: number) => a > b),
   FRigVMFunction_MathDoubleLess: binary((a: number, b: number) => a < b),
   FRigVMFunction_MathDoubleIsNearlyZero: binary(
     (v: number, tolerance: number) =>
@@ -290,6 +316,8 @@ export const MATH_FUNCTIONS: FunctionTable = {
     () =>
       result.set(vec(x.number(), y.number(), z.number())),
   FRigVMFunction_MathVectorAdd: binary(add),
+  // The local vector, then its parent.
+  FRigVMFunction_MathVectorMakeAbsolute: binary(add),
   FRigVMFunction_MathVectorSub: binary(sub),
   FRigVMFunction_MathVectorScale: binary(scale),
   FRigVMFunction_MathVectorFloor: unary((v: Vec3) =>
@@ -325,6 +353,7 @@ export const MATH_FUNCTIONS: FunctionTable = {
   ),
   FRigVMFunction_MathQuaternionMul: binary((a: Quat, b: Quat) => quatMul(a, b)),
   FRigVMFunction_MathQuaternionInverse: unary((q: Quat) => quatInverse(q)),
+  FRigVMFunction_MathQuaternionScaleV2: binary(scaleTurn),
   FRigVMFunction_MathQuaternionRotateVector: binary(quatRotateVector),
 
   FRigVMFunction_MathTransformMake:
@@ -359,6 +388,12 @@ export const MATH_FUNCTIONS: FunctionTable = {
     },
 
   DISPATCH_RigVMDispatch_Constant: nothing,
+  // Of an element key only: from another key, whole.
+  DISPATCH_RigVMDispatch_MakeStruct: unary((v: unknown) => {
+    if (typeof v !== 'string')
+      throw new Error('MakeStruct: only an element key');
+    return v;
+  }),
   DISPATCH_RigVMDispatch_BreakStruct: unary((v: unknown) => v),
   DISPATCH_RigVMDispatch_If: ([condition, yes, no, result]) => {
     return () => result.set((condition.get() ? yes : no).get());
@@ -386,6 +421,22 @@ export const MATH_FUNCTIONS: FunctionTable = {
       const i = index.number();
       const at = i < 0 ? i + items.length : i;
       if (at >= 0 && at < items.length) result.set(items[at]);
+    },
+  DISPATCH_RigVMDispatch_ArraySetAtIndex:
+    ([array, index, value]) =>
+    () => {
+      const items = array.get() as unknown[];
+      const i = index.number();
+      const at = i < 0 ? i + items.length : i;
+      if (at >= 0 && at < items.length) array.set(items.with(at, value.get()));
+    },
+  DISPATCH_RigVMDispatch_ArrayInsert:
+    ([array, index, value]) =>
+    () => {
+      const items = array.get() as unknown[];
+      const i = index.number();
+      const at = clamp(i < 0 ? i + items.length : i, 0, items.length);
+      array.set(items.toSpliced(at, 0, value.get()));
     },
   DISPATCH_RigVMDispatch_ArrayAppend:
     ([array, other]) =>

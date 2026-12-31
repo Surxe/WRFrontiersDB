@@ -15,6 +15,7 @@ import {
 } from '../../../math/transform';
 import { vec } from '../../../math/vec';
 import type { AnimProperties } from '../anim_properties';
+import type { RigTrace } from './operand';
 import { RigVM } from './vm';
 
 /** A model's bone (`Models/<id>.json` `bones`): its reference pose,
@@ -60,6 +61,11 @@ export class LegRig {
     this.referencePose = this.compose(() => null);
     this.pose = this.referencePose;
     this.construct();
+  }
+
+  /** What a rig's traces hit (Kernel's toes); none without it. */
+  setTrace(trace: RigTrace): void {
+    this.vm.trace = trace;
   }
 
   /**

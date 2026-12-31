@@ -67,20 +67,8 @@ export interface ChassisAnimSettings {
   groundJump: JumpReactionSettings;
   /** A mid-air multi-jump's (any other key); no MVP chassis has one. */
   inAirJump: JumpReactionSettings;
-  /** The leg stepping's; null on four legs, whose stepping is not ported. */
-  legs: LegSettings | null;
-}
-
-/** The settings of a chassis whose legs can be stepped. */
-export type SteppedAnimSettings = ChassisAnimSettings & { legs: LegSettings };
-
-/** `settings`, checked to have the leg stepping's. */
-export function steppedAnim(
-  settings: ChassisAnimSettings
-): SteppedAnimSettings {
-  if (!settings.legs)
-    throw new Error(`${settings.animClass}: no leg stepping (four legs)`);
-  return settings as SteppedAnimSettings;
+  /** The leg stepping's. */
+  legs: LegSettings;
 }
 
 /** The parsed tables the settings come from. */
@@ -186,6 +174,6 @@ export function chassisAnimSettings(
     surfacePitchCurve: surface.curve('y'),
     groundJump: jumpReaction(r.struct('ground_jump')),
     inAirJump: jumpReaction(r.struct('in_air_jump')),
-    legs: pairs === 1 ? legSettings(r) : null,
+    legs: legSettings(r),
   };
 }

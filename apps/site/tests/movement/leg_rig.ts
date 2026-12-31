@@ -1,5 +1,5 @@
 /**
- * The leg rigs (rules/mesh_pose/rig/): every two-legged chassis's Control
+ * The leg rigs (rules/mesh_pose/rig/): every legged chassis's Control
  * Rig against UE 5.4.4 running the same rig (scripts/movement/rig_oracle.ts),
  * where the feet end up, and the reference pose.
  */
@@ -18,8 +18,15 @@ import {
   ZERO,
   type Vec3,
 } from '../../src/scripts/movement/math/vec';
-import { standingProperties } from '../../src/scripts/movement/rules/mesh_pose/rig/standing';
+import {
+  standingProperties,
+  type FootOffsets,
+} from '../../src/scripts/movement/rules/mesh_pose/rig/standing';
 import { RigHierarchy } from '../../src/scripts/movement/rules/mesh_pose/rig/hierarchy';
+import {
+  solveCcdIk,
+  type CcdLink,
+} from '../../src/scripts/movement/rules/mesh_pose/rig/ccd_ik';
 import { LegRig } from '../../src/scripts/movement/rules/mesh_pose/rig/leg_rig';
 import {
   KEPT_FRAMES,
@@ -43,13 +50,12 @@ const distance = (a: Vec3, b: Vec3): number => size(sub(a, b));
 /** Pose a standing robot until its rig's springs have settled. */
 function stand(
   c: RiggedChassis,
-  left: Vec3,
-  right: Vec3,
+  offsets: readonly FootOffsets[] = [],
   pelvis: Vec3 = ZERO
 ): LegRig {
   const rig = legRig(c);
   const properties = {
-    ...standingProperties(rig, c, { left, right }),
+    ...standingProperties(rig, c.feet, offsets),
     PelvisOffset: { ...IDENTITY_TRANSFORM, Translation: pelvis },
   };
   for (let i = 0; i < 240; i++) rig.evaluate(properties, 1 / 60);
@@ -57,7 +63,15 @@ function stand(
 }
 
 describe('every rig against UE 5.4.4', () => {
-  it('covers the rig of every two-legged chassis', () => {
+  it('covers the rig of every legged chassis', () => {
+    const four = byRig.filter((c) => c.feet.length === 2);
+    expect(four.map((c) => c.rigId).sort()).toEqual([
+      'CR_Anansi_Chassis',
+      'CR_Kernel_Chassis',
+      'CR_Kumo_Chassis',
+      'CR_Nipper_Chassis',
+      'CR_Spire_Chassis',
+    ]);
     expect(byRig.map((c) => c.rigId)).toContain('CR_Loki_Chassis');
     expect(Object.keys(uePoses).sort()).toEqual(
       byRig.map((c) => c.rigId).sort()
@@ -88,7 +102,13 @@ describe('every rig against UE 5.4.4', () => {
 });
 
 /** Each rig's foot controls: a foot goes where its control is. */
-const FOOT_CONTROLS = ['control:Foot_L_Trans', 'control:Foot_R_Trans'];
+const footControls = ({ feet }: RiggedChassis): string[] =>
+  feet.length === 1
+    ? ['control:Foot_L_Trans', 'control:Foot_R_Trans']
+    : ['Front', 'Back'].flatMap((row) => [
+        `control:Foot_L_${row}_Trans`,
+        `control:Foot_R_${row}_Trans`,
+      ]);
 
 describe('the feet', () => {
   // A control's rest frame is level within a degree or so, so what the rig
@@ -105,7 +125,7 @@ describe('the feet', () => {
     c.rigId === 'CR_Alpha_Chassis' ? vec(0, 0, -250) : ZERO;
   const controlRest = (c: RiggedChassis): Transform[] => {
     const hierarchy = new RigHierarchy(rigProgram(c.rigId).elements);
-    return FOOT_CONTROLS.map((key) => {
+    return footControls(c).map((key) => {
       const index = hierarchy.find(key);
       hierarchy.setLocal(index, IDENTITY_TRANSFORM);
       return hierarchy.getGlobal(index);
@@ -115,10 +135,18 @@ describe('the feet', () => {
   it.each(chassis)('$chassisId: land where they are put', (c) => {
     const rest = controlRest(c);
     for (const [name, ...offsets] of poses) {
-      const rig = stand(c, offsets[0], offsets[1], pelvisOf(c));
-      [c.leftFoot, c.rightFoot].forEach((bone, side) => {
+      const [left, right] = offsets;
+      // The back pair the other way round.
+      const pairs = [
+        { left, right },
+        { left: right, right: left },
+      ].slice(0, c.feet.length);
+      const rig = stand(c, pairs, pelvisOf(c));
+      const put = pairs.flatMap((p) => [p.left, p.right]);
+      const bones = c.feet.flatMap((p) => [p.left, p.right]);
+      bones.forEach((bone, i) => {
         const foot = rig.posedBone(bone)!.Translation;
-        const wanted = transformPosition(rest[side], offsets[side]);
+        const wanted = transformPosition(rest[i], put[i]);
         expect(distance(foot, wanted), `${name}, ${bone}`).toBeLessThan(EXACT);
       });
     }
@@ -130,20 +158,24 @@ describe('the feet', () => {
    * initial control pose sits off its bones. Their feet are that far from
    * where the stepping puts them, in UE too.
    */
-  it('rest at the foot bones, but for eight rigs', () => {
+  it('rest at the foot bones, but for twelve rigs', () => {
     const apart = byRig.flatMap((c) => {
-      const foot = legRig(c).restBone(c.leftFoot)!.Translation;
+      const foot = legRig(c).restBone(c.feet[0].left)!.Translation;
       const gap = distance(controlRest(c)[0].Translation, foot);
       return gap > 1 ? [[c.rigId, Math.round(gap)]] : [];
     });
     expect(Object.fromEntries(apart)).toEqual({
+      CR_Anansi_Chassis: 27,
       CR_Angler_Chassis: 32,
       CR_Artemis_Chassis: 9,
       CR_Garuda_Chassis: 41,
       CR_Heike_Chassis: 40,
       CR_Hitcher_Chassis: 20,
+      CR_Kernel_Chassis: 5,
       CR_Mercury_Chassis: 41,
       CR_Mesa_Chassis: 34,
+      CR_Nipper_Chassis: 89,
+      CR_Spire_Chassis: 100,
       CR_Wyrm_Chassis: 22,
     });
   });
@@ -152,22 +184,69 @@ describe('the feet', () => {
 describe('the rest pose', () => {
   it('keeps the model in its reference pose before the first frame', () => {
     const rig = legRig(byRig[0]);
-    expect(rig.posedBone(byRig[0].leftFoot)).toEqual(
-      rig.restBone(byRig[0].leftFoot)
+    expect(rig.posedBone(byRig[0].feet[0].left)).toEqual(
+      rig.restBone(byRig[0].feet[0].left)
     );
     expect(rig.posedBone('NoSuchBone')).toBeNull();
   });
 
   it("stands Loki within a few cm of it, the rig's springs at rest", () => {
     const loki = chassis.find((c) => c.rigId === 'CR_Loki_Chassis')!;
-    const rig = stand(loki, ZERO, ZERO);
-    const pose = rig.evaluate(standingProperties(rig, loki), 1 / 60);
+    const rig = stand(loki);
+    const pose = rig.evaluate(standingProperties(rig, loki.feet), 1 / 60);
     const worst = Math.max(
       ...pose.map((t, i) =>
         distance(t.Translation, rig.referencePose[i].Translation)
       )
     );
     expect(worst).toBeLessThan(2);
+  });
+});
+
+describe('CCDIK', () => {
+  // Three 100 cm links along X, the target to the side of the second.
+  const link = (x: number, limit: number): CcdLink => ({
+    global: { ...IDENTITY_TRANSFORM, Translation: vec(x, 0, 0) },
+    local: {
+      ...IDENTITY_TRANSFORM,
+      Translation: vec(x === 0 ? 0 : 100, 0, 0),
+    },
+    limit,
+  });
+  const solve = (limit: number, limited: boolean) =>
+    solveCcdIk(
+      [0, 100, 200].map((x) => link(x, limit)),
+      vec(100, 100, 0),
+      { precision: 1, maxIterations: 10, fromTail: false, limited }
+    )!;
+
+  it('turns the chain to the target', () => {
+    expect(
+      distance(solve(90, true)[2].Translation, vec(100, 100, 0))
+    ).toBeLessThan(1);
+  });
+
+  it("holds a link's turns together to its limit", () => {
+    const tip = (limited: boolean) => solve(10, limited)[2].Translation;
+    const turned = ({ x, y }: Vec3) => (Math.atan2(y, x - 100) * 180) / Math.PI;
+    expect(turned(tip(true))).toBeCloseTo(10, 6);
+    // Without limits each pass turns it on by up to as much.
+    expect(turned(tip(false))).toBeGreaterThan(80);
+  });
+
+  it('is null when nothing turns', () => {
+    expect(
+      solveCcdIk(
+        [0, 100, 200].map((x) => link(x, 0)),
+        vec(100, 100, 0),
+        {
+          precision: 1,
+          maxIterations: 10,
+          fromTail: false,
+          limited: true,
+        }
+      )
+    ).toBeNull();
   });
 });
 

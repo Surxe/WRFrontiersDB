@@ -99,7 +99,7 @@ export class LegAir {
       legs.airFootTargetXY * hip.y,
       hip.z
     );
-    let target = addScaled(hang, up, -legLength * f32(dashing ? 0.4 : 0.6));
+    let target = addScaled(hang, up, -legLength * body.hangReach(dashing));
 
     const hit =
       body.velocityDirection.z < 1e-8 &&

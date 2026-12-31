@@ -32,15 +32,14 @@ export interface Jolt {
 }
 
 export class LegOutput {
-  private left: AnimTransform = IDENTITY_TRANSFORM;
-  private right: AnimTransform = IDENTITY_TRANSFORM;
+  /** As last written, in the order of `LegBody.feet`. */
+  private feet: AnimTransform[] = [];
   private stepPhase = 0;
 
   constructor(private readonly body: LegBody) {}
 
   reset(): void {
-    this.left = IDENTITY_TRANSFORM;
-    this.right = IDENTITY_TRANSFORM;
+    this.feet = [];
     this.stepPhase = 0;
   }
 
@@ -48,8 +47,11 @@ export class LegOutput {
     const { body } = this;
     const { ratios, step } = body;
     const { dt, velocity } = body.input;
-    this.left = this.foot(body.left, this.left);
-    this.right = this.foot(body.right, this.right);
+    this.feet = body.feet.map((foot, i) =>
+      this.foot(foot, this.feet[i] ?? IDENTITY_TRANSFORM)
+    );
+    const [left, right, backLeft, backRight] = this.feet;
+    const back = body.pairs[1];
     this.stepPhase =
       body.mode === 'stand'
         ? fInterpTo(this.stepPhase, step.phase, dt, 3)
@@ -84,14 +86,14 @@ export class LegOutput {
                 90
             ),
       PelvisOffset: body.pelvis,
-      Foot_L: this.left,
+      Foot_L: left,
       ThighYaw_L: body.left.thighYaw,
-      Foot_R: this.right,
+      Foot_R: right,
       ThighYaw_R: body.right.thighYaw,
-      Foot_L_Back: IDENTITY_TRANSFORM,
-      ThighYaw_L_Back: 0,
-      Foot_R_Back: IDENTITY_TRANSFORM,
-      ThighYaw_R_Back: 0,
+      Foot_L_Back: backLeft ?? IDENTITY_TRANSFORM,
+      ThighYaw_L_Back: back?.left.thighYaw ?? 0,
+      Foot_R_Back: backRight ?? IDENTITY_TRANSFORM,
+      ThighYaw_R_Back: back?.right.thighYaw ?? 0,
     };
   }
 
@@ -100,7 +102,7 @@ export class LegOutput {
     const { body } = this;
     const { dt } = body.input;
     const ref = foot.ref.Translation;
-    // Both feet are measured from the same Y, the left foot's.
+    // Every foot is measured from the same Y, the (front) left one's.
     const restY = f32(Math.abs(body.left.ref.Translation.y));
     const offset = sub(
       foot.now.Translation,
