@@ -22,7 +22,7 @@ relative to `apps/parser`; shared standards are in the root `AGENTS.md`.
   export as mesh library + instances, and its gameplay objects), `collision_profiles.py` /
   `collision.py` (what a robot collides with, `Maps/<Map>.collision.bin`), `cook.py` (the GLBs,
   collision + pins under `Maps/`). The map list is `parsers/map.py`.
-- `src/wrfdb_parser/parse/parsers/rig.py` - the two-legged chassis' Control Rigs (`Rigs/<rig_id>.json`), the bytecode programs the
+- `src/wrfdb_parser/parse/parsers/rig.py` - the legged chassis' Control Rigs (`Rigs/<rig_id>.json`), the bytecode programs the
   Site runs to pose the legs. An "uses functions the Site does not implement" error needs a Site change first; then add
   the function to `KNOWN_FUNCTIONS`.
 - `src/wrfdb_parser/push/push.py` - push to the data repo (the pipeline does this; you never do).
