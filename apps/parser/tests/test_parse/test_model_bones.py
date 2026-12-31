@@ -226,13 +226,15 @@ class TestLoadUeformatSkin(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "vertices without a bone"):
             self._load([(0, v, 1.0) for v in range(4)])
 
-    def test_a_used_bone_the_module_lacks_or_poses_otherwise_raises(self):
+    def test_a_used_bone_the_module_lacks_raises(self):
         with self.assertRaisesRegex(ValueError, "no \\['Unused'\\]"):
             self._load([(1, v, 1.0) for v in range(5)])
+
+    def test_a_bone_bound_in_another_pose_brings_it(self):
         moved = [self.MODULE[0], _skel_bone("Foot", 0, (0, 0, -80))]
-        with self.assertRaisesRegex(ValueError, "another pose of Foot"):
-            self._load([(2, v, 1.0) for v in range(5)], moved)
-        self._load([(0, v, 1.0) for v in range(5)], moved)  # not used, so it may differ
+        skin = self._load([(2, v, 1.0) for v in range(5)], moved)
+        self.assertEqual(skin["bind"], [[1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 10]])
+        self.assertNotIn("bind", self._load([(0, v, 1.0) for v in range(5)], moved))  # not used, so it may differ
 
 
 if __name__ == "__main__":

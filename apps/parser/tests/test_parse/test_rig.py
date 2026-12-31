@@ -205,6 +205,24 @@ class TestRigProgram(unittest.TestCase):
             program(data)
 
 
+class TestPRig(unittest.TestCase):
+    def rig_id_of(self, name):
+        defaults = {"Properties": {"AnimGraphNode_ControlRig": {"ControlRigClass": {"name": name}}}}
+        with (
+            mock.patch.dict(rig.rig_paths, clear=True),
+            mock.patch.object(rig, "asset_to_data", side_effect=[{"ClassDefaultObject": {}}, defaults]),
+            mock.patch.object(rig, "asset_to_asset_path", side_effect=lambda asset: f"/Game/{asset['name']}.0"),
+            mock.patch.object(rig, "asset_path_to_file_path", return_value=__file__),
+        ):
+            return rig.p_rig({}), list(rig.rig_paths)
+
+    def test_a_chassis_rig_is_kept_to_be_written(self):
+        self.assertEqual(self.rig_id_of("CR_Kumo_Chassis"), ("CR_Kumo_Chassis", ["CR_Kumo_Chassis"]))
+
+    def test_the_prototypes_rigs_are_left_out(self):
+        self.assertEqual(self.rig_id_of("CR_Spider_Chassis_Big"), (None, []))
+
+
 class TestParseRigs(unittest.TestCase):
     def run_parse(self, data):
         import json

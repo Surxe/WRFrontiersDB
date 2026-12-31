@@ -178,7 +178,7 @@ class TestChassisAnimation(unittest.TestCase):
             {"foot_bone": "FootY_L", "knee_pitch_ref_bone": "ThigY_L", "knee_roll_ref_bone": "ThigX_L"},
         )
 
-    def test_rig_of_a_two_legged_chassis_only(self):
+    def test_rig_of_a_chassis_with_legs_only(self):
         abp = {"ABP": ref("/Game/R/ABP_Siren.1")}
         with (
             mock.patch.dict(SIREN, abp),
@@ -186,6 +186,8 @@ class TestChassisAnimation(unittest.TestCase):
         ):
             self.assertEqual(self.siren()["rig_id"], "CR_Siren_Chassis")
             with mock.patch.dict(SIREN, {"FootPairs": MASTER["FootPairs"] * 2}):
+                self.assertEqual(self.siren()["rig_id"], "CR_Siren_Chassis")
+            with mock.patch.dict(SIREN, {"FootPairs": []}):
                 self.assertNotIn("rig_id", self.siren())
 
     def test_map_entries_merge_by_key(self):

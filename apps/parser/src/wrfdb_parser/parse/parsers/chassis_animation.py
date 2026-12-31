@@ -122,7 +122,7 @@ class ChassisAnimation(ParseObject):
                 "FlyingFootTargetXYScale": ("value", "flying_foot_target_xy_scale"),
                 "LandingVelocityMultiplier": "value",
                 "ABP": (p_rig, "rig_id")
-                if _is_two_legged(props)
+                if _has_legs(props)
                 else None,  # its Control Rig, written to Rigs/<rig_id>.json
                 "SpreadValueOverStepPhase": (p_float_curve, "spread_over_step_phase"),  # the rigs' WalkingSpread
                 "StepEndCameraShake": None,  # not simulated yet
@@ -146,9 +146,9 @@ class ChassisAnimation(ParseObject):
         )
 
 
-def _is_two_legged(props: dict) -> bool:
-    """The Site walks no others yet, so only these chassis' rigs are parsed."""
-    return len(props.get("FootPairs", [])) == 1
+def _has_legs(props: dict) -> bool:
+    """One pair of feet, or two on four legs; the monowheel has none, and the Site draws no rig for it."""
+    return len(props.get("FootPairs", [])) in (1, 2)
 
 
 def merged_class_defaults(defaults: dict) -> dict:

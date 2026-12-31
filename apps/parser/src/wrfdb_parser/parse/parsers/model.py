@@ -22,7 +22,8 @@ Schema (goal: minimal storage, fast to convert, universally applicable):
       "spheres":  [ {bone, center:[x,y,z], radius, armor_zone?} ],
       # armor_zone: health pool id of the prim's component (e.g. "DA_ArmorZone_LeftLeg.0"), when linked
       "meshes":   [ {asset, verts:[x,y,z,...], indices:[a,b,c,...], num_tris, armor_zone?, skin?} ]  # module space, LOD0
-      # skin (chassis with a rig only, see load_ueformat_skin): {"runs": [bone,count,...], "blends": [[vertex,bone,weight,...]]}
+      # skin (chassis with a rig only, see load_ueformat_skin): {"runs": [bone,count,...], "blends": [[vertex,bone,weight,...]],
+      #   "bind"?: [[bone,12 matrix numbers]]}
     }
 """
 
@@ -43,6 +44,8 @@ from wrfdb_parser.parse.maps.ueformat import read_uemodel
 MODEL_FILE_VERSION = 1
 # cm. The module's bones are rounded, so a chain of them drifts by a few hundredths.
 MAX_BIND_DIFFERENCE = 0.2
+# Of a rotation matrix's numbers: half a degree. It moves a vertex 2 m from its bone by 2 cm.
+MAX_BIND_TURN = 0.01
 
 
 # ---------------- .uemodel (UEFormat) geometry reading ----------------
@@ -112,8 +115,9 @@ def load_ueformat_skin(uemodel_path, module_bones):
 
     "runs" names every vertex's heaviest bone, run-length encoded in vertex order: [bone, count, bone, count, ...].
     Nearly all vertices follow that bone alone; the others are listed in "blends" with all their bones:
-    [vertex, bone, weight, bone, weight, ...]. Raises when a vertex has no bone, or when the module lacks a
-    bone or has it in another pose than the mesh is bound to (the skin would then need its own bind pose).
+    [vertex, bone, weight, bone, weight, ...]. "bind", only when there are any, lists the bones the mesh is
+    bound to in another pose than the module's (Nipper's legs), each with that pose: [bone, then the first three
+    rows of its component-space matrix]. Raises when a vertex has no bone, or the module lacks one.
     """
     name2i = {bone["name"]: i for i, bone in enumerate(module_bones)}
     model = read_uemodel(uemodel_path)
@@ -129,10 +133,12 @@ def load_ueformat_skin(uemodel_path, module_bones):
         raise ValueError(f"{uemodel_path}: the module's skeleton has no {sorted(missing)}")
     mesh_bind = _component_matrices([(b.parent, b.position, b.rotation, b.scale) for b in model.bones])
     module_bind = _component_matrices([(b["parent"], b["pos"], b["rot"], b["scale"]) for b in module_bones])
+    bind = []
     for i in np.unique(lod.weights["bone"]).tolist():
-        name = model.bones[i].name
-        if np.abs(mesh_bind[i] - module_bind[name2i[name]]).max() > MAX_BIND_DIFFERENCE:
-            raise ValueError(f"{uemodel_path}: bound to another pose of {name} than the module's")
+        bone = name2i[model.bones[i].name]
+        apart = np.abs(mesh_bind[i] - module_bind[bone])
+        if apart[:3, 3].max() > MAX_BIND_DIFFERENCE or apart[:3, :3].max() > MAX_BIND_TURN:
+            bind.append([bone, *(round(v, 6) for v in mesh_bind[i][:3].reshape(-1).tolist())])
     to_module = np.array([name2i.get(bone.name, -1) for bone in model.bones])
 
     # By vertex, the heaviest bone first.
@@ -150,7 +156,7 @@ def load_ueformat_skin(uemodel_path, module_bones):
         for i in range(first[vertex], first[vertex] + influences[vertex]):
             blend += [int(bones[i]), round(float(weights["weight"][i]), 4)]
         blends.append(blend)
-    return {"runs": runs, "blends": blends}
+    return {"runs": runs, "blends": blends, **({"bind": bind} if bind else {})}
 
 
 # ---------------- asset resolution ----------------
