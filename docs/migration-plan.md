@@ -138,6 +138,10 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
       the models were drafted 2026-12-30: `docs/research/2026-12-model-draft.md`). `misc`
       is renamed `detail` everywhere. The route table (`routes.py`) and the data
       release id (`release.py`) were added 2026-12-31.
+- [x] Parser: robot ids from the chassis (`VB_Inquisitor`; ADR-0013, decision 5), behind
+      the option `ROBOT_IDS=chassis`. The default stays the name (`purifier`) until cutover:
+      the current Site makes its robot pages from the id, and Data its slugs and release
+      dates. Done 2026-12-31.
 - [x] `packages/common`: settings and secret loading (G-0003-2), log redaction
       (G-0022-8), slug rules, the shared name matcher (G-0010-4, G-0017-2). Done
       2026-12-31. Storage settings are added with the first stage that uploads, and secret
@@ -245,6 +249,7 @@ for it:
 - retire old secrets and tokens (G-0022-6);
 - close or move open issues; archive the repositories still separate (Data, the
   Discount Visualizer, Design, and the old API repository; G-0002-3, G-0002-6);
+- drop the Parser's `ROBOT_IDS` option, leaving the chassis ids;
 - rewrite the patch-day runbook (G-0014-9).
 
 ## Phase 6: after cutover

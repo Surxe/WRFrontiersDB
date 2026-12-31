@@ -34,6 +34,16 @@ OPTIONS_SCHEMA = {
         "help": "Directory where the exported game JSON files are stored.",
         "example": Path("C:/WRFrontiersDB/ExportData"),
     },
+    "ROBOT_IDS": {
+        "env": "ROBOT_IDS",
+        "arg": "--robot-ids",
+        "type": Literal["name", "chassis"],
+        "default": "name",
+        "section": "Parse",
+        "depends_on": ["SHOULD_PARSE"],
+        "help": "What a robot's id is made of: `name` (`purifier`), as the current Site, bot and Data repository need, or `chassis` (`VB_Inquisitor`), as `apps/db-build` needs.",
+        "help_extended": "Goes away at the cutover, when `chassis` is the only one (ADR-0013, decision 5).",
+    },
     "SHOULD_PARSE_MAPS": {
         "env": "SHOULD_PARSE_MAPS",
         "arg": "--should-parse-maps",

@@ -80,6 +80,12 @@ python -m wrfdb_parser --log-level INFO   # Run all steps with default/env value
   - Command line: `--export-dir`
   - Depends on: `SHOULD_PARSE`
 
+* **ROBOT_IDS** - What a robot's id is made of: `name` (`purifier`), as the current Site, bot and Data repository need, or `chassis` (`VB_Inquisitor`), as `apps/db-build` needs.
+  - Default: `"name"`
+  - Command line: `--robot-ids`
+  - Depends on: `SHOULD_PARSE`
+  - Goes away at the cutover, when `chassis` is the only one (ADR-0013, decision 5).
+
 * **SHOULD_PARSE_MAPS** - Whether to cook the 3D maps from the map export (MAPS_EXPORT_DIR) into Maps/ and list them in Objects/Map.json. Part of the parse, so only with SHOULD_PARSE.
   - Default: `"false"`
   - Command line: `--should-parse-maps`
