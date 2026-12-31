@@ -386,6 +386,24 @@ describe('Jump Jet states (findings step 5 pseudocode)', () => {
     expect(r.jetpack.gravityWriter).toBe('Fly exit');
   });
 
+  it('held, Jump goes through Inactive to Fly in one update, with no regeneration between (0x14532c3c0)', () => {
+    const r = standing();
+    hold(r, 1);
+    const spent = r.fuel.value;
+    while (r.jetpack.state === 'jump') hold(r, 1);
+    expect(r.jetpack.state).toBe('fly');
+    expect(r.jetpack.gravityWriter).toBe('Fly enter');
+    expect(r.fuel.value).toBe(spent);
+    expect(r.fuel.regenBlockers.active).toBe(true);
+    expect(r.movement.walkingModeBlockers.active).toBe(true);
+    // Too little fuel to start in the air: it stays Inactive.
+    const low = standing();
+    hold(low, 1);
+    low.fuel.add(-(low.fuel.value - 1.5));
+    while (low.jetpack.state === 'jump') hold(low, 1);
+    expect(low.jetpack.state).toBe('inactive');
+  });
+
   it('Fly ends at fuel 0, its last update thrusting with the fraction left', () => {
     const r = standing();
     hold(r, 1);
@@ -482,10 +500,10 @@ describe('Jump Jet states (findings step 5 pseudocode)', () => {
  * sums; the update loop adds whole frames:
  * - J1 (tap): within one 1/60 s frame of 3.30 s (scale 1.2 before the
  *   jump) and 3.76 s (1.0 throughout);
- * - F1 (hold until empty): 1.1 + (C - 2) / 6 s plus 4 updates at 60 fps:
- *   the Jump's entry (its tick starts next update), the float32 remainder
- *   of JumpTime, the Jump exit to Inactive, and Fly's entry. Session R
- *   compares recordings with these frame-exact values, not the sum.
+ * - F1 (hold until empty): 1.1 + (C - 2) / 6 s plus 2 updates at 60 fps:
+ *   the float32 remainder of JumpTime, and the Jump's exit, which enters
+ *   Fly in the same update (0x14532c3c0). It was 4 until 2026-12-30: the
+ *   port left Fly to the next update and regenerated in between.
  */
 describe('airtime and fuel tables (11-mvp-readiness.md section 3)', () => {
   it('J1: tap airtime 3.30 s at scale 1.2 before the jump, 3.76 s at 1.0', () => {
@@ -495,7 +513,7 @@ describe('airtime and fuel tables (11-mvp-readiness.md section 3)', () => {
     expect(Math.abs(scale1 - 3.756)).toBeLessThanOrEqual(DT + 1e-9);
   });
 
-  it('F1: powered airtime 1.1 + (C - 2) / 6 s, plus 4 frames', () => {
+  it('F1: powered airtime 1.1 + (C - 2) / 6 s, plus 2 frames', () => {
     for (const [capacity, expected] of [
       [16, 3.433],
       [12, 2.767],
@@ -504,7 +522,7 @@ describe('airtime and fuel tables (11-mvp-readiness.md section 3)', () => {
       const { powered } = flight(100000, { fuelMax: capacity });
       expect(powered, `C = ${capacity}`).not.toBeNull();
       expect(
-        Math.abs(powered! - (1.1 + (capacity - 2) / 6 + 4 * DT)),
+        Math.abs(powered! - (1.1 + (capacity - 2) / 6 + 2 * DT)),
         `C = ${capacity}`
       ).toBeLessThan(DT / 2);
       expect(Math.abs(powered! - expected)).toBeLessThan(5 * DT);
@@ -516,16 +534,16 @@ describe('airtime and fuel tables (11-mvp-readiness.md section 3)', () => {
  * findings/firing-range-2026-11-29.md, F1 (fixture firing-range-2026-11-29.json):
  * Space held from full on flat ground, each chassis at level 13 on its own
  * FuelCapacity. The powered airtime runs from the first update the robot
- * rises (the third after takeoff) to the first update gravity acts again
- * (the one after Fly's exit): the harness's measure, one update shorter
- * than takeoff to cutout. The recordings matched the simulated trace
- * within a frame. The tank, not gravity, sets it: Loki's take was at scale 1.0.
+ * rises to the first update gravity acts again (the one after Fly's exit).
+ * The recordings' speeds tell it to about 2 frames; the fuel steps below
+ * tell it to one. The tank, not gravity, sets it: Loki's take was at scale
+ * 1.0.
  */
 describe('firing range F1: each chassis flies on its own capacity (D29)', () => {
   for (const [chassis, capacity, expected, gravityScale] of [
-    [SIREN, 30, 5.8, undefined],
-    [ARTEMIS, 27, 5.3, undefined],
-    [LOKI, 17, 3.633, 1],
+    [SIREN, 30, 5.767, undefined],
+    [ARTEMIS, 27, 5.267, undefined],
+    [LOKI, 17, 3.6, 1],
   ] as const) {
     it(`${chassis} L13: FuelCapacity ${capacity}, powered ${expected} s`, () => {
       const { risingPowered, robot } = flight(
@@ -538,4 +556,40 @@ describe('firing range F1: each chassis flies on its own capacity (D29)', () => 
       expect(Math.abs(risingPowered! - expected)).toBeLessThan(DT / 2);
     });
   }
+});
+
+/**
+ * The same takes' fuel percentage, read on every frame: [frames after the
+ * jump's cost, %]. A frame of the game is not exactly 1/60 s, and JumpTime
+ * is 66 of them to the last float32 bit, so the replay's are 0.001 % longer
+ * (exactly 1/60 leaves a remainder that costs one more update).
+ */
+describe("firing range F1: the takes' fuel steps", () => {
+  it.each([
+    // prettier-ignore
+    [LOKI, 17, 1, [[69, 87], [71, 86], [72, 85], [74, 84], [76, 83], [77, 82], [79, 81], [81, 80], [82, 79], [84, 78]]],
+    // prettier-ignore
+    [SIREN, 30, 0, [[70, 92], [73, 91], [76, 90], [79, 89], [82, 88], [85, 87], [88, 86], [91, 85], [94, 84], [97, 83], [100, 82]]],
+    // prettier-ignore
+    [ARTEMIS, 27, 0, [[68, 92], [70, 91], [73, 90], [76, 89], [79, 88], [81, 87], [84, 86], [87, 85], [89, 84], [92, 83], [95, 82]]],
+  ] as const)(
+    '%s, capacity %i: within %i frames',
+    (id, capacity, off, take) => {
+      const r = standing({}, id);
+      expect(r.fuel.maxValue).toBe(capacity);
+      const shown = () => Math.round(100 * r.fuel.ratio);
+      const step = () =>
+        r.update(DT * (1 + 1e-5), STILL, { jump: true, dash: false, aim: AIM });
+      step();
+      const seen: [number, number][] = [];
+      for (let f = 1, last = shown(); f <= 110; f++, last = shown()) {
+        step();
+        if (shown() !== last) seen.push([f, shown()]);
+      }
+      for (const [i, [f, v]] of take.entries()) {
+        expect(seen[i][1]).toBe(v);
+        expect(Math.abs(seen[i][0] - f), `${v} %`).toBeLessThanOrEqual(off);
+      }
+    }
+  );
 });

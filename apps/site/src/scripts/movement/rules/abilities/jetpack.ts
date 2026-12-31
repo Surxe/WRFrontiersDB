@@ -106,11 +106,17 @@ export class Jetpack {
     return false;
   }
 
-  /** Inactive tick (`0x1453366e0`): event `10 + IsMovingOnGround` while
-   * the input is held. */
+  /** Inactive tick (`0x1453366e0`). */
   private tickInactive(): void {
-    if (!this.activationHeld || this.blocked || !this.canStart()) return;
-    this.transition(this.movement.isMovingOnGround() ? 'jump' : 'fly');
+    const next = this.requested();
+    if (next) this.transition(next);
+  }
+
+  /** Event `10 + IsMovingOnGround` while the input is held and the entry
+   * condition holds (`0x14530efd0`): the state it leads to. */
+  private requested(): 'jump' | 'fly' | null {
+    if (!this.activationHeld || this.blocked || !this.canStart()) return null;
+    return this.movement.isMovingOnGround() ? 'jump' : 'fly';
   }
 
   private transition(to: JetpackState): void {
@@ -124,15 +130,20 @@ export class Jetpack {
   }
 
   /** `0x14532c3c0`: regeneration and landing allowed again; walking at
-   * once if nothing else blocks it and the vertical speed is exactly 0. */
+   * once if nothing else blocks it and the vertical speed is exactly 0.
+   * It also asks for the next start, as the tick does; the event is queued
+   * and handled right after this entry (`0x1452f9070`), so a held input goes
+   * from Jump through Inactive to Fly in one update. */
   private enterInactive(): void {
     this.fuel.regenBlockers.remove(JETPACK_HOLDER);
+    const next = this.requested();
     this.movement.walkingModeBlockers.remove(JETPACK_HOLDER);
     if (
       !this.movement.walkingModeBlockers.active &&
       this.movement.velocity.z === 0
     )
       this.movement.setMovementMode('walking');
+    if (next) this.transition(next);
   }
 
   /** `0x14532d000`: no regeneration, no landing. */
