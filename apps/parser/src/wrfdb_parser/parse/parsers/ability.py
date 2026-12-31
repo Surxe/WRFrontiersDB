@@ -33,19 +33,19 @@ class Ability(ParseObject):
         for key, value in overlayed_data.items():
             setattr(self, key, value)
 
-        # Locate WeaponInfos under the misc attribute and move it to the weapon_char_module_ref attribute
+        # Locate WeaponInfos under the detail attribute and move it to the weapon_char_module_ref attribute
         if (
-            hasattr(self, "misc")
-            and "spawn_actor_action" in self.misc
-            and "ActorClass" in self.misc["spawn_actor_action"]
-            and "WeaponInfos" in self.misc["spawn_actor_action"]["ActorClass"]
+            hasattr(self, "detail")
+            and "spawn_actor_action" in self.detail
+            and "ActorClass" in self.detail["spawn_actor_action"]
+            and "WeaponInfos" in self.detail["spawn_actor_action"]["ActorClass"]
         ):
-            self.weapon_char_module_ref = self.misc["spawn_actor_action"]["ActorClass"].pop("WeaponInfos")
+            self.weapon_char_module_ref = self.detail["spawn_actor_action"]["ActorClass"].pop("WeaponInfos")
             # Drop the containers the pop may have emptied
-            if not self.misc["spawn_actor_action"]["ActorClass"]:
-                del self.misc["spawn_actor_action"]["ActorClass"]
-            if not self.misc["spawn_actor_action"]:
-                del self.misc["spawn_actor_action"]
+            if not self.detail["spawn_actor_action"]["ActorClass"]:
+                del self.detail["spawn_actor_action"]["ActorClass"]
+            if not self.detail["spawn_actor_action"]:
+                del self.detail["spawn_actor_action"]
 
     def _parse_from_data(self, source_data: dict):
         props = source_data.get("Properties")
@@ -461,7 +461,7 @@ class Ability(ParseObject):
             set_attrs=False,
             default_configuration={
                 "action": ParseAction.DICT_ENTRY,
-                "target_dict_path": "misc",
+                "target_dict_path": "detail",
                 "target": ParseTarget.MATCH_KEY,
             },
         )

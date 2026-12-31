@@ -99,9 +99,9 @@ Validation runs at the end of parsing and again when the database is built.
   `levels.variables[]` hold numbers beside strings, lists, booleans and references. Their
   models declare `upgrade_cost_ref` and `scrap_rewards_refs` as fields and leave the other
   values untyped, not `dict[str, float]`, until Module is reshaped.
-- **The rename to `detail`** changes the Parser and drive mode (`Ability`) together, and the
-  renamed Data has to be published with the Site that reads it. The Site first accepts both
-  names, so the steps can be apart: [the order](research/2026-12-model-draft.md).
+- **The rename to `detail`:** the Parser and the models use it since 2026-12-31. Drive mode,
+  which reads it on `Ability`, accepts both names until the renamed Data is published:
+  [the order](research/2026-12-model-draft.md).
 - **After cutover:** one type per pull request (model, Parser mapping, consumers,
   promoted columns), ordered by consumer use: Module; then robots and presets; then
   Pilot and talents; then the rest. `Ability` is reshaped as module pages need it.

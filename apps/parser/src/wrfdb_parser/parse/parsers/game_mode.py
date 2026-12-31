@@ -123,7 +123,7 @@ class GameMode(ParseObject):
 
         # Only store in obj if not empty
         if other_data:
-            self.misc = other_data
+            self.detail = other_data
 
     def _p_default_pawn(self, data):
         return Character.create_from_asset(data).to_ref()
