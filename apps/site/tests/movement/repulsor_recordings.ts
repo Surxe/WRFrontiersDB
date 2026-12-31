@@ -150,11 +150,13 @@ describe.each(DASHREP)('$name, exact inputs', ({ name, after }) => {
   // after the push sit inside the sim's hold windows (0.13 and 0.4 km/h
   // rms), at the push as coded.
   it.runIf(after)(
-    'leaves the push at the game speed (readout rms < 1 km/h, E to E+45)',
+    'leaves the push at the game speed (readout rms < 1 km/h to the last readout)',
     () => {
       const { take, run } = get(name);
       const E = eFrame(take);
       expect(readoutRms(take, run, E + 1, E + 45)).toBeLessThan(1);
+      // On through the flight, to E+71 and E+103.
+      expect(readoutRms(take, run, E + 45, take.view.length)).toBeLessThan(1);
     }
   );
 

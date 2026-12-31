@@ -47,7 +47,8 @@ export const CAPSULE_ROTATION_SPEED_THRESHOLD = 1000;
 export interface DesiredYaw {
   /** Degrees from the walking direction (`facing`) to the input. */
   angle: number;
-  /** +1 walks forwards, -1 backwards. */
+  /** +1 walks forwards, -1 backwards; 0 for a velocity exactly across
+   * the body, whose `facing` is then zero (FMath::Sign). */
   sign: number;
   /** `sign` x the capsule's forward vector. */
   facing: Vec3;
@@ -71,9 +72,7 @@ export function desiredYaw(
   let sign =
     size(c.velocity) <= p.backwardMovementVelocityThreshold
       ? 1
-      : dot(c.velocity, fwd) < 0
-        ? -1
-        : 1;
+      : Math.sign(dot(c.velocity, fwd));
   let facing = scale(fwd, sign);
   let angle = normalizeAxis(yawOf(accel) - yawOf(facing));
   const limit = c.monowheel

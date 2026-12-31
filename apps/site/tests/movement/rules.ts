@@ -509,8 +509,11 @@ describe('input blockers (findings step 1)', () => {
     const c = standing();
     run(c, 1, vec(1, 0, 0));
     c.movementInputBlockers.add('test');
+    const vx = c.velocity.x;
     run(c, 1, ZERO);
-    expect(c.consumedInput).toEqual(vec(1, 0, 0));
-    expect(c.velocity.x).toBeGreaterThan(0);
+    // Only what the update moves by is kept (+0x11d8); the raw input
+    // (+0x11f0), which the wall slowdown and the dash read, is not.
+    expect(c.consumedInput).toEqual(ZERO);
+    expect(c.velocity.x).toBeGreaterThan(vx);
   });
 });

@@ -548,6 +548,43 @@ describe('repulsor off the spawn (Artemis)', () => {
       ).toBeLessThan(0.03);
   });
 
+  /** [frame, m]: each new value of the same readout, from the push to
+   * frame 281. Later the sim gets ahead, 7 m by 381 and 10 at the end: the
+   * take has no mouse log, so why is open. */
+  const RANGE: [number, number][] = [
+    [156, 418],
+    [163, 424],
+    [166, 430],
+    [171, 435],
+    [176, 441],
+    [181, 446],
+    [186, 452],
+    [191, 458],
+    [196, 463],
+    [201, 469],
+    [206, 474],
+    [211, 479],
+    [216, 485],
+    [221, 490],
+    [226, 495],
+    [231, 500],
+    [236, 506],
+    [241, 511],
+    [246, 516],
+    [251, 521],
+    [256, 526],
+    [261, 531],
+    [266, 536],
+    [271, 541],
+    [276, 545],
+    [281, 550],
+  ];
+  it('is where the range readout says for 2 s after the push (within 2 m)', () => {
+    const ys = take(true);
+    for (const [f, m] of RANGE)
+      expect(Math.abs(413 + ys[f] - m), `frame ${f}`).toBeLessThan(2);
+  });
+
   it('lands and stops about 240 m back, as recorded (used robot)', () => {
     const ys = take(true);
     expect(Math.abs(ys[475] - 240)).toBeLessThan(15);
