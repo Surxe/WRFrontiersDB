@@ -15,7 +15,7 @@ import type {
 import type { Rarity } from '../types/rarity';
 import type { CharacterPreset } from '../types/character_preset';
 import type { ParseObject } from '../types/parse_object';
-import { getCoreModuleCategory } from './core_modules';
+import { getModuleCategory } from './core_modules';
 import { getParseObject } from './parse_object';
 import { refToId } from './object_reference';
 import type { VirtualBot } from '../types/virtual_bot';
@@ -101,7 +101,7 @@ export function getObjRefData(obj: ParseObject): ObjRefData {
           };
         } catch {
           // Fallback to category
-          const category = getCoreModuleCategory(module);
+          const category = getModuleCategory(module);
           if (category) {
             return {
               text: [

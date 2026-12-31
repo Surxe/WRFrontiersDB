@@ -11,6 +11,8 @@ import {
 } from '../../utils/parse_object';
 import { getDefaultString } from '../../utils/localization';
 import { getModuleCategoryDetailBreadcrumbs } from '../../utils/breadcrumb';
+import { getModuleCategory } from '../../utils/core_modules';
+import { prepareObjectList } from '../../utils/list';
 import ObjRef from '../../components/obj_ref/ObjRef.astro';
 
 export async function getStaticPaths() {
@@ -34,9 +36,9 @@ const defaultName = getDefaultString(moduleCategory.name) || moduleCategory.id;
 
 // Get modules for this category
 const modules = getParseObjects<Module>('Objects/Module.json');
-const categoryModules = Object.values(modules).filter(
-  (module) => module.module_category_ref === `OBJID_ModuleCategory::${id}`
-);
+const categoryModules = prepareObjectList(modules, { prodReadyOnly: true })
+  .map(([, module]) => module)
+  .filter((module) => getModuleCategory(module)?.id === id);
 ---
 
 <ParseObjectPage

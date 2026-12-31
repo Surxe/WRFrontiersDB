@@ -219,6 +219,14 @@ Site's TypeScript types, the bot's lookups and the DV's backend for the fields t
 read, with a script where possible. The resulting list is the strict set in
 `packages/models`, and each entry names the consumer that reads it.
 
+*Inventory made 2026-12-30:* `docs/research/2026-12-field-inventory.md`.
+
+**Resolved 2026-12-30:** The strict set is the 167 fields read by anything other than the
+Site's drive mode. The 291 fields that only drive mode reads are loose for now: the models
+accept them without checking, so a changed chassis animation cannot hold back a data
+release. They can be made strict later, for example if drive mode becomes a public feature;
+`fields.json` in the inventory names them, by the files that read them.
+
 ### G-0010-6. Generating models from current JSON
 
 - **Kind:** design

@@ -20,7 +20,7 @@ A gap is in one of three states:
   note);
 - **resolved**: settled by the maintainer.
 
-Open: 48. Defaulted: 86. Resolved: 84.
+Open: 48. Defaulted: 85. Resolved: 85.
 
 ## Counts
 
@@ -28,7 +28,7 @@ Open: 48. Defaulted: 86. Resolved: 84.
 |---|---|---|
 | decision | 3 | 31 |
 | verification | 27 | 0 |
-| design | 6 | 55 |
+| design | 6 | 54 |
 | action | 12 | 0 |
 
 ## By ADR
@@ -219,7 +219,6 @@ note under each gap says what was adopted.
 | [G-0010-1](adr/0010-database-schema.md) | design | 2026-12-11 | The actual table definitions |
 | [G-0010-3](adr/0010-database-schema.md) | design | 2026-12-08 | What a `refs` row contains |
 | [G-0010-4](adr/0010-database-schema.md) | design | 2026-12-11 | Text search does not cover what the bot does today |
-| [G-0010-5](adr/0010-database-schema.md) | design | 2026-12-11 | Which fields the models must get right first |
 | [G-0010-6](adr/0010-database-schema.md) | design | 2026-12-08 | Generating models from current JSON |
 | [G-0010-7](adr/0010-database-schema.md) | design | 2026-12-08 | How localization is exposed |
 | [G-0010-8](adr/0010-database-schema.md) | design | 2026-12-08 | The contents of `meta` |
@@ -335,6 +334,7 @@ note under each gap says what was adopted.
 | [G-0009-7](adr/0009-data-store.md) | 2026-10-20 | What "no public dataset" means |
 | [G-0009-8](adr/0009-data-store.md) | 2026-10-20 | How long the intermediate JSON is kept |
 | [G-0010-2](adr/0010-database-schema.md) | 2026-12-10 | What identifies an object |
+| [G-0010-5](adr/0010-database-schema.md) | 2026-12-30 | Which fields the models must get right first |
 | [G-0011-1](adr/0011-object-shape-three-tiers.md) | 2026-12-11 | "Above WARNING blocks" is new behaviour, and one level sits in between |
 | [G-0011-2](adr/0011-object-shape-three-tiers.md) | 2026-12-11 | The tier 2 split was the assistant's reading |
 | [G-0012-1](adr/0012-accumulated-state.md) | 2026-12-09 | Which branch the pipeline commits to, and which state it reads |

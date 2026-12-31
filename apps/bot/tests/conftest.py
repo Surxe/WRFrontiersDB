@@ -28,7 +28,7 @@ OBJECTS = {
     "Pilot": {
         "DA_Pilot_Rare_KateSinclair.0": {
             "first_name": en("Kate"),
-            "last_name": en("Sinclair"),
+            "second_name": en("Sinclair"),
             "bio": en("A Mayflower pilot."),
         },
         "DA_Pilot_Common3.0": {"first_name": en("Vanguard"), "bio": en("Tortuga pilot.")},

@@ -49,7 +49,7 @@ def object_name(object_type: ObjectType, obj: dict) -> str:
     """English display name of an object."""
     if object_type.name == "Pilot":
         first_name = default_string(obj.get("first_name"))
-        last_name = default_string(obj.get("last_name") or obj.get("second_name"))
+        last_name = default_string(obj.get("second_name"))
         return f"{first_name} {last_name}".strip()
     return default_string(obj.get("name"))
 
