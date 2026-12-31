@@ -56,7 +56,9 @@ rules for `packages/models` (`docs/schema.md`, 1.6).
 2. **The Site's `CharacterModule` type is wrong.** It declares `module_scalar`; the data and the
    code that reads it say `module_scaler`.
 3. **`Pilot.last_name` does not exist.** The bot and the index tools ask for it before
-   `second_name`.
+   `second_name`. The maintainer recalls that older versions used the other name, which would
+   explain the fallback; a search of the Data and Parser history for it found nothing. The bot
+   no longer reads `last_name`, so it could not name pilots from such data.
 4. **Open maps on Module are not maps of numbers.** `levels.constants` and
    `levels.variables[]` also hold strings, lists and booleans (`upgrade_cost_ref`,
    `scrap_rewards_refs`), so `dict[str, float]` would reject them. The references need fields of
