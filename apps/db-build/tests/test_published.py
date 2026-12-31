@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import examples
-from published import DATA_DIR, load, needs_data, robot_ids, write_parsed
+from published import DATA_DIR, assets, load, needs_data, robot_ids, write_parsed
 from wrfdb_common.database import open_database
 from wrfdb_models.release import DataRelease
 from wrfdb_models.state import ADDED_LATER
@@ -31,7 +31,7 @@ class TestPublishedData(unittest.TestCase):
             canaries=ADDED_LATER["canaries"].model_dump(exclude={"format"}),
         )
         release = Release(DataRelease("2026-12-22", 1), manifest_id="1", code_version="test")
-        cls.report = build(parsed, state, release, out, datetime.now(UTC))
+        cls.report = build(parsed, assets(), state, release, out, datetime.now(UTC))
         cls.db = open_database(out / cls.report.database)
         cls.enterClassContext(closing(cls.db))
         cls.ids = robot_ids()

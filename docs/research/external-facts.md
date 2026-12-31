@@ -42,6 +42,7 @@ Status values:
 | Lifecycle rules can expire objects by key prefix and age. | Assumed | to confirm at set-up |
 | Public access is granted per bucket (through a custom domain), not per prefix. | Assumed | to confirm at set-up |
 | Presigned URLs: GET (and HEAD, PUT, DELETE) on one object per URL, expiry 1 second to 7 days, generated locally from an API token's S3 credentials with no call to R2, valid only on the S3 API domain (`<ACCOUNT_ID>.r2.cloudflarestorage.com`), reusable until expiry; early revocation is not described. | Verified 2026-12-10 | https://developers.cloudflare.com/r2/api/s3/presigned-urls/ |
+| `PutObject` takes `Content-Type` and `Cache-Control`. A CRC-32 checksum of a whole object, which boto3 sends by default, is not listed as supported. | Verified 2026-12-31 | https://developers.cloudflare.com/r2/api/s3/api/ |
 | JSON files are not cached at Cloudflare's edge by default (the default cache covers a fixed list of file extensions), so model files would need a cache rule. | Assumed | to confirm on staging |
 
 ## Cloudflare compression

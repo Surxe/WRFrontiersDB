@@ -1,7 +1,7 @@
 """Builds a data release's database, and says what the gate has to know about it.
 
-    python -m wrfdb_db_build --parsed <folder> --state <snapshot> --release 2026-12-22.1 \\
-        --manifest-id <Steam manifest id> --code-version <tag or commit> --out <folder>
+    python -m wrfdb_db_build --parsed <folder> --assets <assets.json> --state <snapshot> \\
+        --release 2026-12-22.1 --manifest-id <Steam manifest id> --code-version <tag or commit> --out <folder>
 
 It writes into the output folder:
 
@@ -22,7 +22,7 @@ from wrfdb_common.database import DatabaseError
 from wrfdb_common.state import StateError, read_snapshot
 from wrfdb_models.release import DataRelease
 
-from wrfdb_db_build.build import BuildError, Release, Report, build
+from wrfdb_db_build.build import BuildError, Release, Report, build, load_assets
 
 SHOWN = 10
 """Lines printed for each check; the report has all."""
@@ -48,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="wrfdb_db_build", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--parsed", type=Path, required=True, help="what the Parser wrote, with ROBOT_IDS=chassis")
+    parser.add_argument("--assets", type=Path, required=True, help="the assets.json that apps/textures wrote")
     parser.add_argument("--state", type=Path, required=True, help="the latest state snapshot")
     parser.add_argument("--release", type=DataRelease.parse, required=True, help="<game version>.<n>")
     parser.add_argument("--manifest-id", required=True, help="of the Steam build")
@@ -64,7 +65,9 @@ def main(argv: list[str] | None = None) -> int:
         patch_released_at_utc=args.patch_utc,
     )
     try:
-        report = build(args.parsed, read_snapshot(args.state), release, args.out, datetime.now(UTC))
+        report = build(
+            args.parsed, load_assets(args.assets), read_snapshot(args.state), release, args.out, datetime.now(UTC)
+        )
     except (BuildError, StateError, DatabaseError) as e:
         print(f"STOP: {e}\nNo database was made.", file=sys.stderr)
         return 1

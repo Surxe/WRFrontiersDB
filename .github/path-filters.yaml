@@ -42,6 +42,12 @@ parser:
   - *python
   - 'apps/parser/**'
 
+textures:
+  - *python
+  - 'apps/textures/**'
+  - 'packages/common/**'
+  - 'packages/models/**'
+
 # Packages have their own tests; an app that depends on one lists its folder too.
 build-codes:
   - *python

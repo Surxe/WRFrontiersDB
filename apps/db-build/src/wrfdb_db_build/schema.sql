@@ -49,6 +49,21 @@ CREATE VIRTUAL TABLE search USING fts5 (
     tokenize = 'trigram'
 );
 
+-- The names in storage are made by packages/models' assets.py.
+CREATE TABLE textures (
+    path     TEXT PRIMARY KEY,
+    width    INTEGER NOT NULL,
+    height   INTEGER NOT NULL,
+    hash     TEXT NOT NULL,
+    copy_128 INTEGER NOT NULL,       -- 1 if there is a copy of that size
+    copy_512 INTEGER NOT NULL
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE files (
+    path TEXT PRIMARY KEY,
+    hash TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+
 CREATE TABLE shoulder_profiles (
     module_id    TEXT PRIMARY KEY REFERENCES objects (id),
     weight_drain REAL NOT NULL,

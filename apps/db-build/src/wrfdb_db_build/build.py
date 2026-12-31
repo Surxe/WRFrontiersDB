@@ -18,12 +18,14 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
+from pydantic import ValidationError
 from wrfdb_build_codes import BuildCodec, BuildCodeError
 from wrfdb_common.abbreviations import unused_abbreviations
 from wrfdb_common.database import MIN_SQLITE_VERSION, SCHEMA_VERSION, check_sqlite, open_database
 from wrfdb_common.slugs import Objects, build_slugs
 from wrfdb_common.state import Changes, State, changes, write_snapshot
 from wrfdb_models import MODELS, problems
+from wrfdb_models.assets import AssetList
 from wrfdb_models.release import DataRelease
 from wrfdb_models.routes import ROUTES
 from wrfdb_models.state import (
@@ -38,7 +40,7 @@ from wrfdb_models.state import (
     SlugHistory,
 )
 
-from wrfdb_db_build import build_codes, names, predictions, refs, releases, shoulders, slug_history, texts
+from wrfdb_db_build import build_codes, images, names, predictions, refs, releases, shoulders, slug_history, texts
 from wrfdb_db_build.slug_history import SlugsByType
 from wrfdb_db_build.texts import Localizations
 
@@ -107,6 +109,14 @@ def load_parsed(parsed_dir: Path) -> tuple[dict[str, dict[str, Any]], dict[str, 
     return objects, localizations
 
 
+def load_assets(file: Path) -> AssetList:
+    """The list that `apps/textures` wrote."""
+    try:
+        return AssetList.model_validate_json(file.read_bytes())
+    except (OSError, ValidationError) as e:
+        raise BuildError(f"{file}: {e}") from e
+
+
 def _shared_ids(objects: Objects) -> list[str]:
     """An id is an object's key whatever its type, so two types cannot share one (G-0010-2)."""
     types: dict[str, str] = {}
@@ -125,17 +135,18 @@ class _Content:
 
     objects: Objects
     localizations: Localizations
+    assets: AssetList
     refs: list[refs.Reference]
     slugs: SlugsByType
     prediction: dict[str, Any] | None
 
 
-def build(parsed_dir: Path, state: State, release: Release, out_dir: Path, now: datetime) -> Report:
+def build(parsed_dir: Path, assets: AssetList, state: State, release: Release, out_dir: Path, now: datetime) -> Report:
     """Writes the database, the new state snapshot and `report.json` into `out_dir`."""
     check_sqlite()
     report = Report(str(release.id))
     objects, localizations = load_parsed(parsed_dir)
-    content, new_state = _derive(objects, localizations, state, release, now, report)
+    content, new_state = _derive(objects, localizations, assets, state, release, now, report)
     report.objects = {type_name: len(found) for type_name, found in objects.items()}
     report.state_changes = changes(state, new_state)
 
@@ -156,7 +167,13 @@ def build(parsed_dir: Path, state: State, release: Release, out_dir: Path, now: 
 
 
 def _derive(
-    objects: Objects, localizations: Localizations, state: State, release: Release, now: datetime, report: Report
+    objects: Objects,
+    localizations: Localizations,
+    assets: AssetList,
+    state: State,
+    release: Release,
+    now: datetime,
+    report: Report,
 ) -> tuple[_Content, State]:
     if shared := _shared_ids(objects):
         raise BuildError("\n".join(shared))
@@ -207,6 +224,9 @@ def _derive(
     report.fail("texts", text_check.missing)
     report.note("texts not in English, in fields nobody reads", text_check.missing_elsewhere)
     report.note("not translated", (f"{lang}: {n} texts" for lang, n in text_check.untranslated.most_common()))
+    image_check = images.check_images(objects, assets.textures)
+    report.fail("images", image_check.missing)
+    report.note("images of the engine, which are not exported", image_check.of_the_engine)
     report.fail("slugs", slug_history.slug_problems(slugs.by_type, history))
     report.note("no slug", (f"{t} {object_id}: {reason}" for t, object_id, reason in slugs.missing))
     report.note("new addresses", slug_history.renamed(old_slugs, slugs.by_type))
@@ -223,7 +243,7 @@ def _derive(
         "robot_releases": robots,
         "prediction_history": predicted,
     }
-    return _Content(objects, localizations, references, slugs.by_type, prediction), new_state
+    return _Content(objects, localizations, assets, references, slugs.by_type, prediction), new_state
 
 
 def _table[T](state: State, name: str, model: type[T]) -> T:
@@ -296,6 +316,14 @@ def _write_content(db: sqlite3.Connection, content: _Content) -> None:
             for s in shoulders.shoulder_profiles(content.objects["Module"])
         ),
     )
+    db.executemany(
+        "INSERT INTO textures VALUES (?, ?, ?, ?, ?, ?)",
+        (
+            (path, t.width, t.height, t.hash, 128 in t.copies, 512 in t.copies)
+            for path, t in content.assets.textures.items()
+        ),
+    )
+    db.executemany("INSERT INTO files VALUES (?, ?)", content.assets.files.items())
     if content.prediction is not None:
         db.execute(
             "INSERT INTO predictions (week, graded, data) VALUES (?, 0, ?)",

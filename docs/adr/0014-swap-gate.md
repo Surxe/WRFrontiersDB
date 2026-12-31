@@ -206,7 +206,7 @@ reaches outside.
 builds; `apps/orchestrator` runs every check that compares with production or reaches
 outside the file, and does promotion.
 
-*Built 2026-12-31:* `apps/db-build` runs the checks on models, references, texts, slugs, build
+*Built 2026-12-31:* `apps/db-build` runs the checks on models, references, texts, images, slugs, build
 codes, database health and canaries. A shared id, a shared slug or a broken build code stops it,
 since no sound database can be made. For the other checks it still writes the database, exits with
 0, and names them under `failed` in `report.json`; the Orchestrator's gate must read that and

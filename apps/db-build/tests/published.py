@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 from typing import Any
 
+from wrfdb_models.assets import AssetList, Texture
+
 ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = Path(os.environ.get("WRFDB_DATA_DIR") or ROOT.parent / "WRFrontiersDB-Data")
 
@@ -18,6 +20,14 @@ CHASSIS = re.compile(r"OBJID_Module::DA_Module_Chassis(\w+)\.\d+")
 
 def load(file: str) -> Any:
     return json.loads((DATA_DIR / file).read_text(encoding="utf-8"))
+
+
+def assets() -> AssetList:
+    """What `apps/textures` lists, with made-up sizes and hashes: the images themselves are 146 MB."""
+    image = Texture(width=512, height=512, hash="0" * 16, copies=[128])
+    # The Parser lists the engine's images too, but the export has no files of them.
+    listed = [path for path in load("current/Image.json") if not path.startswith("/Engine/")]
+    return AssetList(textures=dict.fromkeys(listed, image), files={})
 
 
 def robot_ids() -> dict[str, str]:

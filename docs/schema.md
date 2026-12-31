@@ -155,10 +155,23 @@ A full-text index (FTS5, trigram) over the names of every object that has a page
 - Trigrams need three characters: a shorter query, as many Chinese and Japanese names are, needs
   `LIKE`.
 
-### 2.5 `textures`
+### 2.5 `textures` and `files`
 
-**Not made yet**: it comes with `apps/textures`. Path, width, height, content hash, and which
-resized copies exist ([ADR-0020](adr/0020-assets-images-and-models.md)).
+One row per image: `path` as the objects carry it, `width` and `height` of the full size, `hash`,
+and `copy_128` and `copy_512`, 1 if that resized copy exists
+([ADR-0020](adr/0020-assets-images-and-models.md)). An image's files in storage share the one hash:
+
+| File | Name in storage |
+|---|---|
+| WebP | `textures<path>.<hash>.webp` |
+| its copies | `textures<path>.<hash>.128.webp`, `textures<path>.<hash>.512.webp` |
+| the PNG | `textures<path>.<hash>.png` |
+
+`files` holds everything else in public storage, as `(path, hash)`: models, maps and Control Rigs,
+by their path in the Parser's output. `Models/BP_Weapon_Alpha.0.json` is stored as
+`Models/BP_Weapon_Alpha.0.<hash>.json`.
+
+The Python code that makes these names is `assets.py` in `packages/models`.
 
 ### 2.6 State tables
 

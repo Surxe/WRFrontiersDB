@@ -5,6 +5,7 @@ import json
 from typing import Any
 
 from wrfdb_common.state import State, table_from_json
+from wrfdb_models.assets import AssetList, Texture
 from wrfdb_models.routes import ROUTES
 
 
@@ -19,7 +20,7 @@ def text(key: str, english: str) -> dict[str, str]:
 def module(name: str, type_id: str, group: str, sockets=(), **extra: Any) -> dict[str, Any]:
     return {
         "production_status": "Ready",
-        "inventory_icon_path": "/icon",
+        "inventory_icon_path": "/WRFrontiers/Content/icon",
         "module_rarity_ref": ref("ModuleRarity", "Common"),
         "character_module_mounts": [],
         "module_scalars": {"levels": {"constants": {}, "variables": []}},
@@ -37,7 +38,9 @@ def module(name: str, type_id: str, group: str, sockets=(), **extra: Any) -> dic
 ROBOT = ref("VirtualBot", "VB_Wyrm")
 OBJECTS: dict[str, dict[str, Any]] = {
     **{type_name: {} for type_name in ROUTES},
-    "Faction": {"Evo": {"name": text("Evo", "Evo"), "description": text("Evo", "Evo"), "icon_path": "/icon"}},
+    "Faction": {
+        "Evo": {"name": text("Evo", "Evo"), "description": text("Evo", "Evo"), "icon_path": "/WRFrontiers/Content/icon"}
+    },
     "Module": {
         "DA_Module_ChassisWyrm.0": module("Wyrm", "Chassis", "chassis", [("Root", "TS")], virtual_bot_ref=ROBOT),
         "DA_Module_TorsoWyrm.0": module("Wyrm", "Torso", "torso", [("Gun", "WS")], virtual_bot_ref=ROBOT),
@@ -63,7 +66,7 @@ OBJECTS: dict[str, dict[str, Any]] = {
             "core_module_refs": [ref("Module", "DA_Module_ChassisWyrm.0"), ref("Module", "DA_Module_TorsoWyrm.0")],
             "factory_preset_refs": [],
             "has_distinct_shoulders": False,
-            "icon_path": "/icon",
+            "icon_path": "/WRFrontiers/Content/icon",
         }
     },
 }
@@ -99,6 +102,11 @@ STATE = {
 
 def objects() -> dict[str, dict[str, Any]]:
     return copy.deepcopy(OBJECTS)
+
+
+def assets() -> AssetList:
+    icon = Texture(width=512, height=300, hash="0123456789abcdef", copies=[128])
+    return AssetList(textures={"/WRFrontiers/Content/icon": icon}, files={"Models/Gun.json": "fedcba9876543210"})
 
 
 def state(**tables: Any) -> State:

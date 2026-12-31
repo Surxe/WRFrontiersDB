@@ -155,10 +155,11 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
       snapshot format in `packages/common`.
 - [x] `apps/db-build`: the tables in `docs/schema.md`; the checks it owns (G-0014-3), with the
       canary list; the predictions step; the shoulder profiles, so that the Parser can stop
-      writing its Analysis files at the cutover. Done 2026-12-31. The `textures` table comes with
-      `apps/textures`.
-- [ ] `apps/textures`: WebP and resized copies (G-0020-5, G-0020-6); upload
-      (G-0020-9; content-hashed names, G-0020-1).
+      writing its Analysis files at the cutover. Done 2026-12-31.
+- [x] `apps/textures`: WebP and resized copies (G-0020-5, G-0020-6); upload
+      (G-0020-9; content-hashed names, G-0020-1). Done 2026-12-31, with the `textures` and `files`
+      tables. The upload was tried against a local S3 server only: there is no bucket until
+      phase 3.
 - [ ] DVC: stage definitions (G-0016-7), project directory and checkout (G-0016-1),
       where it runs (G-0016-2), shared cache and its clean-up (G-0016-3), determinism
       check (G-0016-5), tool set-up (G-0016-9).

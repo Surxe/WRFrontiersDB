@@ -1,7 +1,7 @@
 # wrfdb-common
 
-What several apps share. Only `apps/db-build` uses it yet; the others switch to it during the
-migration (`docs/migration-plan.md`).
+What several apps share. Only `apps/db-build` and `apps/textures` use it yet; the others switch
+to it during the migration (`docs/migration-plan.md`).
 
 | Module              | What it does                                                                        |
 | ------------------- | ----------------------------------------------------------------------------------- |
@@ -35,12 +35,16 @@ logger.add(RedactedStream(sys.stderr))
 | `/run/secrets/email_to` | RunReportSettings: Recipient; secret because it is a personal address | pipeline |
 | `/run/secrets/github_token` | GitHubSettings: Fine-grained token, limited to starting this repository's workflows | pipeline |
 | `/run/secrets/jev_api_key` | JevSettings: API key | pipeline |
+| `/run/secrets/assets_key_id` | AssetStorageSettings: Id of the token that may write to the bucket | pipeline |
+| `/run/secrets/assets_secret_key` | AssetStorageSettings: Its secret key | pipeline |
 
 | Variable | What it is | Default | Read by |
 | --- | --- | --- | --- |
 | `GUILD_IDS` | DiscordSettings: Servers to register the commands in, comma-separated; none means everywhere | none | bot |
 | `SMTP_HOST` | RunReportSettings: Mail server | `smtp.gmail.com` | pipeline |
 | `SMTP_PORT` | RunReportSettings: Its port (587 is STARTTLS) | `587` | pipeline |
+| `STORAGE_ENDPOINT` | AssetStorageSettings: S3 address of the storage account | required | pipeline |
+| `ASSETS_BUCKET` | AssetStorageSettings: The environment's bucket of public assets | required | pipeline |
 
 <!-- /settings -->
 
