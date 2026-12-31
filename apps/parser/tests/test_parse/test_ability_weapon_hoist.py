@@ -13,13 +13,13 @@ WEAPON_REF = "OBJID_CharacterModule::BP_Weapon_TeslaFeed.0"
 
 
 class TestAbilityWeaponHoist(unittest.TestCase):
-    """WeaponInfos under misc.spawn_actor_action.ActorClass moves to weapon_char_module_ref."""
+    """WeaponInfos under detail.spawn_actor_action.ActorClass moves to weapon_char_module_ref."""
 
-    def _parse(self, misc):
+    def _parse(self, detail):
         ability = ability_parser.Ability.__new__(ability_parser.Ability)
         ability.id = "BP_Module_Test_Torso.1"
         ability.source_data = {}
-        with mock.patch.object(ability_parser.Ability, "_parse_from_data", return_value={"misc": misc}):
+        with mock.patch.object(ability_parser.Ability, "_parse_from_data", return_value={"detail": detail}):
             ability._parse()
         return ability
 
@@ -31,7 +31,7 @@ class TestAbilityWeaponHoist(unittest.TestCase):
             }
         )
         self.assertEqual(ability.weapon_char_module_ref, WEAPON_REF)
-        self.assertEqual(ability.misc, {"EffectType": "Support"})
+        self.assertEqual(ability.detail, {"EffectType": "Support"})
 
     def test_remaining_data_is_kept(self):
         ability = self._parse(
@@ -44,7 +44,7 @@ class TestAbilityWeaponHoist(unittest.TestCase):
         )
         self.assertEqual(ability.weapon_char_module_ref, WEAPON_REF)
         self.assertEqual(
-            ability.misc,
+            ability.detail,
             {
                 "spawn_actor_action": {"ActorClass": {"LifeTime": 10.0}, "FlyTime": 1.0},
             },

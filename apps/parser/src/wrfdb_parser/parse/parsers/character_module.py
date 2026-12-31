@@ -134,7 +134,7 @@ class CharacterModule(ParseObject):
 
         # Only store in obj if not empty
         if other_data:
-            self.misc = other_data
+            self.detail = other_data
 
     def _p_module_scalar(self, data):
         """The module's ModuleScaler, merged over its archetype chain.

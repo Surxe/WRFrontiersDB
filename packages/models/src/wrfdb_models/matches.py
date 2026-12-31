@@ -33,7 +33,7 @@ class GameMode(GameObject):
     titan_settings: Any = MISSING
     ability_charge_settings: Any = MISSING
     default_pawn_ref: Any = MISSING
-    misc: dict[str, Any] | MISSING = MISSING
+    detail: dict[str, Any] | MISSING = MISSING
 
 
 class HonorReward(GameObject):

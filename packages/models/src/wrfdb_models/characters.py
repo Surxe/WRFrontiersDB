@@ -13,7 +13,7 @@ class Ability(GameObject):
     targeting: Any = MISSING
     projectile_types: Any = MISSING
     ai: Any = MISSING
-    misc: dict[str, Any] | MISSING = MISSING
+    detail: dict[str, Any] | MISSING = MISSING
     cooldown: Any = MISSING
     icon_path: Any = MISSING
     weapon_char_module_ref: Any = MISSING
@@ -72,7 +72,7 @@ class CharacterModule(GameObject):
     module_scaler: Any = MISSING
     fire_modes: Any = MISSING
     adapters: Any = MISSING
-    misc: dict[str, Any] | MISSING = MISSING
+    detail: dict[str, Any] | MISSING = MISSING
     camera_parameters: Any = MISSING
 
 
