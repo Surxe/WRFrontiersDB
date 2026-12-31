@@ -138,6 +138,10 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
       the models were drafted 2026-12-30: `docs/research/2026-12-model-draft.md`). `misc`
       is renamed `detail` everywhere. The route table (`routes.py`) and the data
       release id (`release.py`) were added 2026-12-31.
+- [x] Parser: robot ids from the chassis (`VB_Inquisitor`; ADR-0013, decision 5), behind
+      the option `ROBOT_IDS=chassis`. The default stays the name (`purifier`) until cutover:
+      the current Site makes its robot pages from the id, and Data its slugs and release
+      dates. Done 2026-12-31.
 - [x] `packages/common`: settings and secret loading (G-0003-2), log redaction
       (G-0022-8), slug rules, the shared name matcher (G-0010-4, G-0017-2). Done
       2026-12-31. Storage settings are added with the first stage that uploads, and secret
@@ -149,10 +153,6 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
       G-0025-7), seeding slug history from today's slug map (G-0013-5). Done 2026-12-31:
       `tools/migration/import_state.py`, with the tables in `packages/models` and the
       snapshot format in `packages/common`. The canary list (G-0014-5) is added with the gate.
-- [x] Parser: robot ids from the chassis (`VB_Inquisitor`; ADR-0013, decision 5), behind
-      the option `ROBOT_IDS=chassis`. The default stays the name (`purifier`) until cutover:
-      the current Site makes its robot pages from the id, and Data its slugs and release
-      dates. Done 2026-12-31.
 - [ ] `apps/db-build`: the tables in `docs/schema.md` (G-0010-1, G-0010-2, G-0009-1,
       G-0009-2); the checks it owns (G-0014-3); the predictions step (G-0017-5); what
       `shoulder_profiles.json` gave the Site, so that the Parser's Analysis stage can
