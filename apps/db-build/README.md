@@ -7,7 +7,8 @@ phase 2). The tables are explained in `docs/schema.md`.
 ```bash
 uv sync --all-packages --all-extras   # once, at the root
 .venv/bin/python -m wrfdb_db_build \
-    --parsed <the Parser's OUTPUT_DIR> --state <snapshot>.tar.gz \
+    --parsed <the Parser's OUTPUT_DIR> --assets <assets.json of apps/textures> \
+    --state <snapshot>.tar.gz \
     --release 2026-12-22.1 --manifest-id <Steam manifest id> --code-version <tag or commit> \
     --out <folder>
 ```
@@ -33,6 +34,7 @@ published build codes.
 | `schema.sql`   | The tables                                                          |
 | `refs`         | Finds the references between objects                                |
 | `texts`        | Finds the strings that the objects use and that do not exist        |
+| `images`       | Finds the images that the objects use and that have no file         |
 | `names`        | Names, aliases and nicknames for the search index                   |
 | `build_codes`  | Adds new modules to the build-code registry                         |
 | `slug_history` | Keeps the slugs an object had before                                |

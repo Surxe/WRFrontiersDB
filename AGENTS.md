@@ -14,6 +14,7 @@ beside it; edit only the latter. Skills are in `.claude/skills/`, for every app.
 | `apps/parser`          | Turns the export into the objects the Data repository publishes                 |
 | `apps/orchestrator`    | Runs the pipeline on the server, patch day included (`PATCH_DAY.md`)            |
 | `apps/db-build`        | Builds the SQLite database of a data release; not used yet                      |
+| `apps/textures`        | Converts the images, and uploads images, models and maps; not used yet          |
 | `apps/site`            | wrf-db.info, a static Astro site                                                |
 | `apps/bot`             | The Discord bot                                                                 |
 | `apps/news-scraper`    | Reads the game's news for the discount weeks; standard library only             |
@@ -23,7 +24,7 @@ beside it; edit only the latter. Skills are in `.claude/skills/`, for every app.
 | `packages/types`       | TypeScript types and OpenAPI, generated from the models; not used yet           |
 | `docs/`                | Decision records and the plan. What is being done now: `docs/migration-plan.md` |
 
-Only `apps/db-build` uses the packages yet; the other apps switch during the migration.
+Only `apps/db-build` and `apps/textures` use the packages yet; the other apps switch during the migration.
 
 The published data is a repository of its own, WRFrontiersDB-Data, cloned beside this one
 (`$REPOS_DIR/WRFrontiersDB-Data`). Only the pipeline writes its `current/`.

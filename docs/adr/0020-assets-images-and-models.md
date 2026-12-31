@@ -226,6 +226,10 @@ image is also lossless. Images are never scaled up. Conversion uses Pillow, so t
 encoder's version is pinned in `uv.lock` and visible to the stage cache (G-0020-6); the
 quality setting is re-checked once against the ImageMagick measurements.
 
+*Checked 2026-12-31* on all 641 images: Pillow 13.0.0 and ImageMagick 7.1.1 give the same total
+size (0.53 MB lossless, 24.7 MB at quality 85) and the same difference from the originals. The
+setting stays 85. The 128 px copies come to 2.9 MB, the 512 px copies to 2.2 MB.
+
 ### G-0020-6. The encoder is an input to the hash
 
 - **Kind:** verification
@@ -236,6 +240,10 @@ library in the pipeline image can change every converted file's hash without any
 image changing, which re-uploads everything and invalidates every cached address.
 That is harmless but should be expected, and the encoder version should be visible to
 the stage cache (ADR-0016, G-0016-2 and G-0016-5).
+
+*Built 2026-12-31:* an image has one hash, of the PNG and everything made from it. An encoder that
+gives other bytes therefore gives other names, and never other content under an old name. Pillow is
+pinned in `uv.lock`, which is a dependency of the stage; the same version gives the same bytes.
 
 ### G-0020-7. Quality was judged on one kind of image
 
@@ -271,6 +279,10 @@ stage before the gate. It uploads only objects whose name or hash differs from w
 storage holds, sets the content type from the extension, and sets a long cache lifetime;
 since names are content-hashed (decision 3), objects are immutable and cached for a
 year.
+
+*Built 2026-12-31:* `apps/textures`, `upload`. It uploads the map files and Control Rigs too, which
+came after this record and need a home when the Data repository is retired: 2,385 objects, 779 MB in
+all. Their hashes, and the models', are in the database's `files` table.
 
 ## References
 

@@ -14,7 +14,7 @@ from wrfdb_models import problems
 from wrfdb_models.release import DataRelease
 
 from wrfdb_db_build import __main__ as command
-from wrfdb_db_build.build import BuildError, Release, build
+from wrfdb_db_build.build import BuildError, Release, build, load_assets
 
 RELEASE = Release(DataRelease("2026-12-22", 1), manifest_id="123", code_version="v1", buildid="7")
 NOW = datetime(2026, 12, 31, 12, tzinfo=UTC)
@@ -30,6 +30,7 @@ class BuildCase(unittest.TestCase):
         self.out = self.folder / "out"
         self.objects = examples.objects()
         self.localizations = examples.LOCALIZATIONS
+        self.assets = examples.assets()
         self.state = examples.state()
 
     def write_parsed(self) -> Path:
@@ -41,7 +42,7 @@ class BuildCase(unittest.TestCase):
         return parsed
 
     def build(self):
-        self.report = build(self.write_parsed(), self.state, RELEASE, self.out, NOW)
+        self.report = build(self.write_parsed(), self.assets, self.state, RELEASE, self.out, NOW)
         return self.report
 
     def failed(self, check: str) -> list[str]:
@@ -94,6 +95,12 @@ class TestDatabase(BuildCase):
             ],
         )
         self.assertIn(("Кейт Синклер", "name", "ru"), self.query(sql, "kate"))
+
+    def test_images_and_files_have_their_hash(self):
+        self.assertEqual(
+            self.query("SELECT * FROM textures"), [("/WRFrontiers/Content/icon", 512, 300, "0123456789abcdef", 1, 0)]
+        )
+        self.assertEqual(self.query("SELECT * FROM files"), [("Models/Gun.json", "fedcba9876543210")])
 
     def test_discounts_are_rows(self):
         self.assertEqual(self.query("SELECT * FROM discount_weeks"), [("2026-12-01", "2026-12-08", None, 1, 5)])
@@ -169,6 +176,17 @@ class TestChecks(BuildCase):
         self.assertEqual(self.failed("texts"), ["Module Gun: Names New"])
         self.assertEqual(self.report.notes["texts not in English, in fields nobody reads"], ["Module Gun: Names Raw"])
 
+    def test_image_without_a_file_blocks_unless_it_is_the_engines(self):
+        self.objects["Module"]["Gun"]["detail"] = [
+            {"icon_path": "/WRFrontiers/Content/gone"},
+            {"icon_path": "/Engine/Icons/S_Light"},
+            {"mesh_path": "/Game/Sparrow/SK_Gun.1"},
+        ]
+        self.assertEqual(self.failed("images"), ["Module Gun: /WRFrontiers/Content/gone"])
+        self.assertEqual(
+            self.report.notes["images of the engine, which are not exported"], ["Module Gun: /Engine/Icons/S_Light"]
+        )
+
     def test_slug_of_a_fixed_page(self):
         self.objects["Pilot"]["kate"]["first_name"]["en"] = "Talent"
         self.objects["Pilot"]["kate"]["second_name"]["en"] = "Overview"
@@ -226,6 +244,13 @@ class TestNoDatabase(BuildCase):
         del self.objects["Pilot"]
         self.assert_stops("has no Objects/Pilot.json")
 
+    def test_unreadable_asset_list(self):
+        file = self.folder / "assets.json"
+        for text in ("{}", "not json"):
+            file.write_text(text)
+            with self.assertRaisesRegex(BuildError, "assets.json"):
+                load_assets(file)
+
     def test_failure_while_writing_leaves_no_file(self):
         self.localizations = {**examples.LOCALIZATIONS, "de": {"Names": {"Wyrm": None}}}
         with self.assertRaises(sqlite3.IntegrityError):
@@ -235,7 +260,16 @@ class TestNoDatabase(BuildCase):
 
 class TestCommand(BuildCase):
     def test_unreadable_state_stops(self):
-        arguments = ["--parsed", str(self.write_parsed()), "--state", str(self.folder / "none.tar.gz")]
+        assets = self.folder / "assets.json"
+        assets.write_text(self.assets.model_dump_json())
+        arguments = [
+            "--parsed",
+            str(self.write_parsed()),
+            "--assets",
+            str(assets),
+            "--state",
+            str(self.folder / "none.tar.gz"),
+        ]
         arguments += ["--release", "2026-12-22.1", "--manifest-id", "1", "--code-version", "v1", "--out", str(self.out)]
         self.assertEqual(command.main(arguments), 1)
         self.assertFalse(self.out.exists())

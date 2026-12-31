@@ -119,3 +119,14 @@ class JevSettings(Settings):
     read_by = ("pipeline",)
 
     jev_api_key: Secret = Field(description="API key")
+
+
+class AssetStorageSettings(Settings):
+    """The public bucket of images, models and maps (ADR-0020)."""
+
+    read_by = ("pipeline",)
+
+    storage_endpoint: str = Field(description="S3 address of the storage account")
+    assets_bucket: str = Field(description="The environment's bucket of public assets")
+    assets_key_id: Secret = Field(description="Id of the token that may write to the bucket")
+    assets_secret_key: Secret = Field(description="Its secret key")

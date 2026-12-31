@@ -4,7 +4,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 """Raised with every change to `apps/db-build`'s schema.sql that a reader can notice."""
 MIN_SQLITE_VERSION = "3.38"
 """The first with `->>` always there (ADR-0009, G-0009-1)."""

@@ -274,8 +274,10 @@ byte-identical between two exports made a week apart from different game builds
 between library versions) and the database build have not been tested. Running each
 twice on the same inputs and comparing would settle it.
 
-*Measured 2026-12-31, the database build only:* the same inputs give the same bytes, except for the
+*Measured 2026-12-31, the database build:* the same inputs give the same bytes, except for the
 build time, which is in `meta` and in the prediction.
+
+The image conversion too: two runs over all images gave the same bytes, with one Pillow version.
 
 ### G-0016-6. Every dependency upgrade re-runs the export
 
