@@ -166,9 +166,6 @@ describe('Jump Jet data (Ability.json, findings step 5 table)', () => {
     };
     const modules = { C: { abilities_refs: ['OBJID_Ability::X'] } };
     const j = parseJetpack(abilities, modules, 'C');
-    // Data published before the rename has `misc`.
-    const old = { X: { misc: abilities.X.detail } };
-    expect(parseJetpack(old, modules, 'C')).toEqual(j);
     expect(j.jumpTime).toBe(0.5);
     expect(j.jumpFuelCost).toBe(JETPACK_CPP_DEFAULTS.JumpFuelCost);
     expect(j.verticalAccelerationForceCurve).toBeNull();

@@ -19,7 +19,6 @@
  * `abilities_refs`; Glide Thrusters is the one with `GroundAction`.
  */
 
-import { abilityDetail } from './ability_detail';
 import { parseRichCurve, type RichCurve } from './rich_curve';
 import type { JetpackAirControl } from './jump_ability';
 
@@ -93,7 +92,7 @@ export function findMultiJumpEntry(
     const entry = abilities[id] as Raw | undefined;
     if (!entry)
       throw new Error(`Chassis ${chassisId}: ${id} not in Ability.json`);
-    const detail = abilityDetail(entry);
+    const detail = entry.detail as Raw | undefined;
     if (detail && typeof detail === 'object' && 'GroundAction' in detail)
       found.push({ id, detail });
   }

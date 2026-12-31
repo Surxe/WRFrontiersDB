@@ -19,8 +19,6 @@
  *   activation") fail loudly: they are not ported (MVP session 5).
  */
 
-import { abilityDetail } from './ability_detail';
-
 const ABILITY_PREFIX = 'OBJID_Ability::';
 
 type Raw = Record<string, unknown>;
@@ -145,7 +143,7 @@ export function findDashEntry(
     const entry = abilities[id] as Raw | undefined;
     if (!entry)
       throw new Error(`Chassis ${chassisId}: ${id} not in Ability.json`);
-    const detail = abilityDetail(entry);
+    const detail = entry.detail as Raw | undefined;
     if (detail && typeof detail === 'object' && 'Actions' in detail)
       found.push({ id, entry, detail });
   }

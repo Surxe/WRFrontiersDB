@@ -14,7 +14,6 @@
  * `USNitroAbility`). Anything else is listed as not ported, with its
  * name, so drive mode can say what the robot lacks.
  */
-import { abilityDetail } from './ability_detail';
 import {
   parseJetpack,
   type JetpackAirControl,
@@ -62,7 +61,7 @@ export function parseChassisAbilities(
     const entry = abilities[id] as Raw | undefined;
     if (!entry)
       throw new Error(`Chassis ${chassisId}: ${id} not in Ability.json`);
-    const detail = abilityDetail(entry) ?? {};
+    const detail = (entry.detail ?? {}) as Raw;
     // Each parser checks that the chassis has exactly one entry of its
     // kind (at most one Glide), so the kinds below cannot repeat.
     if ('JumpTime' in detail)

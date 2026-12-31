@@ -16,7 +16,6 @@
  * `USJetpackAbility` member (the dash has `Actions` instead).
  */
 
-import { abilityDetail } from './ability_detail';
 import { parseRichCurve, type RichCurve } from './rich_curve';
 
 const ABILITY_PREFIX = 'OBJID_Ability::';
@@ -53,7 +52,7 @@ export function findJetpackEntry(
     const entry = abilities[id] as Raw | undefined;
     if (!entry)
       throw new Error(`Chassis ${chassisId}: ${id} not in Ability.json`);
-    const detail = abilityDetail(entry);
+    const detail = entry.detail as Raw | undefined;
     if (detail && typeof detail === 'object' && 'JumpTime' in detail)
       found.push({ id, detail });
   }
