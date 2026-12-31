@@ -218,6 +218,12 @@ G-0012-5.
 snapshot.
 Added to G-0012-5's list.
 
+*Checked 2026-12-31, with the state import:* past predictions are stable. Every run writes all
+past weeks again, but between 2026-12-08 and 2026-12-28 the robots, their order, the
+likelihoods and the results stayed the same in all 67. One field moved, in 40 of them:
+`avg_interval`, a robot's average time between discounts, which is taken from today's whole
+history and not from the history before that week.
+
 ### G-0017-6. The link-preview screenshot
 
 - **Kind:** design

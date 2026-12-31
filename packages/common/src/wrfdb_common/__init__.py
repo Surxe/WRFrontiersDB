@@ -1,1 +1,1 @@
-"""What several apps share: `settings`, `redaction`, `slugs` and `names`."""
+"""What several apps share: `settings`, `redaction`, `slugs`, `names` and `state`."""

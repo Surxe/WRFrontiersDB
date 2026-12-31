@@ -20,7 +20,7 @@ A gap is in one of three states:
   note);
 - **resolved**: settled by the maintainer.
 
-Open: 47. Defaulted: 85. Resolved: 86.
+Open: 46. Defaulted: 84. Resolved: 88.
 
 ## Counts
 
@@ -28,7 +28,7 @@ Open: 47. Defaulted: 85. Resolved: 86.
 |---|---|---|
 | decision | 3 | 31 |
 | verification | 26 | 0 |
-| design | 6 | 54 |
+| design | 5 | 53 |
 | action | 12 | 0 |
 
 ## By ADR
@@ -181,7 +181,6 @@ Open: 47. Defaulted: 85. Resolved: 86.
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
 | [G-0025-1](adr/0025-migration-strategy.md) | decision | before phase 5; ideally sketched before phase 3, since it shapes the deploy script | The cutover procedure and rollback are not decided |
-| [G-0025-7](adr/0025-migration-strategy.md) | design | phase 2 (the script), phase 5 (its last run) | The final state import |
 | [G-0025-8](adr/0025-migration-strategy.md) | action | phase -1 | No estimate |
 | [G-0025-9](adr/0025-migration-strategy.md) | design | phase 5 | Moving the bot |
 
@@ -225,7 +224,6 @@ note under each gap says what was adopted.
 | [G-0011-3](adr/0011-object-shape-three-tiers.md) | design | 2026-12-11 | The format of the lifting map |
 | [G-0011-4](adr/0011-object-shape-three-tiers.md) | design | 2026-12-11 | When a sub-structure deserves to be an object |
 | [G-0011-6](adr/0011-object-shape-three-tiers.md) | design | 2026-12-08 | Validating twice |
-| [G-0012-5](adr/0012-accumulated-state.md) | design | 2026-12-11 | Which existing files are state |
 | [G-0012-7](adr/0012-accumulated-state.md) | decision | 2026-12-08 | Reviewing what the pipeline commits |
 | [G-0012-8](adr/0012-accumulated-state.md) | design | 2026-12-08 | The probe marks a patch handled when the run starts |
 | [G-0013-1](adr/0013-slugs-and-link-stability.md) | design | 2026-12-08 | On Cloudflare, a redirect wins over a real page |
@@ -340,6 +338,7 @@ note under each gap says what was adopted.
 | [G-0012-2](adr/0012-accumulated-state.md) | 2026-12-09 | What a committed `dvc.lock` means |
 | [G-0012-3](adr/0012-accumulated-state.md) | 2026-12-09 | Two writers |
 | [G-0012-4](adr/0012-accumulated-state.md) | 2026-12-09 | State written by one release and read by another |
+| [G-0012-5](adr/0012-accumulated-state.md) | 2026-12-31 | Which existing files are state |
 | [G-0012-6](adr/0012-accumulated-state.md) | 2026-10-20 | Committed state that never went live |
 | [G-0014-1](adr/0014-swap-gate.md) | 2026-12-09 | Assets are uploaded before the gate has passed |
 | [G-0014-2](adr/0014-swap-gate.md) | 2026-10-20 | Promotion is several steps, and the Site is built twice |
@@ -368,3 +367,4 @@ note under each gap says what was adopted.
 | [G-0024-5](adr/0024-observability.md) | 2026-10-29 | Knowing how available the bot and API are |
 | [G-0025-3](adr/0025-migration-strategy.md) | 2026-12-11 | The risky assumptions should be tested before the work that depends on them |
 | [G-0025-4](adr/0025-migration-strategy.md) | 2026-12-10 | Design questions that block phase 2 |
+| [G-0025-7](adr/0025-migration-strategy.md) | 2026-12-31 | The final state import |

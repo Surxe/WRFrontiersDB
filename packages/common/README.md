@@ -6,6 +6,7 @@ What several apps share. No app uses it yet; they switch to it during the migrat
 | Module              | What it does                                                                        |
 | ------------------- | ----------------------------------------------------------------------------------- |
 | `settings`          | One settings class per concern; secrets come from files, never from the environment |
+| `state`             | Reads and writes the state snapshots                                                |
 | `redaction`         | Masks every loaded secret in logs and reports                                       |
 | `slugs`             | The slug of each object's page                                                      |
 | `names`             | Finds the object a name means, for the bot and for discount announcements           |
