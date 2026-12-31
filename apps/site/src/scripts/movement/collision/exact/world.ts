@@ -48,6 +48,7 @@ import type {
   CollisionWorld,
   QueryHit,
   QueryStats,
+  SweepChannel,
   SweepOptions,
   TraceChannel,
 } from '../world';
@@ -391,6 +392,13 @@ function quatMatrix(
     for (let r = 0; r < 3; r++) m[r * 3 + c] = cols[c][r];
   return m;
 }
+
+/** The bits a collider needs to stop a sweep, by its channel. */
+const SWEEP_MASKS: Readonly<Record<SweepChannel, number>> = {
+  pawn: CHANNEL_PAWN,
+  walking: CHANNEL_WALKING,
+  visibility: CHANNEL_VISIBILITY,
+};
 
 /** Line traces longer than this walk the ray in segments, cm. */
 const TRACE_SEGMENT_LENGTH = 5000;
@@ -1465,8 +1473,7 @@ export class ExactCollisionWorld implements CollisionWorld {
     this.stats.sweeps++;
     try {
       this.rot = options.rotation ?? [0, 0, 0, 1];
-      this.sweepMask =
-        options.channel === 'walking' ? CHANNEL_WALKING : CHANNEL_PAWN;
+      this.sweepMask = SWEEP_MASKS[options.channel ?? 'pawn'];
       return this.sweep(
         start,
         end,

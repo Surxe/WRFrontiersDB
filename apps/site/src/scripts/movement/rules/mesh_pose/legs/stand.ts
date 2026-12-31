@@ -53,10 +53,11 @@ export class LegStand {
     this.settling = true;
     this.still = 0;
     this.finishing = false;
-    const { left, right, step } = this.body;
-    this.aim(left, right);
-    this.aim(right, left);
-    step.time = 0;
+    for (const { left, right, step } of this.body.pairs) {
+      this.aim(left, right);
+      this.aim(right, left);
+      step.time = 0;
+    }
   }
 
   finishStep(): void {
@@ -97,7 +98,7 @@ export class LegStand {
       this.settling = this.still < STILL_UPDATES;
     }
     if (!moved) return;
-    for (const foot of [body.left, body.right]) {
+    for (const foot of body.feet) {
       const held = (t: Transform): Transform =>
         body.relative(toWorld(t, body.previousMesh));
       foot.start = held(foot.start);
@@ -124,6 +125,8 @@ export class LegStand {
     };
   }
 
+  /** One pair. On four legs the pairs share the settling, the finishing and
+   * the pelvis's spring, which so steps twice. */
   update(): void {
     const { body, pelvis } = this;
     const { dt } = body.input;
@@ -192,10 +195,10 @@ export class LegStand {
     }
   }
 
-  /** `0x14537f810`: both feet are where they were going. */
+  /** `0x14537f810`: all feet are where they were going. */
   private settle(): void {
     const { body } = this;
-    for (const foot of [body.left, body.right]) {
+    for (const foot of body.feet) {
       foot.now = foot.target;
       foot.start = foot.target;
       foot.anchor = toWorld(foot.now, body.mesh);

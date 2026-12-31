@@ -36,6 +36,10 @@ const DECODE: Readonly<Record<string, (raw: never) => unknown>> = {
     Axis: vector(raw.Axis as number[]),
     Target: vector(raw.Target as number[]),
   }),
+  RigUnit_CCDIK_RotationLimitPerItem: (raw: Struct) => ({
+    ...raw,
+    Limit: f32(raw.Limit as number),
+  }),
   RigUnit_AimConstraint_WorldUp: (raw: Struct) => ({
     ...raw,
     Target: vector(raw.Target as number[]),

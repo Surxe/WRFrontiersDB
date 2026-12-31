@@ -6,11 +6,16 @@
  */
 type Raw = Readonly<Record<string, unknown>>;
 
+/** The bones of two feet that take turns, e.g. `FootY_L` and `FootY_R`. */
+export interface FootBones {
+  left: string;
+  right: string;
+}
+
 export interface ChassisRigRef {
   rigId: string;
-  /** The foot bones the game steps, e.g. `FootY_L`. */
-  leftFoot: string;
-  rightFoot: string;
+  /** The feet the game steps: one pair, or the front and the back one. */
+  feet: readonly FootBones[];
 }
 
 const REF_PREFIX = 'OBJID_ChassisAnimation::';
@@ -20,7 +25,7 @@ interface RawAnimation {
   foot_pairs?: { left: { foot_bone: string }; right: { foot_bone: string } }[];
 }
 
-/** A two-legged chassis's rig; throws for any other chassis. */
+/** A legged chassis's rig; throws for any other chassis. */
 export function chassisRig(
   chassisId: string,
   characterModules: Raw,
@@ -31,12 +36,14 @@ export function chassisRig(
     | undefined;
   const id = module?.chassis_animation_ref?.slice(REF_PREFIX.length) ?? '';
   const animation = chassisAnimations[id] as RawAnimation | undefined;
-  const [feet] = animation?.foot_pairs ?? [];
-  if (!animation?.rig_id || !feet)
+  const pairs = animation?.foot_pairs ?? [];
+  if (!animation?.rig_id || pairs.length === 0)
     throw new Error(`${chassisId}: no Control Rig in the data (rig_id)`);
   return {
     rigId: animation.rig_id,
-    leftFoot: feet.left.foot_bone,
-    rightFoot: feet.right.foot_bone,
+    feet: pairs.map(({ left, right }) => ({
+      left: left.foot_bone,
+      right: right.foot_bone,
+    })),
   };
 }

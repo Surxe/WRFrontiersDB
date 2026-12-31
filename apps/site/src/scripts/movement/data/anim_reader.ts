@@ -45,6 +45,11 @@ export class Reader {
     return value;
   }
 
+  /** A bool the Blueprints leave out when it is off. */
+  flag(key: string): boolean {
+    return this.raw[key] === true;
+  }
+
   xyz(key: string): XYZ {
     const v = this.struct(key);
     return [v.number('X'), v.number('Y'), v.number('Z')];

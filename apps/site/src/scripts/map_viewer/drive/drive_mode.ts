@@ -461,10 +461,10 @@ export class DriveMode {
       characterModules,
       chassisAnimations,
     });
-    // Only two-legged chassis have a leg stepping to run.
-    const legs = options.legs && !!meshPose?.settings.legs;
+    // The monowheel has no legs.
+    const legs = options.legs && !!meshPose;
     if (options.legs && !legs)
-      console.warn(`[movement] ${chassisId}: no leg stepping, legs=1 ignored`);
+      console.warn(`[movement] ${chassisId}: no legs, legs=1 ignored`);
     this.sessionOptions = {
       collision: world,
       movementTypes,

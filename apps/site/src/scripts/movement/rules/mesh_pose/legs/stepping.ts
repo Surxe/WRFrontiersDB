@@ -6,7 +6,7 @@
  *
  * Display only: nothing in the movement reads it.
  */
-import type { SteppedAnimSettings } from '../../../data/chassis_anim';
+import type { ChassisAnimSettings } from '../../../data/chassis_anim';
 import { evalCurve } from '../../../data/rich_curve';
 import type { CollisionWorld } from '../../../collision/world';
 import { fInterpTo } from '../../../math/spring';
@@ -16,7 +16,6 @@ import {
   add,
   addScaled,
   f32,
-  isNearlyZero,
   safeNormal,
   scale,
   size,
@@ -26,12 +25,14 @@ import {
   ZERO,
   type Vec3,
 } from '../../../math/vec';
+import type { FootBones } from '../../../data/chassis_rig';
 import type { AnimProperties } from '../anim_properties';
 import { LegRatios, realVelocity, type LegMode } from '../leg_ratios';
 import { LegAir } from './air';
 import { LegBody, type LegInput } from './body';
 import { LegDrift } from './drift';
-import { newFoot, toWorld } from './foot';
+import { newFoot, newPair, toWorld } from './foot';
+import { FourLegBody } from './four_leg_body';
 import { LegJumps } from './jumps';
 import { clamp01, safeDivide } from './leg_math';
 import { LegOutput, type Jolt } from './output';
@@ -55,9 +56,10 @@ export interface LegSkeleton {
 }
 
 export interface LegSteppingSetup {
-  settings: SteppedAnimSettings;
+  settings: ChassisAnimSettings;
   skeleton: LegSkeleton;
-  feet: { leftFoot: string; rightFoot: string };
+  /** The foot bones, one pair or two (front, back). */
+  feet: readonly FootBones[];
   collision: CollisionWorld;
   /** The pelvis's rest place in the mesh's space (data/model_pivot.ts). */
   pelvisRest: Vec3;
@@ -92,10 +94,12 @@ export class LegStepping {
       return newFoot(bone, ref);
     };
     this.skeleton = skeleton;
-    this.body = new LegBody(
+    // The four-legged class (`USFourLeggedChassisAnimInstance`) is this one
+    // run for each pair, with some helpers of its own.
+    const Body = feet.length > 1 ? FourLegBody : LegBody;
+    this.body = new Body(
       settings,
-      foot(feet.leftFoot),
-      foot(feet.rightFoot),
+      feet.map(({ left, right }) => newPair(foot(left), foot(right))),
       setup.pelvisRest,
       new LegRatios(settings),
       new LegJumps(),
@@ -136,7 +140,8 @@ export class LegStepping {
     const { body } = this;
     const dt = f32(input.dt);
     body.input = { ...input, dt };
-    if (!this.started) this.start(input);
+    if (!this.started) this.start(body.input);
+    body.begin(body.input, false);
     body.previousMesh = body.mesh;
     body.mesh = input.mesh;
     if (dt > 1e-8) this.advance(dt);
@@ -156,6 +161,7 @@ export class LegStepping {
     body.slope = 0;
     body.sway = IDENTITY_TRANSFORM;
     body.dashProgress = 0;
+    body.begin(input, true);
     body.ratios.reset();
     body.jumps.clear();
     this.jolt = NO_JOLT;
@@ -166,7 +172,7 @@ export class LegStepping {
     this.drift.reset();
     this.pelvis.reset();
     this.output.reset();
-    for (const foot of [body.left, body.right])
+    for (const foot of body.feet)
       Object.assign(foot, newFoot(foot.bone, foot.ref));
     this.enter(body.mode, (bone) => this.skeleton.restBone(bone));
     if (body.mode === 'stand') this.stand.enter();
@@ -193,6 +199,17 @@ export class LegStepping {
     this.drift.update();
     if (body.mode !== 'stand') pelvis.updateStance();
 
+    body.pairs.forEach((_, pair) => {
+      body.current = pair;
+      this.stepPair(dt);
+    });
+    body.current = 0;
+    pelvis.compose();
+  }
+
+  /** The part of the update that goes over the pairs, once for each. */
+  private stepPair(dt: number): void {
+    const { body } = this;
     const { step } = body;
     step.travel = add(
       step.travel,
@@ -202,14 +219,14 @@ export class LegStepping {
     if (body.mode === 'walk') {
       this.shiftAnchors(dt);
       const ended = this.walk.update();
-      this.walkingSpread = evalCurve(
-        body.settings.legs.spreadOverStep,
-        step.phase
-      );
+      if (body.current === 0)
+        this.walkingSpread = evalCurve(
+          body.settings.legs.spreadOverStep,
+          step.phase
+        );
       if (ended) this.footfall();
     } else if (body.mode === 'air') this.air.update(this.sinceJets);
     else this.stand.update();
-    pelvis.compose();
   }
 
   /** `0x1453cc290` and virtual 148. */
@@ -230,23 +247,16 @@ export class LegStepping {
       dt,
       2
     );
-    body.sideways = fInterpTo(
-      body.sideways,
-      isNearlyZero(body.velocityDirection)
-        ? 0
-        : Math.abs(body.velocityDirection.y),
-      dt,
-      4
-    );
+    body.updateSideways();
   }
 
-  /** The jets run from a jump's start until its entry ends, and while
-   * flying; their burst starts at the jump's effect. */
+  /** The jets run from a jump's start until its entry ends, and while an
+   * ability thrusts; their burst starts at the jump's effect. */
   private updateJets(dt: number): void {
     const { body } = this;
     body.jumps.update(dt);
     this.sinceJets = body.jumps.sinceBurst ?? this.sinceJets + dt;
-    body.jets = body.input.flying || body.jumps.active;
+    body.jets = body.input.thrusting || body.jumps.active;
   }
 
   /** `0x1453b2600`, after the fly blend. */
@@ -353,18 +363,17 @@ export class LegStepping {
     bone = (name: string) => this.skeleton.posedBone(name)
   ): void {
     const { body } = this;
-    const { step } = body;
     body.mode = mode;
     body.landingTime = 0;
     if (mode === 'air') {
       body.dashProgress = 0;
       this.walkingSpread = 0;
-      for (const foot of [body.left, body.right]) {
+      for (const foot of body.feet) {
         foot.floorNear = 0;
         foot.spring = newFoot(foot.bone, foot.ref).spring;
       }
     } else {
-      for (const foot of [body.left, body.right]) {
+      for (const foot of body.feet) {
         const posed = bone(foot.bone);
         if (!posed) continue;
         // The game reads the bone from the pose drawn last, with the mesh
@@ -373,20 +382,22 @@ export class LegStepping {
         foot.start = { ...foot.start, Translation: posed.Translation };
         foot.floorNear = 0;
       }
-      step.phase = 0;
-      step.travel = ZERO;
-      step.travelled = 0;
-      step.time = 0;
+      for (const { step } of body.pairs) {
+        step.phase = 0;
+        step.travel = ZERO;
+        step.travelled = 0;
+        step.time = 0;
+      }
+      body.startOnGround();
     }
     this.anchorFeet();
     body.sway = body.pelvis;
   }
 
-  /** `0x145385200`: hold both feet in the world where they are. */
+  /** `0x145385200`: hold the feet in the world where they are. */
   private anchorFeet(): void {
     const { body } = this;
-    for (const foot of [body.left, body.right])
-      foot.anchor = toWorld(foot.now, body.mesh);
+    for (const foot of body.feet) foot.anchor = toWorld(foot.now, body.mesh);
   }
 
   /** In the update itself (`0x14539ed30`): coming out of the air the

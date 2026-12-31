@@ -1,6 +1,7 @@
 /**
  * One foot of `USMasterChassisAnimInstance` (a 0x550-byte block; two of
- * them and the step's progress make a 0xad0-byte pair, at `+0xcb0`).
+ * them and the step's progress make a 0xad0-byte pair; the pairs are at
+ * `+0xcb0`).
  * `mesh` is the mesh component's space, `world` the world's.
  */
 import {
@@ -9,6 +10,7 @@ import {
   normalizeRotation,
   type Transform,
 } from '../../../math/transform';
+import { ZERO, type Vec3 } from '../../../math/vec';
 import {
   newVectorSpringState,
   type VectorSpringState,
@@ -50,6 +52,32 @@ export function newFoot(bone: string, ref: Transform): Foot {
     thighYaw: 0,
   };
 }
+
+/** The pair's step (`+0xaa0` to `+0xacf`). */
+export interface Step {
+  /** `bStepRight`: the right foot steps, the left stands. */
+  right: boolean;
+  phase: number;
+  /** The mesh's move since the step began, and its length. */
+  travel: Vec3;
+  travelled: number;
+  /** An idle step's time, s. */
+  time: number;
+}
+
+/** Two feet that take turns: all of a two-legged robot's, the front or the
+ * back ones of a four-legged one's. */
+export interface FootPair {
+  readonly left: Foot;
+  readonly right: Foot;
+  readonly step: Step;
+}
+
+export const newPair = (left: Foot, right: Foot): FootPair => ({
+  left,
+  right,
+  step: { right: false, phase: 0, travel: ZERO, travelled: 0, time: 0 },
+});
 
 /** +1 for the right foot, -1 for the left: the sign of the reference
  * pose's Y. */

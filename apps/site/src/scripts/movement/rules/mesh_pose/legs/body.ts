@@ -5,10 +5,11 @@
  *
  * Display only: nothing in the movement reads it.
  */
-import type { SteppedAnimSettings } from '../../../data/chassis_anim';
+import type { ChassisAnimSettings } from '../../../data/chassis_anim';
 import type { VectorCurve } from '../../../data/anim_reader';
 import type { CollisionWorld, QueryHit } from '../../../collision/world';
 import { evalCurve } from '../../../data/rich_curve';
+import { fInterpTo } from '../../../math/spring';
 import {
   quatRotateVector,
   quatRotator,
@@ -30,10 +31,12 @@ import { rotatorRotateVector, type Rotator } from '../../../math/ue_rotation';
 import {
   add,
   clampedToMaxSize,
+  dot,
   f32,
   isNearlyZero,
   lerp,
   mul,
+  safeNormal,
   scale,
   sub,
   UP,
@@ -42,7 +45,7 @@ import {
   type Vec3,
 } from '../../../math/vec';
 import type { LegMode, LegRatios } from '../leg_ratios';
-import { footSide, type Foot } from './foot';
+import { footSide, type Foot, type FootPair, type Step } from './foot';
 import {
   clamp,
   clamp01,
@@ -50,6 +53,7 @@ import {
   halfWave,
   quatBetween,
   RAD_TO_DEG,
+  safeDivide,
 } from './leg_math';
 import type { LegJumps } from './jumps';
 
@@ -67,8 +71,9 @@ export interface LegInput {
   moveInput: Vec3;
   /** Walking (else falling). */
   walking: boolean;
-  /** The Jump Jet flies (`OnFlyStarted` to `OnFlyEnded`). */
-  flying: boolean;
+  /** An ability runs the jets: the Jump Jet's flight (virtuals 134, 135),
+   * or the Vault while active (138, 139). */
+  thrusting: boolean;
   /** `CurrentFloor`'s Normal and ImpactNormal. */
   floorNormal: Vec3;
   floorImpactNormal: Vec3;
@@ -81,18 +86,16 @@ export interface LegInput {
   forcedTurnRatio: number;
   /** `bJustTeleported`. */
   teleported: boolean;
+  /** Four legs: the side that leads (`+0x1568`), and the new one if it
+   * changed this update; null when the movement type is two-legged, which
+   * leaves it as it was at the start. */
+  leading: LeadingSide | null;
 }
 
-/** The pair's step (`+0xaa0` to `+0xacf`). */
-export interface Step {
-  /** `bStepRight`: the right foot steps, the left stands. */
-  right: boolean;
-  phase: number;
-  /** The mesh's move since the step began, and its length. */
-  travel: Vec3;
-  travelled: number;
-  /** An idle step's time, s. */
-  time: number;
+export interface LeadingSide {
+  /** World. */
+  direction: Vec3;
+  announced: Vec3 | null;
 }
 
 const D2 = (v: Vec3): Vec3 => vec(v.x, v.y, 0);
@@ -101,13 +104,9 @@ export class LegBody {
   mode: LegMode = 'stand';
   mesh: Transform = IDENTITY_TRANSFORM;
   previousMesh: Transform = IDENTITY_TRANSFORM;
-  readonly step: Step = {
-    right: false,
-    phase: 0,
-    travel: ZERO,
-    travelled: 0,
-    time: 0,
-  };
+  /** `+0x2760`: the pair being stepped. The update goes over the pairs and
+   * leaves it at 0, the front one. */
+  current = 0;
   /** Directions in the mesh's space: the capsule's real move, the movement
    * component's velocity, and the input (not normalized). */
   realDirection: Vec3 = ZERO;
@@ -143,9 +142,9 @@ export class LegBody {
   readonly footHeight: number;
 
   constructor(
-    readonly settings: SteppedAnimSettings,
-    readonly left: Foot,
-    readonly right: Foot,
+    readonly settings: ChassisAnimSettings,
+    /** One on two legs; the front and the back one on four. */
+    readonly pairs: readonly FootPair[],
     /** The pelvis's rest place in the mesh's space. */
     readonly pelvisRest: Vec3,
     readonly ratios: LegRatios,
@@ -155,7 +154,22 @@ export class LegBody {
   ) {
     this.stepLength = f32(settings.walkStepLengthMax);
     this.legLength = f32(pelvisRest.z * f32(1.3));
-    this.footHeight = f32(left.ref.Translation.z);
+    this.footHeight = f32(pairs[0].left.ref.Translation.z);
+  }
+
+  /** Virtual 142: the current pair's feet and step. */
+  get left(): Foot {
+    return this.pairs[this.current].left;
+  }
+  get right(): Foot {
+    return this.pairs[this.current].right;
+  }
+  get step(): Step {
+    return this.pairs[this.current].step;
+  }
+  /** Every pair's feet. */
+  get feet(): Foot[] {
+    return this.pairs.flatMap(({ left, right }) => [left, right]);
   }
 
   /** Virtual 143 and 144: the foot that steps, and the one that stands. */
@@ -331,6 +345,26 @@ export class LegBody {
     );
   }
 
+  /** The rigs' sphere traces (the Visibility channel), mesh's space. */
+  touch(
+    from: Vec3,
+    to: Vec3,
+    radius: number
+  ): { point: Vec3; normal: Vec3 } | null {
+    const hit = this.collision.sweepCapsule(
+      this.toWorld(from),
+      this.toWorld(to),
+      { radius, halfHeight: radius },
+      { channel: 'visibility' }
+    );
+    return (
+      hit && {
+        point: this.toMesh(hit.impactPoint),
+        normal: this.toMeshDirection(hit.impactNormal),
+      }
+    );
+  }
+
   /** `0x1453b29d0`: the floor under `p` (mesh's space), from the pelvis's
    * height down; from `p` itself with `fromPoint`. Null when there is none
    * or it is too steep. The axis leans by the pelvis's turn: the game halves
@@ -360,6 +394,74 @@ export class LegBody {
     return (
       this.toMesh(hit.impactPoint).z + this.footHeight * hit.impactNormal.z
     );
+  }
+
+  /** Virtual 101, before each update (`mesh` is still the last one's), and
+   * at the start: nothing to do on two legs. */
+  begin(_input: LegInput, _starting: boolean): void {}
+
+  /** Virtual 146's last part: which feet step first on the ground. */
+  startOnGround(): void {}
+
+  /** Virtual 148 (`0x1453c6180`). */
+  updateSideways(): void {
+    this.sideways = fInterpTo(
+      this.sideways,
+      isNearlyZero(this.velocityDirection)
+        ? 0
+        : Math.abs(this.velocityDirection.y),
+      this.input.dt,
+      4
+    );
+  }
+
+  /** Virtual 150: how far ahead of the hip a step aims, of the step
+   * length. */
+  strideAhead(_foot: Foot): number {
+    return 0.5;
+  }
+
+  /** Virtual 153 (`0x14538e360`): how much of `advance` the phase makes this
+   * update, for a step of `length`: turning back against the input hurries
+   * it. */
+  limitAdvance(advance: number, length: number): number {
+    const against = clamp01(-dot(this.moveInput, this.velocityDirection));
+    const rate =
+      against +
+      this.ratios.running * 3 +
+      (1 - safeDivide(length, this.stepLength)) +
+      1;
+    return Math.max(Math.min(advance, f32(rate * this.input.dt)), 0);
+  }
+
+  /** Virtual 154's: what the pelvis leans toward at mid-step. */
+  leanPoint(): Vec3 {
+    return this.standing.now.Translation;
+  }
+
+  /** Virtual 161 (`0x145396580`): how far forward it walks, -1 to 1. */
+  get forwardness(): number {
+    return this.realDirection.x;
+  }
+
+  /** Virtual 163 (`0x145386370`): the stepping foot turns with the input,
+   * going forward. */
+  stepYaw(_foot: Foot): number {
+    if (!(this.moveInput.x > 0)) return 0;
+    const yaw = Math.asin(clamp(this.moveInput.y, -1, 1)) * RAD_TO_DEG;
+    return this.limitYaw(f32(yaw), this.step.right);
+  }
+
+  /** Virtual 168 (`0x145394610`): how much of the speed is a run: sideways
+   * movement never is. */
+  runShare(): number {
+    const forward = quatRotateVector(this.mesh.Rotation, vec(1, 0, 0));
+    return f32(Math.abs(dot(safeNormal(this.input.velocity), forward)));
+  }
+
+  /** Virtual 169 (`0x145394730`): how far down a foot hangs, of the leg. */
+  hangReach(dashing: boolean): number {
+    return f32(dashing ? 0.4 : 0.6);
   }
 
   /** Virtual 152 (`0x145395ad0`): the step's length, of the step length. */

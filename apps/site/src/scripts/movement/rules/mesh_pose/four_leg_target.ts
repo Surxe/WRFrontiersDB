@@ -106,9 +106,13 @@ export class FourLegTarget {
   /** `+0x1568`; null until the first update, which takes the mesh's
    * forward as `BeginPlay` does (`0x14557f600`). */
   direction: Vec3 | null = null;
+  /** The side that took the lead this update, if one did (the broadcast at
+   * `+0x1cf8`); the mesh may turn it on after. */
+  announced: Vec3 | null = null;
 
   clear(): void {
     this.direction = null;
+    this.announced = null;
   }
 
   /** The target before the tilt, from the mesh's own rotation now
@@ -134,6 +138,7 @@ export class FourLegTarget {
       rotatorQuat(base),
       vec(1, 0, 0)
     ));
+    this.announced = null;
     const wanted = safeNormal2D(nearlyZero(s.input) ? s.velocity : s.input);
     const cos = dot(wanted, lead);
     const angle = f32(Math.acos(Math.min(Math.max(cos, -1), 1)) * RAD_TO_DEG);
@@ -143,7 +148,7 @@ export class FourLegTarget {
     const square = safeNormal2D(
       sub(wanted, scale(lead, cos / sizeSquared(lead)))
     );
-    if (!nearlyZero(square)) this.direction = square;
+    if (!nearlyZero(square)) this.direction = this.announced = square;
     return base.yaw;
   }
 

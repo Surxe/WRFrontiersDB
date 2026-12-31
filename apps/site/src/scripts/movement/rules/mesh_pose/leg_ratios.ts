@@ -6,17 +6,7 @@
  */
 import type { ChassisAnimSettings } from '../../data/chassis_anim';
 import { fInterpTo } from '../../math/spring';
-import {
-  dot,
-  f32,
-  safeNormal,
-  scale,
-  size,
-  sub,
-  vec,
-  ZERO,
-  type Vec3,
-} from '../../math/vec';
+import { f32, scale, size, sub, vec, ZERO, type Vec3 } from '../../math/vec';
 
 /**
  * What the instance is doing, the byte at `+0x2a80` (`0x14538c4d0`).
@@ -63,8 +53,9 @@ export interface SpeedInput {
 export interface RunningInput {
   /** The movement component's velocity. */
   velocity: Vec3;
-  /** The mesh's forward axis, world. */
-  meshForward: Vec3;
+  /** How much of the speed is a run, 0 to 1 (virtual 168): on two legs
+   * |cos| of the velocity to the mesh's forward axis. */
+  share: number;
   /** As SpeedInput's. */
   maxSpeed: number;
 }
@@ -133,7 +124,7 @@ export class LegRatios {
 
   /** `0x1453c54b0` (virtual 167), with virtual 168 for the direction. The
    * game updates it only while walking (mode 0). */
-  updateRunning({ velocity, meshForward, maxSpeed }: RunningInput): void {
+  updateRunning({ velocity, share, maxSpeed }: RunningInput): void {
     const speed = size(velocity);
     const over = Math.max(
       Math.min(
@@ -145,9 +136,7 @@ export class LegRatios {
     const ratio = f32(over / RUN_OVERSPEED_FULL);
     const run = clamp01(ratio);
     this.runningExcess = f32(ratio - run);
-    // Sideways movement never runs: |cos| to the mesh's forward axis.
-    const along = f32(Math.abs(dot(safeNormal(velocity), meshForward)));
-    this.running = f32(run * along);
+    this.running = f32(run * share);
     const max = f32(maxSpeed);
     this.runningExtra = f32(
       safeDivide(

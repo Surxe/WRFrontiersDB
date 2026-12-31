@@ -191,8 +191,8 @@ export function rigQuatBetweenVectors(aIn: Vec3, bIn: Vec3): Quat {
   return quatNormalize(quatMul(near, axisAngle(tau, Math.PI)));
 }
 
-/** EEulerRotationOrder, the orders the rigs use. */
-export type EulerOrder = 'XYZ' | 'XZY' | 'YZX' | 'ZYX';
+/** EEulerRotationOrder. */
+export type EulerOrder = 'XYZ' | 'XZY' | 'YXZ' | 'YZX' | 'ZXY' | 'ZYX';
 
 const HALF_DEG_TO_RAD = (Math.PI / 180) * 0.5;
 
@@ -205,7 +205,9 @@ export function quatFromEuler(euler: Vec3, order: EulerOrder): Quat {
   const signs = {
     XYZ: [-1, 1, -1, 1],
     XZY: [1, 1, -1, -1],
+    YXZ: [-1, 1, 1, -1],
     YZX: [-1, -1, 1, 1],
+    ZXY: [1, -1, -1, 1],
     ZYX: [1, -1, 1, -1],
   }[order];
   if (!signs) throw new Error(`quatFromEuler: unsupported order ${order}`);
@@ -251,12 +253,26 @@ export function eulerFromQuat([x, y, z, w]: QuatIn, order: EulerOrder): Vec3 {
           ? [atan2(-yz, yy), atan2(-zx, xx)]
           : [0, atan2(xz, zz)];
       break;
+    case 'YXZ':
+      rx = Math.asin(clampUnit(zy));
+      [ry, rz] =
+        Math.abs(zy) < NOT_SINGULAR
+          ? [atan2(-zx, zz), atan2(-xy, yy)]
+          : [0, atan2(yx, xx)];
+      break;
     case 'YZX':
       rz = Math.asin(-clampUnit(xy));
       [rx, ry] =
         Math.abs(xy) < NOT_SINGULAR
           ? [atan2(zy, yy), atan2(xz, xx)]
           : [atan2(-yz, zz), 0];
+      break;
+    case 'ZXY':
+      rx = Math.asin(-clampUnit(yz));
+      [ry, rz] =
+        Math.abs(yz) < NOT_SINGULAR
+          ? [atan2(xz, zz), atan2(yx, yy)]
+          : [atan2(-zx, xx), 0];
       break;
     case 'ZYX':
       ry = Math.asin(clampUnit(xz));
@@ -269,4 +285,14 @@ export function eulerFromQuat([x, y, z, w]: QuatIn, order: EulerOrder): Vec3 {
       throw new Error(`eulerFromQuat: unsupported order ${String(order)}`);
   }
   return vec(rx * RAD_TO_DEG, ry * RAD_TO_DEG, rz * RAD_TO_DEG);
+}
+
+/** FRigVMMathLibrary::GetEquivalentEulerAngle: the other angles, in
+ * [-180, 180], that make the same rotation. */
+export function equivalentEuler({ x, y, z }: Vec3, order: EulerOrder): Vec3 {
+  const other = (v: number, axis: string): number => {
+    const a = axis === order[1] ? 180 - v : v + 180;
+    return a > 180 ? a - 360 : a;
+  };
+  return vec(other(x, 'X'), other(y, 'Y'), other(z, 'Z'));
 }

@@ -25,6 +25,8 @@ export interface LegSettings {
   idleStepLength: number;
   /** `RunningDistanceMultiplier`. */
   runningDistanceMultiplier: number;
+  /** `bCanRun` (four legs): the stride changes with the speed. */
+  canRun: boolean;
   /** `WalkingDistanceInterpCurve` over the walking ratio,
    * `RunningDistanceInterpCurve` over the running ratio and excess. */
   walkingDistance: RichCurve;
@@ -85,8 +87,9 @@ export function legSettings(r: Reader): LegSettings {
     groundTraceLength: r.number('distance_to_ground_trace_length', 3500), // +0x1df8
     maxLandingTime: r.number('max_landing_time', 0.75), // +0x1dfc
     idleStepTime: r.number('idle_step_time', 1), // +0x2578
-    idleStepLength: r.number('idle_step_len_multiplier'),
+    idleStepLength: r.number('idle_step_len_multiplier', 0), // +0x257c
     runningDistanceMultiplier: r.number('running_distance_multiplier', 1.5), // +0x1690
+    canRun: r.flag('can_run'), // off: 0x1450eb442
     walkingDistance: r.curve('walking_distance_curve'),
     runningDistance: r.curve('running_distance_curve'),
     surfaceStepLength: r.curve('step_length_by_surface_angle'),

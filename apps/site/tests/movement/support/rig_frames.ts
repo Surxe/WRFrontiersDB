@@ -8,7 +8,10 @@ import {
   chassisRig,
   type ChassisRigRef,
 } from '../../../src/scripts/movement/data/chassis_rig';
-import { twoLeggedChassis } from '../../../src/scripts/movement/data/chassis_list';
+import {
+  drivableChassis,
+  monowheelChassis,
+} from '../../../src/scripts/movement/data/chassis_list';
 import { parseRigProgram } from '../../../src/scripts/movement/data/rig_program';
 import { quatFromEuler } from '../../../src/scripts/movement/math/transform';
 import { vec } from '../../../src/scripts/movement/math/vec';
@@ -35,12 +38,14 @@ export interface RiggedChassis extends ChassisRigRef {
   chassisId: string;
 }
 
-/** Every two-legged chassis with its rig. */
+/** Every drivable chassis with legs, and its rig. */
 export const riggedChassis = (): RiggedChassis[] =>
-  twoLeggedChassis(characterModules).map((chassisId) => ({
-    chassisId,
-    ...chassisRig(chassisId, characterModules, chassisAnimations),
-  }));
+  drivableChassis(characterModules)
+    .filter((id) => !monowheelChassis(characterModules).includes(id))
+    .map((chassisId) => ({
+      chassisId,
+      ...chassisRig(chassisId, characterModules, chassisAnimations),
+    }));
 
 /** One chassis per rig: the relic variants share their original's. */
 export function onePerRig(): RiggedChassis[] {
@@ -74,7 +79,7 @@ export interface RigFrame {
  * not yet initialized, then a walk with turns and a swaying pelvis, a hop,
  * and an uneven time step.
  */
-export function rigFrames(rig: LegRig, feet: ChassisRigRef): RigFrame[] {
+export function rigFrames(rig: LegRig, { feet }: ChassisRigRef): RigFrame[] {
   const { sin, cos, abs, max, min, PI } = Math;
   return Array.from({ length: FRAME_COUNT }, (_, i): RigFrame => {
     const t = i / 60;
@@ -92,10 +97,17 @@ export function rigFrames(rig: LegRig, feet: ChassisRigRef): RigFrame[] {
         vec(6 * go * sin(phase), 14 * go * sin(phase * side), 8 * go * side),
         'ZYX'
       );
-    const standing = standingProperties(rig, feet, {
-      left: step(1),
-      right: step(-1),
-    });
+    // The back pair steps with the opposite sides.
+    const standing = standingProperties(rig, feet, [
+      { left: step(1), right: step(-1) },
+      { left: step(-1), right: step(1) },
+    ]);
+    const back = feet.length > 1 && {
+      ThighYaw_L_Back: -7 * sin(t),
+      ThighYaw_R_Back: 9 * sin(t),
+      Foot_L_Back: { ...standing.Foot_L_Back, Rotation: turn(-1) },
+      Foot_R_Back: { ...standing.Foot_R_Back, Rotation: turn(1) },
+    };
     return {
       dt: i % 7 === 3 ? 1 / 30 : 1 / 60,
       properties: {
@@ -126,6 +138,7 @@ export function rigFrames(rig: LegRig, feet: ChassisRigRef): RigFrame[] {
         ThighYaw_R: -10 * sin(t),
         Foot_L: { ...standing.Foot_L, Rotation: turn(1) },
         Foot_R: { ...standing.Foot_R, Rotation: turn(-1) },
+        ...back,
       },
     };
   });

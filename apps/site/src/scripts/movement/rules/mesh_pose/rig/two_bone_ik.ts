@@ -110,8 +110,8 @@ const turned = (t: Transform, from: Vec3, to: Vec3): Transform => ({
   Rotation: quatNormalize(quatMul(quatBetweenNormals(from, to), t.Rotation)),
 });
 
-/** The solved thigh, shin and foot. The secondary axis has full weight,
- * as in every rig. */
+/** The solved thigh, shin and foot. The secondary axis has full weight or,
+ * without `rolls`, none. */
 export function solveBasicTwoBoneIk(
   aIn: Transform,
   bIn: Transform,
@@ -121,7 +121,8 @@ export function solveBasicTwoBoneIk(
   secondaryAxis: Vec3,
   lengthA: number,
   lengthB: number,
-  stretch: Stretch
+  stretch: Stretch,
+  rolls = true
 ): [Transform, Transform, Transform] {
   const root = aIn.Translation;
   const { joint, end } = solveTwoBonePositions(
@@ -140,6 +141,7 @@ export function solveBasicTwoBoneIk(
 
   /** Turn a bone's secondary axis toward the knee's side of the leg. */
   const roll = (bone: Transform, along: Vec3): Transform => {
+    if (!rolls) return bone;
     const axis = quatRotateVector(bone.Rotation, secondaryAxis);
     let side = sub(knee, scale(add(end, root), 0.5));
     if (isNearlyZero(side) || isNearlyZero(axis)) return bone;

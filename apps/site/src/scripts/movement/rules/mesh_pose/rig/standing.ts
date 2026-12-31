@@ -7,6 +7,7 @@
 import { IDENTITY_TRANSFORM } from '../../../math/transform';
 import { ZERO, type Vec3 } from '../../../math/vec';
 import type { AnimProperties, AnimTransform } from '../anim_properties';
+import type { FootBones } from '../../../data/chassis_rig';
 import type { LegRig } from './leg_rig';
 
 export interface FootOffsets {
@@ -14,10 +15,14 @@ export interface FootOffsets {
   right: Vec3;
 }
 
+/** One pair's, both on the floor. */
+export const AT_REST: FootOffsets = { left: ZERO, right: ZERO };
+
 export function standingProperties(
   rig: LegRig,
-  feet: { leftFoot: string; rightFoot: string },
-  offsets: FootOffsets = { left: ZERO, right: ZERO }
+  [front, back]: readonly FootBones[],
+  /** The front pair's (or the only one's), then the back one's. */
+  [offsets = AT_REST, backOffsets = AT_REST]: readonly FootOffsets[] = []
 ): AnimProperties {
   const foot = (bone: string, offset: Vec3): AnimTransform => {
     const rest = rig.restBone(bone);
@@ -46,13 +51,15 @@ export function standingProperties(
     TowerRotation: { pitch: 0, yaw: 0, roll: 0 },
     MeshToFloorAngle: 0,
     PelvisOffset: IDENTITY_TRANSFORM,
-    Foot_L: foot(feet.leftFoot, offsets.left),
+    Foot_L: foot(front.left, offsets.left),
     ThighYaw_L: 0,
-    Foot_R: foot(feet.rightFoot, offsets.right),
+    Foot_R: foot(front.right, offsets.right),
     ThighYaw_R: 0,
-    Foot_L_Back: IDENTITY_TRANSFORM,
+    Foot_L_Back: back ? foot(back.left, backOffsets.left) : IDENTITY_TRANSFORM,
     ThighYaw_L_Back: 0,
-    Foot_R_Back: IDENTITY_TRANSFORM,
+    Foot_R_Back: back
+      ? foot(back.right, backOffsets.right)
+      : IDENTITY_TRANSFORM,
     ThighYaw_R_Back: 0,
   };
 }

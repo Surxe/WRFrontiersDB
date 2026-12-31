@@ -168,6 +168,13 @@ export class RigHierarchy {
     return this.elements[index].parent?.key ?? 'none:None';
   }
 
+  /** The keys of an element's children, of one type or (null) of any. */
+  childKeys(index: number, type: string | null): string[] {
+    return this.elements[index].children
+      .filter((e) => type === null || e.type === type)
+      .map((e) => e.key);
+  }
+
   isControl(index: number): boolean {
     return this.elements[index].type === 'control';
   }
@@ -178,12 +185,17 @@ export class RigHierarchy {
     return control;
   }
 
-  /** FRigElementKeyCollection::MakeFromName: elements of a type whose name
+  /** FRigElementKeyCollection::MakeFromName: elements of a type (null:
+   * any) whose name
    * contains a text (any case), in traversal order. */
-  searchByName(text: string, type: string): string[] {
+  searchByName(text: string, type: string | null): string[] {
     const wanted = text.toLowerCase();
     return this.traversal
-      .filter((e) => e.type === type && e.name.toLowerCase().includes(wanted))
+      .filter(
+        (e) =>
+          (type === null || e.type === type) &&
+          e.name.toLowerCase().includes(wanted)
+      )
       .map((e) => e.key);
   }
 
