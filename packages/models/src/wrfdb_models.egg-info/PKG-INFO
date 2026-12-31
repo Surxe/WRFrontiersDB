@@ -1,6 +1,0 @@
-Metadata-Version: 2.4
-Name: wrfdb-models
-Version: 0.1.0
-Summary: Pydantic models of the objects the Parser writes
-Requires-Python: ==3.13.*
-Requires-Dist: pydantic==2.14.2
