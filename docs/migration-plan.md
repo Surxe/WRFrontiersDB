@@ -42,7 +42,8 @@ are reached. Completed 2026-10-12.
 - [x] `docs/architecture.md`, `docs/schema.md`, this plan, the generated question list.
 - [ ] Maintainer review of every ADR (G-0001-2), including what the public repository
       reveals (G-0002-7).
-- [ ] Decide the design questions that block phase 2, together (G-0025-4).
+- [x] Decide the design questions that block phase 2, together (G-0025-4). Done
+      2026-12-10: ADR-0026.
 - [ ] Decide the cutover procedure, at least in outline (G-0025-1).
 - [ ] Rough sizes per phase (G-0025-8).
 
@@ -129,10 +130,11 @@ the rest are marked.
 
 ## Phase 2: the data path
 
-Needs the answers from G-0025-4 first.
+The design questions that blocked it (G-0025-4) were answered in ADR-0026.
 
 - [ ] `packages/models`: models mirroring today's Parser output, strict for the fields
-      consumers read (inventory first: G-0010-5; generation method: G-0010-6);
+      consumers read (G-0010-5; the inventory was made 2026-12-30:
+      `docs/research/2026-12-field-inventory.md`; generation method: G-0010-6);
       `misc` renamed `detail`; the route table; the data release id.
 - [ ] `packages/common`: settings and secret loading (G-0003-2), log redaction
       (G-0022-8), slug rules, the shared name matcher (G-0010-4, G-0017-2).

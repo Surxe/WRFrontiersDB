@@ -91,8 +91,16 @@ Validation runs at the end of parsing and again when the database is built.
 
 - **During the migration:** the models mirror today's output. Fields that consumers
   read are strict; `misc` is renamed `detail` and typed `dict[str, Any]`. Nothing else
-  is reshaped. Which fields consumers read has not been inventoried (ADR-0010,
+  is reshaped. The fields consumers read are listed in
+  [the inventory of 2026-12-30](research/2026-12-field-inventory.md); those that only the
+  Site's drive mode reads stay loose for now and can be made strict later (ADR-0010,
   G-0010-5).
+- **Module's stat maps are mixed today:** `module_scalars.levels.constants` and
+  `levels.variables[]` hold numbers beside strings, lists, booleans and references. Their
+  models declare `upgrade_cost_ref` and `scrap_rewards_refs` as fields and leave the other
+  values untyped, not `dict[str, float]`, until Module is reshaped.
+- **The rename to `detail`** changes the Parser and drive mode (`Ability`) together, and the
+  renamed Data has to be published with the Site that reads it.
 - **After cutover:** one type per pull request (model, Parser mapping, consumers,
   promoted columns), ordered by consumer use: Module; then robots and presets; then
   Pilot and talents; then the rest. `Ability` is reshaped as module pages need it.

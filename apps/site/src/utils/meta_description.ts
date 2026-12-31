@@ -16,7 +16,7 @@ import type { VirtualBot } from '../types/virtual_bot';
 import type { Module } from '../types/module';
 import type { ModuleAbilityRenderData } from './stat';
 import { refToId } from './object_reference';
-import { getCoreModuleCategory } from './core_modules';
+import { getModuleCategory } from './core_modules';
 import { MODULE_CATEGORY_IDS } from './constants';
 import type { ModuleStatLine, ModuleStatRow } from './module_stats';
 import { formatStatDisplayValue } from './stat_display';
@@ -197,7 +197,7 @@ export function moduleLeadBody(
   level = 0
 ): MetaBodyBuilder {
   const isChassis =
-    getCoreModuleCategory(module)?.id === MODULE_CATEGORY_IDS.chassis;
+    getModuleCategory(module)?.id === MODULE_CATEGORY_IDS.chassis;
   const showsAbilities =
     !isChassis && abilityStats.length > 0 && !!module.abilities_scalars;
 

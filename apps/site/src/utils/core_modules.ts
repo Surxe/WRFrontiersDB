@@ -42,9 +42,9 @@ export function isCoreModule(module: ParseObject): boolean {
 }
 
 /**
- * Gets the module category for a core module
+ * Gets a module's category, which is on its ModuleType (any module, core or not)
  */
-export function getCoreModuleCategory(module: ParseObject): ParseObject | null {
+export function getModuleCategory(module: ParseObject): ParseObject | null {
   if (!module.module_type_ref) return null;
 
   // Use object resolver to get the module type
