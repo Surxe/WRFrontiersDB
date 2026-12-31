@@ -16,6 +16,13 @@ bot:
   - *python
   - 'apps/bot/**'
 
+db-build:
+  - *python
+  - 'apps/db-build/**'
+  - 'packages/build-codes/**'
+  - 'packages/common/**'
+  - 'packages/models/**'
+
 exporter:
   - *python
   - 'apps/exporter/**'

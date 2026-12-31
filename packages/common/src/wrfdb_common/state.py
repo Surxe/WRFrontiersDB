@@ -2,7 +2,8 @@
 each state table. A snapshot is written once and never changed; the latest has the highest name.
 
 A run must never start from less than the full state, so a snapshot that lacks a table, or has
-one of a newer format than this code knows, raises `StateError`.
+one of a newer format than this code knows, raises `StateError`. Only a table of `ADDED_LATER`
+may be absent: the snapshot can be older than the table.
 """
 
 import gzip
@@ -11,11 +12,13 @@ import json
 import re
 import tarfile
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from pydantic import ValidationError
-from wrfdb_models.state import STATE_TABLES, StateTable
+from wrfdb_models.state import ADDED_LATER, STATE_TABLES, StateTable
 
 type State = Mapping[str, StateTable]
 """Table name to table, for every name in STATE_TABLES."""
@@ -49,9 +52,13 @@ def read_snapshot(file: Path) -> State:
                     texts[member.name.removesuffix(".json")] = content.read()
     except (OSError, EOFError, tarfile.TarError) as e:
         raise StateError(f"{file}: {e}") from e
-    if texts.keys() != STATE_TABLES.keys():
-        raise StateError(f"{file}: tables that differ from this code's: {sorted(texts.keys() ^ STATE_TABLES.keys())}")
-    return {name: table_from_json(name, texts[name]) for name in STATE_TABLES}
+    differing = (texts.keys() ^ STATE_TABLES.keys()) - (ADDED_LATER.keys() - texts.keys())
+    if differing:
+        raise StateError(f"{file}: tables that differ from this code's: {sorted(differing)}")
+    return {
+        name: table_from_json(name, texts[name]) if name in texts else ADDED_LATER[name].model_copy(deep=True)
+        for name in STATE_TABLES
+    }
 
 
 def write_snapshot(folder: Path, source: str, state: State, now: datetime | None = None) -> Path:
@@ -81,3 +88,35 @@ def latest_snapshot(folder: Path) -> Path:
     if not files:
         raise StateError(f"no state snapshot in {folder}")
     return max(files, key=lambda f: f.name)
+
+
+@dataclass(frozen=True)
+class Changes:
+    entries: int
+    """How many there are now."""
+    added: int
+    changed: int
+    removed: int
+
+
+def _entries(table: StateTable) -> dict[str, Any]:
+    document = table.model_dump(exclude={"format"})
+    if "registry" in document:
+        document = {k: document["registry"][k] for k in ("sockets", "modules")}
+    if "types" in document:
+        document = document["types"]
+    return {f"{group} {key}": value for group, found in document.items() for key, value in found.items()}
+
+
+def changes(before: State | None, after: State) -> dict[str, Changes]:
+    """Table name to what happened to its entries, for the run report (ADR-0012, decision 9)."""
+    found = {}
+    for name, table in after.items():
+        new, old = _entries(table), _entries(before[name]) if before else {}
+        found[name] = Changes(
+            entries=len(new),
+            added=len(new.keys() - old.keys()),
+            changed=sum(key in old and old[key] != value for key, value in new.items()),
+            removed=len(old.keys() - new.keys()),
+        )
+    return found

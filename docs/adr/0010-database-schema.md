@@ -129,6 +129,10 @@ target id are indexed; foreign keys are declared wherever the referenced row mus
 (the source of a `refs` row, `discount_items.object_id`, slug history), while the target
 of a reference is checked by the gate's dangling-reference check rather than declared.
 
+*Built 2026-12-31:* `apps/db-build/src/wrfdb_db_build/schema.sql`, by these rules. One
+exception: `robot_releases` has no foreign key on the robot, because a release date outlives a
+robot that leaves the game.
+
 ### G-0010-2. What identifies an object
 
 - **Kind:** decision

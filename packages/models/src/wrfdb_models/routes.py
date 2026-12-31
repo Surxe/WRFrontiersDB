@@ -21,6 +21,11 @@ ROUTES: dict[str, str] = {
     "VirtualBot": "robots",
 }
 
+# Pages of the Site's own among the objects' pages: no object may have one of these slugs.
+FIXED_PAGES: dict[str, frozenset[str]] = {
+    "Pilot": frozenset({"talent-overview", "talent-types", "talent-complete"}),
+}
+
 
 def page_path(type_name: str, slug: str) -> str:
     """The path of an object's page. Every address ends in a slash (ADR-0021, decision 7)."""

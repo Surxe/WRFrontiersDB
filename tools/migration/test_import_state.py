@@ -29,6 +29,7 @@ DOCUMENTS = {
     "discount_weeks": {"weeks": {"2026-12-01": WEEK}},
     "news_posts": {"posts": {"272@1": {"title": "one"}}},
     "prediction_history": {"accuracy": {}, "weeks": {}},
+    "canaries": {"searches": {}, "build_codes": {}},
 }
 
 

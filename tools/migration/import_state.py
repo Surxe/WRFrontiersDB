@@ -39,9 +39,9 @@ from pathlib import Path
 from typing import Any
 
 from wrfdb_common.slugs import ref_to_id
-from wrfdb_common.state import State, StateError, read_snapshot, table_from_json, write_snapshot
+from wrfdb_common.state import State, StateError, changes, read_snapshot, table_from_json, write_snapshot
 from wrfdb_models.routes import ROUTES
-from wrfdb_models.state import STATE_TABLES
+from wrfdb_models.state import ADDED_LATER, STATE_TABLES
 
 ROBOT_REF = "OBJID_VirtualBot::"
 CHASSIS = re.compile(r"OBJID_Module::DA_Module_Chassis(\w+)\.\d+", re.ASCII)
@@ -161,6 +161,8 @@ def read_sources(data_dir: Path, visualizer_dir: Path, news_dirs: list[Path]) ->
             "accuracy": unique(accuracy, "prediction accuracy"),
             "weeks": unique([(p["slug"], with_new_robot_ids(p, ids)) for p in predictions], "predictions"),
         },
+        # The old system has none: what the new one starts with.
+        "canaries": ADDED_LATER["canaries"].model_dump(),
     }
     return tables(documents)
 
@@ -306,22 +308,10 @@ def merge(state: State, source: State, last_import: State | None, prefer: Mappin
 # --- the command ----------------------------------------------------------------------------
 
 
-def entries(table: Any) -> dict[str, Any]:
-    """A table's entries, for counting."""
-    document = table.model_dump(exclude={"format"})
-    if "registry" in document:
-        document = {k: document["registry"][k] for k in ("sockets", "modules")}
-    if "types" in document:
-        document = document["types"]
-    return {f"{group} {key}": value for group, found in document.items() for key, value in found.items()}
-
-
 def report(before: State | None, after: State) -> str:
     lines = [f"{'table':<20}{'entries':>9}{'added':>9}{'changed':>9}"]
-    for name, table in after.items():
-        new, old = entries(table), entries(before[name]) if before else {}
-        changed = sum(key in old and old[key] != value for key, value in new.items())
-        lines.append(f"{name:<20}{len(new):>9}{len(new.keys() - old.keys()):>9}{changed:>9}")
+    for name, found in changes(before, after).items():
+        lines.append(f"{name:<20}{found.entries:>9}{found.added:>9}{found.changed:>9}")
     return "\n".join(lines)
 
 

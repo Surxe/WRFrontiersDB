@@ -1,125 +1,92 @@
-"""Build `index/aliases.json`: object id -> full alternative names.
+"""What the published objects are called: names, aliases and nicknames, for the search index.
 
-An alias is another complete name for an object, for consumers that match what
-people type (the Discord bot's `[[wyrm chassis]]`). Unlike a nickname it stands
-as well as the object's own name: it can be matched loosely and shown in its
-place. It never builds a URL; links go through the slug map. Today only robot
-parts have aliases:
+* **Alias**: another complete name, as good as the object's own. Only robot parts have them,
+  because a part is named after its robot (`Wyrm`), which says nothing on its own:
+  `Wyrm Chassis`, `Wyrm Shoulder Left`. The first alias is the one to show.
+* **Nickname**: a short name that counts only when no object has that exact name. A pilot's is
+  the first name, a robot chassis's is `<robot> Legs`.
 
-* A robot part module is named after its robot (`Wyrm`), which says nothing on
-  its own, so it gets `<robot> <part>`: `Wyrm Chassis`, `Wyrm Torso`. The part
-  is the end of its module group's name (`Titan Chassis` -> `Chassis`); the
-  robot's name is its VirtualBot's.
-* A variant's module name adds to the robot's (`Relic Bulgasari Mk. II`); the
-  rest goes after the part: `Relic Bulgasari Shoulder Mk. II`. When one robot
-  has several modules for a part, the plain `<robot> <part>` goes to the lowest
-  `Mk.` only (the base variant), or to all of them if they aren't ranked that
-  way (titan shoulders).
-* A shoulder with a side also gets it, both ways round: `Wyrm Shoulder Left`,
-  `Wyrm Left Shoulder`. The first alias is the one to show.
-
-Only modules with a page (`production_status == "Ready"`) are listed. The chassis
-`<robot> Legs` nickname is built from the same parts (`nicknames.py`).
-
-Console-I/O free: the caller reports the result.
+Neither ever makes an address. How names are matched is in `wrfdb_common.names`.
 """
 
-from __future__ import annotations
-
 import re
-from dataclasses import dataclass
-from pathlib import Path
+from collections import defaultdict
+from collections.abc import Iterator
+from dataclasses import dataclass, field
 
-from .paths import ALIASES_REL, DataRepoError, load_json, objects_file, save_json
-from .slug_map import default_string, ref_to_id
+from wrfdb_common.names import name_key
+from wrfdb_common.slugs import Object, Objects, english, ref_to_id
 
+from wrfdb_db_build.texts import Localizations
+
+PREMIUM_PILOT_TYPE = "DA_PilotType_Legendary.0"
+"""Hero pilots, sold for real money; every other pilot is a common one."""
 PARTS = ("Chassis", "Torso", "Shoulder")
-CHASSIS = "Chassis"
-_SHOULDER_SIDES = {"L": "Left", "R": "Right"}
-_MARK = re.compile(r"^Mk\. ([IVX]+)$")
-_ROMAN = {"I": 1, "V": 5, "X": 10}
+SHOULDER_SIDES = {"L": "Left", "R": "Right"}
 
-Aliases = dict[str, list[str]]
+_MARK = re.compile(r"Mk\. ([IVX]+)")
+_ROMAN = {"I": 1, "V": 5, "X": 10}
+_EDGE_PUNCTUATION = re.compile(r"^\W+|\W+$")
+
+
+@dataclass
+class Nicknames:
+    by_id: dict[str, str] = field(default_factory=dict)
+    conflicts: list[tuple[str, list[str]]] = field(default_factory=list)
+    """(nickname, object ids) that several could claim, so that nobody got it."""
+
+
+def name_of(obj: Object, object_id: str) -> str:
+    """The English name, or the id when there is none, which is reported by the checks."""
+    try:
+        return english(obj.get("name")).strip() or object_id
+    except ValueError:
+        return object_id
+
+
+def names_by_language(type_name: str, obj: Object, localizations: Localizations) -> dict[str, str]:
+    """Language to name; a language without a translation is left out. English is always there for
+    an object that has a slug."""
+    if type_name == "Pilot":
+        first, last = (_translations(obj.get(f), localizations) for f in ("first_name", _surname_field(obj)))
+        return {lang: f"{name} {last.get(lang, '')}".strip() for lang, name in first.items()}
+    return _translations(obj.get("name"), localizations)
+
+
+def _translations(text: Object | None, localizations: Localizations) -> dict[str, str]:
+    if not text:
+        return {}
+    found = {"en": english(text).strip()}
+    if text.get("Key") and text.get("TableNamespace"):
+        for lang, tables in localizations.items():
+            translated = tables.get(text["TableNamespace"], {}).get(text["Key"], "").strip()
+            if translated:
+                found.setdefault(lang, translated)
+    return {lang: name for lang, name in found.items() if name}
+
+
+def _surname_field(pilot: Object) -> str:
+    return "last_name" if pilot.get("last_name") else "second_name"
+
+
+# --- robot parts ----------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class RobotPart:
     module_id: str
     robot_name: str
-    """The robot's English name (`Relic Bulgasari`)."""
     part: str
     """One of PARTS."""
-    side: str | None = None
-    """`Left` / `Right` for a shoulder."""
-    variant: str = ""
+    side: str | None
+    variant: str
     """What the module's name adds to the robot's (`Mk. II`), else ""."""
 
     @property
     def mark(self) -> int:
-        """The `Mk.` number of the variant, 0 if it has none."""
-        found = _MARK.match(self.variant)
-        return _roman(found.group(1)) if found else 0
-
-
-@dataclass
-class AliasesResult:
-    aliases: Aliases
-    changed: bool = False
-    """The file on disk was different (or missing) and has been rewritten."""
-
-
-def robot_parts(data_dir: Path) -> list[RobotPart]:
-    """The published robot part modules, in Module.json order. Raises DataRepoError if a file is unreadable."""
-    modules = load_json(objects_file(data_dir, "Module"), "Module objects")
-    groups = load_json(objects_file(data_dir, "ModuleGroup"), "ModuleGroup objects")
-    robots = load_json(objects_file(data_dir, "VirtualBot"), "VirtualBot objects")
-    parts = []
-    for module_id, module in modules.items():
-        if module.get("production_status") != "Ready" or not module.get("virtual_bot_ref"):
-            continue
-        try:
-            name = (default_string(module.get("name")) or "").strip()
-            group = groups.get(ref_to_id(module.get("module_group_ref") or ""), {})
-            group_name = default_string(group.get("name")) or ""
-            robot = robots.get(ref_to_id(module["virtual_bot_ref"]), {})
-            robot_name = (default_string(robot.get("name")) or "").strip()
-        except ValueError:
-            continue  # no usable name or group; slug_map reports it
-        part = next((p for p in PARTS if group_name.endswith(p)), None)
-        if part is None or not name:
-            continue
-        variant = ""
-        if robot_name and name.startswith(robot_name + " "):
-            variant = name[len(robot_name):].strip()
-        else:
-            robot_name = name
-        side = _SHOULDER_SIDES.get(module.get("shoulder_side", ""))
-        parts.append(RobotPart(module_id, robot_name, part, side, variant))
-    return parts
-
-
-def part_aliases(part: RobotPart, plain: bool = True) -> list[str]:
-    """Its aliases, the one to show first. `plain`: include `<robot> <part>`."""
-    base = f"{part.robot_name} {part.part}"
-    aliases = [f"{base} {part.variant}"] if part.variant else []
-    if part.side:
-        aliases += [f"{base} {part.side}", f"{part.robot_name} {part.side} {part.part}"]
-    if plain:
-        aliases.append(base)
-    return aliases
-
-
-def build_aliases(data_dir: Path) -> AliasesResult:
-    """Compute the aliases from `current/Objects`. Raises DataRepoError if a file is unreadable."""
-    parts = robot_parts(data_dir)
-    siblings: dict[tuple[str, str], list[RobotPart]] = {}
-    for part in parts:
-        siblings.setdefault((part.robot_name, part.part), []).append(part)
-    base_mark = {key: min((p.mark for p in group if p.mark), default=0) for key, group in siblings.items()}
-    return AliasesResult({
-        part.module_id: part_aliases(part, plain=part.mark == base_mark[(part.robot_name, part.part)])
-        for part in parts
-    })
+        """The number of a `Mk.` variant, else 0."""
+        found = _MARK.fullmatch(self.variant)
+        return _roman(found[1]) if found else 0
 
 
 def _roman(numeral: str) -> int:
@@ -127,15 +94,93 @@ def _roman(numeral: str) -> int:
     return sum(-v if i + 1 < len(values) and v < values[i + 1] else v for i, v in enumerate(values))
 
 
-def write_aliases(data_dir: Path) -> AliasesResult:
-    """Build the aliases and write `index/aliases.json` if they changed."""
-    result = build_aliases(data_dir)
-    path = Path(data_dir) / ALIASES_REL
-    try:
-        current = load_json(path, "aliases")
-    except DataRepoError:
-        current = None
-    if current != result.aliases or list(current) != list(result.aliases):
-        save_json(path, result.aliases)
-        result.changed = True
+def robot_parts(objects: Objects) -> Iterator[RobotPart]:
+    """Every published part, in the order of the modules."""
+    for module_id, module in objects["Module"].items():
+        if module.get("production_status") != "Ready" or not module.get("virtual_bot_ref"):
+            continue
+        group = objects["ModuleGroup"].get(ref_to_id(module["module_group_ref"]), {})
+        robot = objects["VirtualBot"].get(ref_to_id(module["virtual_bot_ref"]), {})
+        try:
+            name, group_name, robot_name = (english(o.get("name")).strip() for o in (module, group, robot))
+        except ValueError:
+            continue  # the slugs report a name that is missing
+        # The end of the group's name: `Titan Chassis` is a Chassis.
+        part = next((p for p in PARTS if group_name.endswith(p)), None)
+        if part is None or not name:
+            continue
+        is_variant = robot_name and name.startswith(robot_name + " ")
+        yield RobotPart(
+            module_id=module_id,
+            robot_name=robot_name if is_variant else name,
+            part=part,
+            side=SHOULDER_SIDES.get(module.get("shoulder_side", "")),
+            variant=name.removeprefix(robot_name).strip() if is_variant else "",
+        )
+
+
+def aliases(objects: Objects) -> dict[str, list[str]]:
+    """Module id to its aliases. When a robot has several modules for one part, the plain
+    `<robot> <part>` goes to the lowest `Mk.`, or to all of them if they have no marks."""
+    parts = list(robot_parts(objects))
+    marks = defaultdict(list)
+    for part in parts:
+        if part.mark:
+            marks[part.robot_name, part.part].append(part.mark)
+
+    found = {}
+    for part in parts:
+        base = f"{part.robot_name} {part.part}"
+        names = [f"{base} {part.variant}"] if part.variant else []
+        if part.side:
+            names += [f"{base} {part.side}", f"{part.robot_name} {part.side} {part.part}"]
+        if part.mark == min(marks[part.robot_name, part.part], default=0):
+            names.append(base)
+        found[part.module_id] = names
+    return found
+
+
+# --- nicknames ------------------------------------------------------------------------------
+
+
+def _first_name(pilot: Object) -> str:
+    """`Marcus` for both Marcus Shedd (two fields) and Marcus Davis (one field)."""
+    words = english(pilot.get("first_name")).split()
+    if not words:
+        return ""
+    has_surname = english(pilot.get(_surname_field(pilot))).strip()
+    return _EDGE_PUNCTUATION.sub("", " ".join(words) if has_surname else words[0])
+
+
+def nicknames(objects: Objects) -> Nicknames:
+    """Of pilots with the same first name, the only premium one gets it; else nobody does."""
+    pilots = objects["Pilot"]
+    claims: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for pilot_id, pilot in pilots.items():
+        try:
+            nickname = _first_name(pilot)
+            full_name = names_by_language("Pilot", pilot, {}).get("en", "")
+        except ValueError:
+            continue  # the slugs report it
+        if name_key(nickname) and name_key(nickname) != name_key(full_name):
+            claims[name_key(nickname)].append((pilot_id, nickname))
+    for part in robot_parts(objects):
+        if part.part == "Chassis":
+            nickname = f"{part.robot_name} Legs"
+            claims[name_key(nickname)].append((part.module_id, nickname))
+
+    result = Nicknames()
+    for key, holders in claims.items():
+        premium = [h for h in holders if _is_premium(pilots.get(h[0], {}))]
+        winners = holders if len(holders) == 1 else premium
+        if len(winners) == 1:
+            object_id, nickname = winners[0]
+            result.by_id[object_id] = nickname
+        else:
+            result.conflicts.append((key, [object_id for object_id, _ in holders]))
     return result
+
+
+def _is_premium(pilot: Object) -> bool:
+    ref = pilot.get("pilot_type_ref")
+    return bool(ref) and ref_to_id(ref) == PREMIUM_PILOT_TYPE

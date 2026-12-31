@@ -1,15 +1,17 @@
 # wrfdb-common
 
-What several apps share. No app uses it yet; they switch to it during the migration
-(`docs/migration-plan.md`).
+What several apps share. Only `apps/db-build` uses it yet; the others switch to it during the
+migration (`docs/migration-plan.md`).
 
 | Module              | What it does                                                                        |
 | ------------------- | ----------------------------------------------------------------------------------- |
 | `settings`          | One settings class per concern; secrets come from files, never from the environment |
 | `state`             | Reads and writes the state snapshots                                                |
+| `database`          | Opens a release's database, and refuses an unfinished or mismatched one             |
 | `redaction`         | Masks every loaded secret in logs and reports                                       |
 | `slugs`             | The slug of each object's page                                                      |
 | `names`             | Finds the object a name means, for the bot and for discount announcements           |
+| `abbreviations`     | Shorthand for words of a name (`r bulg 2`)                                          |
 | `announced_aliases` | Other names the announcements have used for an item                                 |
 
 Logging without secrets, with loguru or the standard library:
