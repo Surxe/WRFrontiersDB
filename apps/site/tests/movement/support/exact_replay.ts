@@ -95,9 +95,15 @@ export const READOUT_REFRESH_FRAMES = 6;
 
 /** How far a readout `v` at frame `f` is outside the simulated speeds the
  * readout could be showing (frames f-5..f, one more for the refresh's own
- * jitter): 0 inside, else the signed distance (km/h). */
-export function readoutError(kmh: number[], f: number, v: number): number {
-  const w = kmh.slice(Math.max(0, f - READOUT_REFRESH_FRAMES), f + 1);
+ * jitter): 0 inside, else the signed distance (km/h). `refresh`: updates per
+ * refresh, when `kmh` has more than one per video frame. */
+export function readoutError(
+  kmh: number[],
+  f: number,
+  v: number,
+  refresh = READOUT_REFRESH_FRAMES
+): number {
+  const w = kmh.slice(Math.max(0, f - refresh), f + 1);
   const lo = Math.min(...w);
   const hi = Math.max(...w);
   return v < lo ? v - lo : v > hi ? v - hi : 0;

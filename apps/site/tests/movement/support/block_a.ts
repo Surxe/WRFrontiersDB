@@ -6,7 +6,9 @@
  * sample-and-hold (`readoutError`).
  *
  * reference/ground/block_a.json is made by
- * findings/tools/py/fr_ground_fixture.py from the takes' CSVs.
+ * findings/tools/py/fr_ground_fixture.py from the takes' CSVs;
+ * crest_fps.json (Helios over a crest at 60 and 120 fps, crest_fps.ts) by
+ * findings/tools/py/fr_crest_fixture.py.
  */
 import fs from 'fs';
 import path from 'path';
@@ -19,7 +21,7 @@ import { NO_INPUT } from '../../../src/scripts/movement/input/input_state';
 import { size, type Vec3 } from '../../../src/scripts/movement/math/vec';
 import type { MovementSession } from '../../../src/scripts/movement/session';
 import { driveSession } from './drive_session';
-import { KEY_LAG, readoutError } from './exact_replay';
+import { KEY_LAG, READOUT_REFRESH_FRAMES, readoutError } from './exact_replay';
 import { box } from './rules_fixture';
 
 export const DT = 1 / 60;
@@ -33,6 +35,8 @@ export interface Take extends Partial<Record<Keys, Span[]>> {
   chassis: string;
   level: number;
   frames: number;
+  /** The game's frame rate, a multiple of the video's 60 (default 60). */
+  hz?: number;
   /** [frame, km/h]. */
   readout: [number, number][];
   /** [frame, degrees], tracked off the floor grid. */
@@ -45,14 +49,16 @@ export interface Take extends Partial<Record<Keys, Span[]>> {
   /** [frame, m]: the reticle's range. */
   range?: [number, number][];
 }
-export const TAKES = (
-  JSON.parse(
-    fs.readFileSync(
-      path.join(__dirname, '..', 'reference', 'ground', 'block_a.json'),
-      'utf-8'
-    )
-  ) as { takes: Record<string, Take> }
-).takes;
+const takes = (file: string): Record<string, Take> =>
+  (
+    JSON.parse(
+      fs.readFileSync(
+        path.join(__dirname, '..', 'reference', 'ground', file),
+        'utf-8'
+      )
+    ) as { takes: Record<string, Take> }
+  ).takes;
+export const TAKES = { ...takes('block_a.json'), ...takes('crest_fps.json') };
 
 const held = (spans: Span[] | undefined, f: number): boolean =>
   (spans ?? []).some(([a, b]) => f >= a && f <= b);
@@ -101,7 +107,8 @@ export function session(
 }
 
 export interface Replay {
-  /** The 3D speed (km/h) after each frame's update; index `lead + f`. */
+  /** The 3D speed (km/h) after each update; video frame f is index
+   * `lead + f` at 60 updates a second, `at(r, f)` at any rate. */
   kmh: number[];
   /** What the HUD shows (km/h), indexed the same: the distance each update
    * moved over its time (session.ts `realVelocity`). */
@@ -112,7 +119,11 @@ export interface Replay {
   range: number[];
   /** The capsule's centre, indexed the same. */
   locations: Vec3[];
+  /** Falling after the update, indexed the same. */
+  airborne: boolean[];
   lead: number;
+  /** Updates per video frame. */
+  n: number;
   /** Updates spent falling (clip frames only). */
   falling: number;
   session: MovementSession;
@@ -135,6 +146,7 @@ export function replay(
     fuel0,
     jumped = false,
     perch,
+    hz,
   }: {
     lead?: number;
     yaw0?: number;
@@ -147,6 +159,8 @@ export function replay(
     jumped?: boolean;
     /** A perch radius other than the movement type's, cm (what-if). */
     perch?: number;
+    /** A frame rate other than the take's (what-if). */
+    hz?: number;
   } = {}
 ): Replay {
   const t = TAKES[name];
@@ -163,22 +177,26 @@ export function replay(
     s.robot.fuel.value = (s.robot.fuel.maxValue * fuel0) / 100;
   if (perch !== undefined) s.movement.params.perchRadiusThreshold = perch;
   if (jumped) s.movement.params.gravityScale = 1;
+  const n = (hz ?? t.hz ?? 60) / 60;
   const out: Replay = {
     kmh: [],
     moved: [],
     fuel: [],
     range: [],
     locations: [],
+    airborne: [],
     lead,
+    n,
     falling: 0,
     session: s,
   };
-  for (let f = -lead; f < (until ?? t.frames); f++) {
+  for (let u = -lead * n; u < (until ?? t.frames) * n; u++) {
+    const f = u / n;
     const k = f - KEY_LAG;
     const down = (key: Keys): number => (held(t[key], k) ? 1 : 0);
     const w = (k < 0 && held(t.w, 0)) || held(t.w, k);
     const view = viewAt(t, Math.max(0, k));
-    s.update(DT, {
+    s.update(DT / n, {
       ...NO_INPUT,
       forward: (w ? 1 : 0) - down('s'),
       right: down('d') - down('a'),
@@ -191,6 +209,7 @@ export function replay(
     const v = s.movement.velocity;
     const l = s.movement.location;
     out.locations.push(l);
+    out.airborne.push(s.movement.isFalling());
     const aim = s.lastAim?.point ?? l;
     const fuel = s.robot.fuel;
     out.kmh.push(Math.hypot(v.x, v.y, v.z) * KMH);
@@ -200,6 +219,10 @@ export function replay(
   }
   return out;
 }
+
+/** The index of video frame f's last update. */
+export const at = (r: Replay, f: number): number =>
+  Math.round((r.lead + f + 1) * r.n) - 1;
 
 /** Each speed readout's distance outside what the readout could show (0
  * inside), over clip frames [from, to]. */
@@ -211,8 +234,10 @@ export function errors(
   series: 'kmh' | 'moved' = 'moved'
 ): number[] {
   return TAKES[name].readout
-    .filter(([f]) => f >= from && f <= to && r.lead + f < r[series].length)
-    .map(([f, v]) => readoutError(r[series], r.lead + f, v));
+    .filter(([f]) => f >= from && f <= to && at(r, f) < r[series].length)
+    .map(([f, v]) =>
+      readoutError(r[series], at(r, f), v, READOUT_REFRESH_FRAMES * r.n)
+    );
 }
 
 export const worst = (e: number[]): number => Math.max(0, ...e.map(Math.abs));
