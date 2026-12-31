@@ -5,6 +5,7 @@ requires-python = "==3.13.*"
 [manifest]
 members = [
     "wrfdb-bot",
+    "wrfdb-build-codes",
     "wrfdb-common",
     "wrfdb-exporter",
     "wrfdb-models",
@@ -639,6 +640,11 @@ requires-dist = [
     { name = "rapidfuzz", specifier = "==3.14.6" },
 ]
 provides-extras = ["dev"]
+
+[[package]]
+name = "wrfdb-build-codes"
+version = "0.1.0"
+source = { editable = "packages/build-codes" }
 
 [[package]]
 name = "wrfdb-common"

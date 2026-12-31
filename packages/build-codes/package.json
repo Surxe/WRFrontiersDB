@@ -1,0 +1,19 @@
+{
+  "name": "wrfrontiersdb-build-codes",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "exports": "./src/build_code.ts",
+  "scripts": {
+    "check": "tsc",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "format:check": "prettier --check \"**/*.{ts,json,md}\" --ignore-path ../../.prettierignore",
+    "format:fix": "prettier --write \"**/*.{ts,json,md}\" --ignore-path ../../.prettierignore"
+  },
+  "devDependencies": {
+    "@types/node": "25.0.3",
+    "typescript": "5.9.3",
+    "vitest": "4.0.16"
+  }
+}

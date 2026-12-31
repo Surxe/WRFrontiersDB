@@ -53,6 +53,11 @@ jobs:
       - name: Run type check (astro check, tests excluded)
         run: npm run check
         working-directory: apps/site
+      - name: Build codes, types and tests
+        run: npm run check && npm test
+        working-directory: packages/build-codes
+        env:
+          WRFDB_DATA_DIR: ${{ github.workspace }}/apps/site/WRFrontiersDB-Data
 
   tests:
     runs-on: ubuntu-latest

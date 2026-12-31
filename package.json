@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "apps/site"
+    "apps/site",
+    "packages/build-codes"
   ],
   "scripts": {
     "lint": "eslint \"*.js\" \".*.cjs\" --max-warnings 0 && npm run lint --workspaces --if-present",

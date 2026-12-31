@@ -1,5 +1,8 @@
 # Vendored submodule (shared WRFrontiersDB-Design system) - not ours to format
 apps/site/vendor/
 
+# One line for each test vector
+packages/build-codes/tests/vectors.json
+
 # Recorded UE fixtures (one-line JSON, as imported)
 apps/site/tests/movement/reference/

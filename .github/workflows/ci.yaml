@@ -35,7 +35,7 @@ jobs:
       - id: apps
         env:
           # On a hand dispatch nothing was filtered: every app.
-          CHANGED: ${{ steps.filter.outputs.changes || '["bot","common","exporter","models","news-scraper","orchestrator","parser","site"]' }}
+          CHANGED: ${{ steps.filter.outputs.changes || '["bot","build-codes","common","exporter","models","news-scraper","orchestrator","parser","site"]' }}
         run: |
           echo "python=$(jq -c 'map(select(startswith("_") | not)) - ["site"]' <<<"$CHANGED")" >> "$GITHUB_OUTPUT"
           echo "site=$(jq -c 'index("site") != null' <<<"$CHANGED")" >> "$GITHUB_OUTPUT"
@@ -99,9 +99,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # The bot's build-code tests use Data's codec, registry and test vectors, and are
-      # skipped without them.
-      - if: matrix.app == 'bot'
+      # The build-code tests use Data's registry and test vectors, the bot's also its codec,
+      # and are skipped without them.
+      - if: matrix.app == 'bot' || matrix.app == 'build-codes'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
