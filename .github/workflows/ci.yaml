@@ -35,7 +35,7 @@ jobs:
       - id: apps
         env:
           # On a hand dispatch nothing was filtered: every app.
-          CHANGED: ${{ steps.filter.outputs.changes || '["bot","exporter","news-scraper","orchestrator","parser","site"]' }}
+          CHANGED: ${{ steps.filter.outputs.changes || '["bot","exporter","models","news-scraper","orchestrator","parser","site"]' }}
         run: |
           echo "python=$(jq -c 'map(select(startswith("_") | not)) - ["site"]' <<<"$CHANGED")" >> "$GITHUB_OUTPUT"
           echo "site=$(jq -c 'index("site") != null' <<<"$CHANGED")" >> "$GITHUB_OUTPUT"
@@ -110,6 +110,15 @@ jobs:
           sparse-checkout: |
             tools/wrfdb_data
             index
+
+      # The models are checked against every published object.
+      - if: matrix.app == 'models'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          repository: Surxe/WRFrontiersDB-Data
+          path: WRFrontiersDB-Data
+          sparse-checkout: current/Objects
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:

@@ -26,6 +26,7 @@ def flat(patterns):
 
 FILTERS = {name: set(flat(p)) for name, p in yaml.safe_load((ROOT / ".github/path-filters.yaml").read_text()).items()}
 APPS = {p.name for p in (ROOT / "apps").iterdir() if p.is_dir()}
+PACKAGES = {p.name for p in (ROOT / "packages").iterdir() if p.is_dir()}
 
 
 def python_packages() -> dict[str, tuple[str, set[str]]]:
@@ -66,22 +67,23 @@ def folders_needed(packages, name, seen=None) -> set[str]:
 
 
 class PathFilterTests(unittest.TestCase):
-    def test_every_app_has_a_filter(self):
-        self.assertEqual(set(FILTERS) - NOT_APPS, APPS)
+    def test_every_app_and_package_has_a_filter(self):
+        self.assertEqual(set(FILTERS) - NOT_APPS, APPS | PACKAGES)
 
     def test_an_app_runs_for_its_own_folder(self):
         for app in APPS:
             self.assertIn(f"apps/{app}/**", FILTERS[app])
+        for package in PACKAGES:
+            self.assertIn(f"packages/{package}/**", FILTERS[package])
 
     def test_an_app_runs_for_the_packages_it_depends_on(self):
         for packages in (python_packages(), npm_packages()):
             for name, (folder, _) in packages.items():
-                if folder.startswith("apps/"):
-                    for needed in folders_needed(packages, name):
-                        self.assertIn(f"{needed}/**", FILTERS[Path(folder).name], name)
+                for needed in folders_needed(packages, name):
+                    self.assertIn(f"{needed}/**", FILTERS[Path(folder).name], name)
 
     def test_shared_files_run_every_app(self):
-        for app in APPS:
+        for app in APPS | PACKAGES:
             self.assertLessEqual(FILTERS["_ci"], FILTERS[app])
             if app != "site":
                 self.assertLessEqual(FILTERS["_python"], FILTERS[app])
@@ -94,7 +96,7 @@ class PathFilterTests(unittest.TestCase):
     def test_a_hand_dispatch_runs_every_app(self):
         workflow = (ROOT / ".github/workflows/ci.yaml").read_text()
         listed = json.loads(re.findall(r"outputs\.changes \|\| '(\[.*?\])'", workflow)[0])
-        self.assertEqual(set(listed), APPS)
+        self.assertEqual(set(listed), APPS | PACKAGES)
 
 
 if __name__ == "__main__":

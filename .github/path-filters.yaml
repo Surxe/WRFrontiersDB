@@ -35,6 +35,11 @@ parser:
   - *python
   - 'apps/parser/**'
 
+# Packages have their own tests; an app that depends on one lists its folder too.
+models:
+  - *python
+  - 'packages/models/**'
+
 site:
   - *ci
   - 'apps/site/**'
