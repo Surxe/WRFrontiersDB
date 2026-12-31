@@ -1,6 +1,7 @@
 """The shape of the objects the Parser writes (ADR-0010, ADR-0011).
 
-Beside the models: `routes`, where objects have their page, `release`, the data release id, and
+Beside the models: `routes`, where objects have their page, `release`, the data release id,
+`state`, the tables of what cannot be rebuilt, and
 `openapi`, which writes the schema that the TypeScript types are made from."""
 
 from collections.abc import Mapping

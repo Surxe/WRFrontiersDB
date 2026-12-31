@@ -260,6 +260,13 @@ example slug history accumulated in dev, or corrections written by command durin
 development. The import needs a defined merge rule per file, not just
 "overwrite".
 
+**Resolved 2026-12-31:** Built as `tools/migration/import_state.py`. It never removes an
+entry. Where the two sides differ, it compares both with the previous import: the side that
+changed wins, field by field, and if both changed it stops and lists the conflicts, which
+`--prefer` decides per table. The build-code registry, slug history and news posts have rules
+of their own, in the script's help. So each import also writes the old system's state as it
+read it (`*-import-source.tar.gz`), which the next one needs.
+
 ### G-0025-8. No estimate
 
 - **Kind:** action
