@@ -20,14 +20,14 @@ A gap is in one of three states:
   note);
 - **resolved**: settled by the maintainer.
 
-Open: 48. Defaulted: 85. Resolved: 85.
+Open: 47. Defaulted: 85. Resolved: 86.
 
 ## Counts
 
 | Kind | Open | Defaulted |
 |---|---|---|
 | decision | 3 | 31 |
-| verification | 27 | 0 |
+| verification | 26 | 0 |
 | design | 6 | 54 |
 | action | 12 | 0 |
 
@@ -167,7 +167,6 @@ Open: 48. Defaulted: 85. Resolved: 85.
 | Gap | Kind | Needed by | Question |
 |---|---|---|---|
 | [G-0022-1](adr/0022-secrets-and-agent-access.md) | action | phase 0 | The guard does not exist yet |
-| [G-0022-8](adr/0022-secrets-and-agent-access.md) | verification | phase 2 | What the log filter cannot catch |
 | [G-0022-10](adr/0022-secrets-and-agent-access.md) | verification | with G-0022-1 | A guard for the second agent harness |
 
 ### ADR-0023: Backups and recovery
@@ -361,6 +360,7 @@ note under each gap says what was adopted.
 | [G-0022-5](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | The list of secrets |
 | [G-0022-6](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | Retiring the old secrets |
 | [G-0022-7](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | Rotation |
+| [G-0022-8](adr/0022-secrets-and-agent-access.md) | 2026-12-31 | What the log filter cannot catch |
 | [G-0022-9](adr/0022-secrets-and-agent-access.md) | 2026-12-11 | Account security outside the machines |
 | [G-0023-2](adr/0023-backups-and-recovery.md) | 2026-12-11 | Secrets in an unencrypted dump |
 | [G-0023-3](adr/0023-backups-and-recovery.md) | 2026-12-11 | A backup that silently stops |

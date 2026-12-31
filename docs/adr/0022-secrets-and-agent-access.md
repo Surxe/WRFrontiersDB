@@ -346,6 +346,13 @@ split across lines, or embedded in a URL that a library logs in its own format. 
 test that pushes each loaded secret through the logging path, in plain and
 URL-encoded form, would show what gets through.
 
+**Resolved 2026-12-31:** Tested with `packages/common` (`tests/test_redaction.py`), through
+loguru and the standard library's logging, tracebacks included. The filter masks a secret as
+written and in URL-encoded, base64 (alone or inside an Authorization header), quoted, JSON
+and HTML form. A secret that is split over lines, hashed, compressed or encoded in another
+way gets through. Pydantic's error for one missing setting also printed the values of the
+others; the settings classes turn that off.
+
 ### G-0022-9. Account security outside the machines
 
 - **Kind:** action
