@@ -11,14 +11,17 @@ import { ExactCollisionWorld } from '../../../src/scripts/movement/collision/exa
 import { emptyColliderSet } from '../../../src/scripts/movement/collision/exact/colliders';
 import { parseSpawnDuration } from '../../../src/scripts/movement/data/character';
 import { NO_INPUT } from '../../../src/scripts/movement/input/input_state';
-import { vec } from '../../../src/scripts/movement/math/vec';
+import { size, vec } from '../../../src/scripts/movement/math/vec';
 import type { MovementSession } from '../../../src/scripts/movement/session';
 import { driveSession } from '../support/drive_session';
 import { box, readTable, twoLegged } from '../support/rules_fixture';
 
 const DT = 1 / 60;
 
-function spawned(height = 0): MovementSession {
+function spawned(
+  height = 0,
+  repulsorLevel: number | null | false = false
+): MovementSession {
   const H = 2e5;
   const set = emptyColliderSet();
   set.hulls.push(box([-H, -H, -1000], [H, H, 0]));
@@ -27,7 +30,7 @@ function spawned(height = 0): MovementSession {
     chassisId: 'BP_Module_Loki_Chassis.0',
     spawn: vec(0, 0, 700.5 + height),
     mapId: 'FiringRange',
-    repulsorLevel: false,
+    repulsorLevel,
     spawnDuration: parseSpawnDuration(readTable('Character')),
   });
 }
@@ -70,6 +73,22 @@ describe('spawn lock (SpawnDuration)', () => {
     expect(
       Math.hypot(s.movement.velocity.x, s.movement.velocity.y)
     ).toBeGreaterThan(0);
+  });
+
+  it('the input itself is dropped, and the Repulsor does not fire', () => {
+    const s = spawned(0, null);
+    const held = { ...NO_INPUT, forward: 1, repulsor: true };
+    for (let f = 0; f < 60; f++) s.update(DT, held);
+    expect(s.robot.spawnLocked).toBe(true);
+    // Not only a top speed of 0: AddMovementInput adds nothing, so neither
+    // the acceleration nor what the abilities read of the input is there.
+    expect(size(s.movement.consumedInput)).toBe(0);
+    expect(size(s.movement.acceleration)).toBe(0);
+    expect(s.robot.repulsor!.fired).toBe(0);
+    while (s.robot.spawnLocked) s.update(DT, held);
+    s.update(DT, held);
+    expect(size(s.movement.consumedInput)).toBe(1);
+    expect(s.robot.repulsor!.fired).toBe(1);
   });
 
   it('a respawn locks again; without a SpawnDuration nothing is locked', () => {

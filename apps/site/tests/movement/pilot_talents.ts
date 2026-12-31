@@ -158,7 +158,7 @@ describe('Frontliner on a robot', () => {
     const t = r.talents.get(FRONTLINER)!;
     step(r, { repulsor: true });
     let on = 1;
-    while (t.active) {
+    while (t.active && on < 1000) {
       step(r);
       on++;
     }
@@ -205,5 +205,32 @@ describe('Frontliner on a robot', () => {
       base * 1.15 * 1.2,
       1
     );
+  });
+
+  it('the Repulsor starts Frontliner only, not a talent of an assist', () => {
+    const r = tyr([FRONTLINER, IT_TAKES_TWO]);
+    step(r, { repulsor: true });
+    expect(r.talents.get(FRONTLINER)!.active).toBe(true);
+    expect(r.talents.get(IT_TAKES_TWO)!.active).toBe(false);
+  });
+
+  it('an assist while It Takes Two runs does not restart its 15 s (Ignore)', () => {
+    const r = tyr([IT_TAKES_TWO]);
+    const t = r.talents.get(IT_TAKES_TWO)!;
+    r.talents.trigger(IT_TAKES_TWO);
+    for (let i = 0; i < 300; i++) step(r);
+    r.talents.trigger(IT_TAKES_TWO);
+    expect(t.activations).toBe(1);
+    expect(t.remaining).toBeCloseTo(10, 3);
+  });
+
+  it('a new robot has none running', () => {
+    const r = tyr([FRONTLINER]);
+    step(r, { repulsor: true });
+    expect(r.movement.maxSpeedChannel.size).toBe(1);
+    r.respawn(vec(0, 0, restingZ(0)));
+    expect(r.talents.get(FRONTLINER)!.active).toBe(false);
+    expect(r.movement.maxSpeedChannel.size).toBe(0);
+    expect(r.movement.maxAccelerationChannel.size).toBe(0);
   });
 });

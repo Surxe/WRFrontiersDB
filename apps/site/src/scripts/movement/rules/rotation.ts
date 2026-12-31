@@ -89,10 +89,10 @@ export function orientToMovement(
     if (sizeSquared(c.acceleration) < KINDA_SMALL_NUMBER)
       return { target: currentYaw, deltaYaw };
     const dir = safeNormal(c.acceleration);
-    // Forwards: face the (steered) acceleration; backwards: face away.
+    // Forwards (`0 < sign`): face the (steered) acceleration; else away.
     const { sign } = desiredYaw(c, dir);
     return {
-      target: yawOf(sign < 0 ? { x: -dir.x, y: -dir.y, z: 0 } : dir),
+      target: yawOf(sign > 0 ? dir : { x: -dir.x, y: -dir.y, z: 0 }),
       deltaYaw,
     };
   }
@@ -124,5 +124,5 @@ export function physicsRotation(
   if (yawEquals(currentYaw, desired, ANGLE_TOLERANCE)) return;
   // FMath::IsNearlyEqual(Current.Yaw, Desired.Yaw, AngleTolerance).
   if (Math.abs(currentYaw - desired) <= ANGLE_TOLERANCE) return;
-  c.setYaw(fixedTurn(currentYaw, desired, deltaYaw));
+  c.turnBody(fixedTurn(currentYaw, desired, deltaYaw));
 }

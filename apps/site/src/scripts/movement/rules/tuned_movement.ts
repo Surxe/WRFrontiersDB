@@ -36,7 +36,7 @@ import {
   type MovementMode,
   type StepDownResult,
 } from '../engine/character_movement';
-import type { FindFloorResult, HitResult } from '../engine/hit';
+import { HitResult, type FindFloorResult } from '../engine/hit';
 import type { StockParams } from '../engine/stock_params';
 import type { JetpackAirControl } from '../data/jump_ability';
 import { CONSTRUCTOR_CURVES } from '../data/movement_type';
@@ -103,8 +103,12 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
    * findings/4l-3-glide-2026-12-16.md). `lastUpdateVelocity` is already
    * this update's by then. */
   delegateLastUpdateVelocity: Vec3 = ZERO;
-  /** The input ConsumeInputVector kept (+0x11f0). */
+  /** The input as ConsumeInputVector read it (+0x11f0): the wall slowdown,
+   * the dash, the Vault and the mesh read this one, blocked or not. */
   consumedInput: Vec3 = ZERO;
+  /** The input the update moves by (+0x11d8): the last one that was not
+   * blocked. */
+  private movementInput: Vec3 = ZERO;
   /** The last move's saved hit (+0x1d28). */
   lastMoveHit: HitResult | null = null;
   /** The last blocking hit of a move made while falling (+0x1e20). A later
@@ -260,15 +264,16 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
   // ---- The update ----
 
   /**
-   * ConsumeInputVector (WRF `0x145589150`: keeps the previous input while
-   * MovementInputBlockers holds on the ground), the stock update, then
+   * ConsumeInputVector (WRF `0x145589150`: moves by the previous input
+   * while MovementInputBlockers holds on the ground), the stock update, then
    * PhysicsRotation with the frame's time and LastUpdateVelocity, then
    * OnCharacterMovementUpdated.
    */
   override performMovement(deltaSeconds: number, inputVector: Vec3): void {
+    this.consumedInput = inputVector;
     if (!(this.movementInputBlockers.active && this.isMovingOnGround()))
-      this.consumedInput = inputVector;
-    super.performMovement(deltaSeconds, this.consumedInput);
+      this.movementInput = inputVector;
+    super.performMovement(deltaSeconds, this.movementInput);
     if (this.params.orientRotationToMovement)
       physicsRotation(this, f32(deltaSeconds));
     this.onPhysicsRotation?.(f32(deltaSeconds));
@@ -489,8 +494,25 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
     moveAlongFloor(this, inVelocity, deltaSeconds, outStepDown);
   }
 
-  /** WRF MoveUpdatedComponentImpl (`0x145598800`): while falling, the
-   * move's hit is saved (+0x1d28), and a blocking one also at +0x1e20. */
+  /** The body's turn, PhysicsRotation's `MoveUpdatedComponent(0, rotation,
+   * false)`: it passes no hit result. */
+  turnBody(yaw: number): void {
+    this.setYaw(yaw);
+    this.saveFallingHit(null);
+  }
+
+  /** WRF MoveUpdatedComponentImpl's own part (`0x145598800`): while falling,
+   * a blocking hit is saved (+0x1d28 and +0x1e20); any other move, one
+   * without a hit result included, clears the first. */
+  private saveFallingHit(hit: HitResult | null): void {
+    if (!this.isFalling()) return;
+    if (hit?.blockingHit) {
+      this.lastMoveHit = hit.clone();
+      this.lastFallingHit = hit.clone();
+    } else this.lastMoveHit = new HitResult(1);
+  }
+
+  /** WRF MoveUpdatedComponentImpl (`0x145598800`): stock, then the save. */
   override moveUpdatedComponent(
     delta: Vec3,
     sweep: boolean,
@@ -503,10 +525,7 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
       outHit,
       neverIgnoreBlockingOverlaps
     );
-    if (outHit && this.isFalling()) {
-      this.lastMoveHit = outHit.clone();
-      if (outHit.blockingHit) this.lastFallingHit = outHit.clone();
-    }
+    this.saveFallingHit(outHit);
     return moved;
   }
 

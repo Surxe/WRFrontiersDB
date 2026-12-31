@@ -299,7 +299,8 @@ describe('Glide Thrusters against the code (0x14530f380, 0x145337990, 0x14530ea1
     run(r, 45, false);
     tap(r, 2);
     expect(r.glide.airJumps).toBe(2);
-    while (!r.movement.isMovingOnGround()) run(r, 1, false);
+    for (let i = 0; i < 1200 && !r.movement.isMovingOnGround(); i++)
+      run(r, 1, false);
     expect(r.glide.airJumps).toBe(0);
     run(r, 120, false);
     tap(r, 2);

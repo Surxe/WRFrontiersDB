@@ -269,7 +269,7 @@ describe('fuel resource (findings step 5, 0x14567cd90 and 0x14568de30)', () => {
       expect(r.fuel.maxValue).toBe(capacity);
       r.fuel.add(-capacity);
       let ticks = 0;
-      while (r.fuel.value < r.fuel.maxValue) {
+      while (r.fuel.value < r.fuel.maxValue && ticks < 5000) {
         idle(r, 1);
         ticks++;
       }

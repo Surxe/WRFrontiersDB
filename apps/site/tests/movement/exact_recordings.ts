@@ -116,6 +116,17 @@ describe.each(TAKES)('%s, exact inputs', (name) => {
       readoutRms(take, run, 0, take.dashes[take.dashes.length - 1])
     ).toBeLessThan(5);
   });
+
+  // The rms over the chain can hide one bad leg. Today 0.3 to 8.2 km/h; the
+  // legs at 6 and over are the steep ones, where one frame of the flick is
+  // up to 30 km/h.
+  it('keeps to the recorded speed on each leg, dash to dash (readout rms < 9 km/h)', () => {
+    const { take, run } = get(name);
+    for (let i = 1; i < take.dashes.length; i++)
+      expect(
+        readoutRms(take, run, take.dashes[i - 1], take.dashes[i])
+      ).toBeLessThan(9);
+  });
 });
 
 // Where the dashes go, not only how fast: the camera's track on the floor's
