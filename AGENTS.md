@@ -19,6 +19,7 @@ beside it; edit only the latter. Skills are in `.claude/skills/`, for every app.
 | `packages/build-codes` | Build codes, in Python and TypeScript; not used yet                             |
 | `packages/common`      | Settings and secrets, log redaction, slugs, name matcher; not used yet          |
 | `packages/models`      | Models of the Parser's objects, page routes, data release id; not used yet      |
+| `packages/types`       | TypeScript types and OpenAPI, generated from the models; not used yet           |
 | `docs/`                | Decision records and the plan. What is being done now: `docs/migration-plan.md` |
 
 The published data is a repository of its own, WRFrontiersDB-Data, cloned beside this one

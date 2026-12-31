@@ -253,6 +253,12 @@ means the Site's CI job needs Python after all, even though the Site's build doe
 - Measured 2026-10-31 with Pydantic 2.14.2, openapi-typescript 7.13.0 and
   json-schema-to-typescript 16.0.0 (`docs/research/2026-10-ts-types.md`).
 
+*Built 2026-12-31, with one change:* the setting
+`json_schema_serialization_defaults_required` is not used. The models now mark a field that
+some objects lack with the default `MISSING` (G-0010-6), and the setting would make those
+required too. The generator in `packages/models` instead requires every field except them.
+openapi-typescript also gets `--root-types-keep-casing`, or it renames `BotAIPreset`.
+
 ### G-0003-5. Is DVC a workspace dependency or a separate tool
 
 - **Kind:** decision

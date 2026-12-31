@@ -144,7 +144,7 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
       expiry dates (G-0022-7) with the first token that has one.
 - [x] `packages/build-codes`: Python and TypeScript codec with one test-vector file. Done
       2026-12-31. Building the registry goes to `apps/db-build`, with the other checks.
-- [ ] `packages/types`: generated TypeScript types and OpenAPI (G-0003-4).
+- [x] `packages/types`: generated TypeScript types and OpenAPI (G-0003-4). Done 2026-12-31.
 - [ ] State import script, re-runnable with a merge rule per file (G-0012-5,
       G-0025-7), seeding slug history from today's slug map (G-0013-5).
 - [ ] `apps/db-build`: the tables in `docs/schema.md` (G-0010-1, G-0010-2, G-0009-1,
