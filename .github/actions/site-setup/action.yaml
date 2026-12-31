@@ -1,0 +1,72 @@
+# Makes apps/site ready to check, test or build: Data, Node, the packages, the slug map.
+# Used by site-checks.yaml and site.yaml. Needs this repository checked out with
+# submodules.
+name: Site setup
+description: Check out Data and install the Site
+inputs:
+  data-files:
+    description: The part of Data to check out, as sparse-checkout patterns (default all of it)
+    default: ''
+runs:
+  using: composite
+  steps:
+    # Git takes about a minute to fetch Data, even a part of it (GitHub's side is slow to
+    # pack the large files). So a part is cached, by Data's commit; only the first run
+    # after Data changes fetches it. All of Data, for the build, always comes from git:
+    # the deploy record reads its history.
+    - name: Find Data's commit
+      id: data
+      run: |
+        sha=$(git ls-remote --exit-code https://github.com/Surxe/WRFrontiersDB-Data refs/heads/main | cut -f1)
+        echo "WRFrontiersDB-Data: $sha"
+        echo "sha=$sha" >> "$GITHUB_OUTPUT"
+        echo "files=$(sha256sum <<<"$DATA_FILES" | cut -c1-12)" >> "$GITHUB_OUTPUT"
+      shell: bash
+      env:
+        DATA_FILES: ${{ inputs.data-files }}
+
+    - name: Restore Data from the cache
+      id: cache
+      if: inputs.data-files != ''
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          apps/site/WRFrontiersDB-Data/*
+          !apps/site/WRFrontiersDB-Data/.git
+        key: data-${{ steps.data.outputs.files }}-${{ steps.data.outputs.sha }}
+
+    # A plain checkout (Data is public, no token), not Data's checkout-data action: to use
+    # an action from Data, the runner first downloads all of Data once more (50 s).
+    - name: Checkout Data Repo
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      with:
+        persist-credentials: false
+        repository: Surxe/WRFrontiersDB-Data
+        ref: ${{ steps.data.outputs.sha }}
+        path: apps/site/WRFrontiersDB-Data
+        sparse-checkout: ${{ inputs.data-files }}
+        sparse-checkout-cone-mode: false
+
+    - name: Symlink WRFrontiersDB-Data to public
+      run: ln -s ../WRFrontiersDB-Data public/WRFrontiersDB-Data
+      shell: bash
+      working-directory: apps/site
+
+    - name: Setup Node.js
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: 20
+        cache: npm
+        cache-dependency-path: package-lock.json
+
+    - name: Install dependencies
+      run: npm ci   # at the root: the npm workspaces share one lockfile
+      shell: bash
+
+    # The slug map comes from the data repo (index/slug_map.json); the slug
+    # collision test and astro build both read the copy in public/.
+    - name: Copy slug map
+      run: npm run sync:slugs
+      shell: bash
+      working-directory: apps/site

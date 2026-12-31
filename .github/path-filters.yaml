@@ -44,4 +44,5 @@ site:
   - '.prettierrc.cjs'
   - '.prettierignore'
   - '.gitmodules'
-  - '.github/actions/site-checks/**'
+  - '.github/workflows/site-checks.yaml'
+  - '.github/actions/site-setup/**'

@@ -5,8 +5,11 @@
 - **External data source**: Separate repository as subfolder containing parsed game data
 - **Structure**: `current/Objects/{ParseObject}.json` and `current/Localization/{lang}.json`
 - **Data is read-only**: Site consumes but never modifies WRFrontiersDB-Data files
-- **CI checkout**: `.github/actions/setup` uses Data's shared `checkout-data` action
-  (Data is public, so no token), at `main`.
+- **CI checkout**: `.github/actions/site-setup` checks out Data's `main` (public, so no
+  token). The checks take only the part they read (`data-files` in
+  `.github/workflows/site-checks.yaml`): a test that needs a texture or a `.glb` must add
+  it there. The build takes all of it. The top of that file lists what the checks
+  cannot catch because of this.
 - **Which data is live**: the build writes `/deploy.json` with Data's `record-deploy`
   action: the Data commit (`data_commit`, `data_commit_date_utc`, `data_version`) plus
   this repo's commit and the CI run. Check it with
