@@ -7,6 +7,7 @@ members = [
     "wrfdb-bot",
     "wrfdb-build-codes",
     "wrfdb-common",
+    "wrfdb-db-build",
     "wrfdb-exporter",
     "wrfdb-models",
     "wrfdb-orchestrator",
@@ -671,6 +672,25 @@ requires-dist = [
     { name = "wrfdb-models", editable = "packages/models" },
 ]
 provides-extras = ["dev"]
+
+[[package]]
+name = "wrfdb-db-build"
+version = "0.1.0"
+source = { editable = "apps/db-build" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "wrfdb-build-codes" },
+    { name = "wrfdb-common" },
+    { name = "wrfdb-models" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic", specifier = "==2.14.2" },
+    { name = "wrfdb-build-codes", editable = "packages/build-codes" },
+    { name = "wrfdb-common", editable = "packages/common" },
+    { name = "wrfdb-models", editable = "packages/models" },
+]
 
 [[package]]
 name = "wrfdb-exporter"

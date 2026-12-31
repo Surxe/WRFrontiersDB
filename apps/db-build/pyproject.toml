@@ -1,0 +1,26 @@
+[project]
+name = "wrfdb-db-build"
+version = "0.1.0"
+description = "Builds a data release: the parsed objects and the state snapshot become one SQLite file"
+requires-python = "==3.13.*"
+dependencies = [
+    "pydantic==2.14.2",
+    "wrfdb-build-codes",
+    "wrfdb-common",
+    "wrfdb-models",
+]
+
+[tool.uv.sources]
+wrfdb-build-codes = { workspace = true }
+wrfdb-common = { workspace = true }
+wrfdb-models = { workspace = true }
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+wrfdb_db_build = ["schema.sql"]

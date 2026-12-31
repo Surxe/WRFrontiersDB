@@ -5,7 +5,7 @@ The Site's 3D viewer links to builds with them (`https://wrf-db.info/models?a=<c
 Discord bot reads them back. A full build is about 11 characters.
 
 The codec exists twice, with the same behaviour: `src/wrfdb_build_codes/build_code.py` and
-`src/build_code.ts`. No app uses this package yet. The live copies are in the Data repository,
+`src/build_code.ts`. Only `apps/db-build` uses this package yet, to keep the registry. The live copies are in the Data repository,
 whose `docs/build-codes.md` also tells other sites how to use them; Site and bot switch to this
 package during the migration (`docs/migration-plan.md`).
 

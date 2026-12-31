@@ -1,3 +1,4 @@
+import io
 import json
 import tarfile
 import tempfile
@@ -5,9 +6,17 @@ import unittest
 from datetime import UTC, datetime
 from pathlib import Path
 
-from wrfdb_models.state import STATE_TABLES
+from wrfdb_models.state import ADDED_LATER, STATE_TABLES
 
-from wrfdb_common.state import StateError, latest_snapshot, read_snapshot, table_from_json, write_snapshot
+from wrfdb_common.state import (
+    Changes,
+    StateError,
+    changes,
+    latest_snapshot,
+    read_snapshot,
+    table_from_json,
+    write_snapshot,
+)
 
 DOCUMENTS = {
     "build_codes": {"registry": {"format": 1, "root_socket": "chassis", "sockets": {}, "modules": {}}},
@@ -17,6 +26,7 @@ DOCUMENTS = {
     "discount_weeks": {"weeks": {}},
     "news_posts": {"posts": {"272@1": {"title": "Größe"}}},
     "prediction_history": {"accuracy": {}, "weeks": {}},
+    "canaries": {"searches": {}, "build_codes": {}},
 }
 STATE = {name: table_from_json(name, json.dumps({"format": 1, **d})) for name, d in DOCUMENTS.items()}
 NOON, ONE = (datetime(2026, 12, 31, hour, tzinfo=UTC) for hour in (12, 13))
@@ -62,6 +72,17 @@ class TestSnapshot(unittest.TestCase):
         with self.assertRaisesRegex(StateError, "slug_history"):
             read_snapshot(file)
 
+    def test_table_added_after_the_snapshot_is_filled_in(self):
+        file = write_snapshot(self.folder, "import", STATE, NOON)
+        with tarfile.open(file) as archive:
+            contents = {m.name: archive.extractfile(m).read() for m in archive if m.name != "canaries.json"}
+        with tarfile.open(file, "w:gz") as archive:
+            for name, data in contents.items():
+                member = tarfile.TarInfo(name)
+                member.size = len(data)
+                archive.addfile(member, io.BytesIO(data))
+        self.assertEqual(read_snapshot(file), {**STATE, "canaries": ADDED_LATER["canaries"]})
+
     def test_damaged_snapshot_is_an_error(self):
         file = write_snapshot(self.folder, "import", STATE, NOON)
         file.write_bytes(file.read_bytes()[:-40])
@@ -81,3 +102,19 @@ class TestTableFromJson(unittest.TestCase):
 
     def test_every_table_is_covered_here(self):
         self.assertEqual(DOCUMENTS.keys(), STATE_TABLES.keys())
+
+
+class TestChanges(unittest.TestCase):
+    def test_entries_are_counted_per_table(self):
+        week = {"ends": "2026-12-08", "items": ["A"], "announced": None, "level_discount": None}
+
+        def state(weeks):
+            table = table_from_json("discount_weeks", json.dumps({"format": 1, "weeks": weeks}))
+            return {**STATE, "discount_weeks": table}
+
+        before = state({"2026-12-01": week, "2026-12-08": week, "2026-12-15": week})
+        after = state({"2026-12-01": week, "2026-12-08": {**week, "items": ["B"]}, "2026-12-22": week})
+        found = changes(before, after)
+        self.assertEqual(found["discount_weeks"], Changes(entries=3, added=1, changed=1, removed=1))
+        self.assertEqual(found["patch_manifests"], Changes(entries=1, added=0, changed=0, removed=0))
+        self.assertEqual(changes(None, after)["discount_weeks"].added, 3)

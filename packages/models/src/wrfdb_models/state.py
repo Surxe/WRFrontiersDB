@@ -118,6 +118,16 @@ class PredictionHistory(StateTable):
     """By week: what was predicted, and what was then discounted."""
 
 
+class Canaries(StateTable):
+    """Lookups that must work in every new database (ADR-0014, G-0014-5). One whose object is gone
+    from the game only gives a warning, so that a removed robot cannot block a release."""
+
+    searches: dict[str, str]
+    """What is searched for, to the id of an object that must be among the results."""
+    build_codes: dict[str, str]
+    """A build code, to the chassis it must give."""
+
+
 STATE_TABLES: dict[str, type[StateTable]] = {
     "build_codes": BuildCodes,
     "robot_releases": RobotReleases,
@@ -126,5 +136,18 @@ STATE_TABLES: dict[str, type[StateTable]] = {
     "discount_weeks": DiscountWeeks,
     "news_posts": NewsPosts,
     "prediction_history": PredictionHistory,
+    "canaries": Canaries,
 }
 """Table name, also its file's name in a snapshot, to its model."""
+
+ADDED_LATER: dict[str, StateTable] = {
+    "canaries": Canaries(
+        searches={
+            "Alpha": "VB_Alpha",
+            "Kate Sinclair": "DA_Pilot_Rare_KateSinclair.0",
+            "Scourge": "DA_Module_Weapon_Scourge.0",
+        },
+        build_codes={"OQ2HQJC75": "DA_Module_ChassisMesa.2"},
+    ),
+}
+"""What a table holds when a snapshot from before the table existed is read."""

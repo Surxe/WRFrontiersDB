@@ -35,7 +35,7 @@ jobs:
       - id: apps
         env:
           # On a hand dispatch nothing was filtered: every app.
-          CHANGED: ${{ steps.filter.outputs.changes || '["bot","build-codes","common","exporter","models","news-scraper","orchestrator","parser","site","types"]' }}
+          CHANGED: ${{ steps.filter.outputs.changes || '["bot","build-codes","common","db-build","exporter","models","news-scraper","orchestrator","parser","site","types"]' }}
         run: |
           echo "python=$(jq -c 'map(select(startswith("_") | not)) - ["site","types"]' <<<"$CHANGED")" >> "$GITHUB_OUTPUT"
           echo "site=$(jq -c 'index("site") != null' <<<"$CHANGED")" >> "$GITHUB_OUTPUT"
@@ -123,6 +123,19 @@ jobs:
           repository: Surxe/WRFrontiersDB-Data
           path: WRFrontiersDB-Data
           sparse-checkout: |
+            current/Objects
+            index
+
+      # A whole database is built from the published data, and compared with what Data made of it.
+      - if: matrix.app == 'db-build'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          repository: Surxe/WRFrontiersDB-Data
+          path: WRFrontiersDB-Data
+          sparse-checkout: |
+            current/Analysis
+            current/Localization
             current/Objects
             index
 

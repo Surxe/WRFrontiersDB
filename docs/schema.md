@@ -8,9 +8,8 @@ filled in. The reasons for its shape are in the ADRs and are not repeated here:
 - tables: [ADR-0010](adr/0010-database-schema.md)
 - the file itself: [ADR-0009](adr/0009-data-store.md)
 
-**State of this document (2026-10-12):** part 1 was agreed on 2026-10-10. Part 2 is a
-skeleton: the tables and some columns were named in the decision, and everything
-marked "open" has not been designed. Nothing here has been implemented.
+**State of this document (2026-12-31):** part 1 was agreed on 2026-10-10. Part 2 describes
+what `apps/db-build` makes.
 
 ## Part 1. The shape of an object
 
@@ -107,9 +106,13 @@ Validation runs at the end of parsing and again when the database is built.
 
 ## Part 2. Database tables
 
-A single SQLite file, rebuilt from scratch for every data release and opened
-read-only. Column lists below are what the decision named. Types, keys and indexes are
-open unless stated (ADR-0010, G-0010-1).
+A single SQLite file, rebuilt from scratch for every data release and opened read-only.
+**The definitions are `apps/db-build/src/wrfdb_db_build/schema.sql`**; this part says what
+they mean. Every table is `STRICT`. JSON is stored as text (ADR-0009, G-0009-2).
+
+A reader opens the file with `open_database()` in `packages/common`, which refuses one that is
+only partly written or has another schema version. After a change that a reader can notice, raise
+`SCHEMA_VERSION` there.
 
 ### 2.1 `objects`
 
@@ -117,86 +120,86 @@ One row per parsed object.
 
 | Column | Notes |
 |---|---|
-| `id` | the object's id as the Parser emits it (for example `DA_Module_ChassisAlpha.1`, `alpha`) |
+| `id` | the primary key, whatever the type: the build stops if two types share an id (ADR-0010, G-0010-2) |
 | `type` | the object type name (for example `Module`, `VirtualBot`) |
-| `slug` | the page slug, for types that have pages; empty otherwise |
+| `slug` | the last part of the page's address; null for an object without a page. Unique within a type |
 | `data` | the whole document as JSON |
-| promoted columns | added per type as queries need them (2.8) |
-
-Open: whether the primary key is `id` or `(type, id)`. No id is shared between types
-today, but nothing guarantees it (ADR-0010, G-0010-2). `data` is stored as JSON
-text, not SQLite's binary JSON (ADR-0009, G-0009-2).
+| promoted columns | 2.8 |
 
 ### 2.2 `refs`
 
-One row per reference from one object to another, extracted from every
-`OBJID_<Type>::<id>` string at any depth in `data`.
+One row per reference, from every `OBJID_<Type>::<id>` at any depth in `data`: `source`,
+`path`, `target_type`, `target`. `path` is a JSON path that SQLite reads
+(`$.sockets[0].socket_type_ref`), so `data ->> path` gives the reference back. Where a
+reference is itself the name of a field (`ShopCard.backgrounds`), the path is the field's, with
+`#key` after it.
 
-Columns named so far: source and destination. Open: the path within the source
-document where the reference was found; how references to types without objects are
-recorded (ADR-0010, G-0010-3).
+The target is not a foreign key: the build's reference check reports a target that does not
+exist, or that is of another type.
 
 ### 2.3 `localizations`
 
 `(namespace, key, lang, text)`. Twelve languages, 86 namespaces, about 96,000 rows.
 Documents keep their keys; readers join in the language they want.
 
-Open: how the Site consumes it (ADR-0010, G-0010-7).
-
 ### 2.4 `search`
 
-A full-text index (FTS5) over names.
+A full-text index (FTS5, trigram) over the names of every object that has a page:
+`name`, `kind`, `lang`, `object_id`.
 
-Open: which names and languages are indexed, the tokenizer, and how the bot's matching
-rules, nicknames, aliases and abbreviations sit on top of it (ADR-0010, G-0010-4).
+- `kind` is `name` (every language with a translation), `alias` or `nickname` (both English).
+  An alias is another complete name (`Alpha Chassis`), and the first is the one to show; a
+  nickname (`Marcus`) counts only when no object has that exact name.
+- It finds candidates. The rules for choosing one are `NameIndex` in `packages/common`, as are the
+  abbreviations (G-0010-4).
+- Trigrams need three characters: a shorter query, as many Chinese and Japanese names are, needs
+  `LIKE`.
 
 ### 2.5 `textures`
 
-Path, width, height, content hash, and which resized copies exist
-([ADR-0020](adr/0020-assets-images-and-models.md)).
-
-Open: whether models get the same treatment (a hash is needed for their addresses
-too); whether objects are named by content hash (ADR-0020, G-0020-1).
+**Not made yet**: it comes with `apps/textures`. Path, width, height, content hash, and which
+resized copies exist ([ADR-0020](adr/0020-assets-images-and-models.md)).
 
 ### 2.6 State tables
 
 Loaded on every build from the latest state snapshot in private object storage, an
 archive with one JSON file per state table ([ADR-0012](adr/0012-accumulated-state.md)).
-Nothing here is checked into the repository, and the database is never their only home.
+Nothing here is checked into the repository, and the database is never their only home. The
+snapshot's own shape is `state.py` in `packages/models`.
 
-| Table (working names) | Source |
+| Table | What it holds |
 |---|---|
-| build-code registry | state snapshot |
-| robot release dates | state snapshot |
-| patch manifests | state snapshot |
-| slug history | state snapshot ([ADR-0013](adr/0013-slugs-and-link-stability.md)) |
-| `discount_weeks(week, starts, ends)` | state snapshot ([ADR-0017](adr/0017-discount-data.md)) |
-| `discount_items(week, object_id)` | state snapshot |
-| predictions | computed by a build step from discount history |
+| `build_code_registry` | one row, the registry as `packages/build-codes` reads it |
+| `patch_manifests` | the Steam builds, by manifest id |
+| `robot_releases` | when each robot came out, and with which build. A robot that left the game stays |
+| `previous_slugs` | `(object_id, slug)`: the slugs an object had before, for the redirects ([ADR-0013](adr/0013-slugs-and-link-stability.md)). Only of objects that still have a page |
+| `discount_weeks` | `week` is the day it starts; `announced` is the announcement's names, null for an imported week ([ADR-0017](adr/0017-discount-data.md)) |
+| `discount_items` | `(week, object_id)`: the discounted modules |
+| `predictions` | one document per week: the past ones with their result (`graded` = 1), and the next one |
+| `prediction_accuracy` | one document per week predicted: how good the formula was at the time |
 
-Open: every column list; whether a discount item records what was announced or what it
-was expanded to (ADR-0017, G-0017-4).
+The news posts and the canary list stay in the snapshot.
 
 ### 2.7 `meta`
 
-Key and value pairs. Named so far: schema version, data release id, code version.
-Proposed additions: game version, Steam manifest id, build time, minimum SQLite
-version (ADR-0010, G-0010-8).
+Key and value pairs: `schema_version`, `release`, `game_version`, `manifest_id`,
+`code_version`, `built_at`, `min_sqlite_version`, and `complete`, which is written last.
 
 ### 2.8 Promoted columns
 
-Added only when a list page, the API or the bot must filter or sort on a field.
-Expected first:
+Added only when a list page, the API or the bot must filter or sort on a field. They are
+stored generated columns, computed from `data` (G-0010-9). A reference is given as the id
+alone, ready to join. So far: `character_type`, `faction`, `module_rarity`, `module_type`,
+`module_group`, `pilot_class`, `pilot_type`, `personality`.
 
-- modules: rarity, faction, module type, group;
-- robots: character type, faction;
-- pilots: class, type, personality, faction.
+A robot's document has no faction: take that of its chassis, through `refs`. Many-to-many links
+(module to tags, pilot to talents) come from `refs` too.
 
-Many-to-many links (module to tags, pilot to talents) come from `refs` and need no
-column.
+### 2.9 `shoulder_profiles`
 
-Open: whether a promoted column duplicates the field in `data` or is generated from
-it (ADR-0010, G-0010-9).
+One row per shoulder: its weight, light and heavy slots, and its stats at levels 1 to 13. The Site
+groups shoulders with the same weight and slots. It replaces
+`Analysis/shoulder_profiles.json`, the only thing the Site reads from the Parser's Analysis stage.
 
 ## Part 3. Files derived from the database
 

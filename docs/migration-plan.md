@@ -98,8 +98,8 @@ The movement simulator's 1.0 work happens on `main` too (maintainer, 2026-12-30)
 - [x] Decide: licence (G-0002-2). Apache-2.0; `LICENSE` and `NOTICE` at the root.
 - [x] Decide: Python version (G-0003-1: 3.13); agent instruction files (G-0003-9:
       `AGENTS.md`, with `CLAUDE.md` a link to it).
-- [ ] Import the Data repository's `tools/` and `tests/` history (ADR-0002), when the
-      database build needs it (phase 2).
+- [x] Import the Data repository's `tools/` and `tests/` history (ADR-0002). Done with
+      `apps/db-build` (phase 2). What the live pipeline still runs stays in Data until cutover.
 - The Exporter moves whole into `apps/exporter`, mapper included, and keeps downloading a
   published `WRFrontiersDB-CUE4Parse` release. **Not in this phase:** splitting out
   `apps/mapper` (phase 2) and moving in `apps/cue4parse` (phase 6); see ADR-0027.
@@ -152,11 +152,11 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
 - [x] State import script, re-runnable with a merge rule per file (G-0012-5,
       G-0025-7), seeding slug history from today's slug map (G-0013-5). Done 2026-12-31:
       `tools/migration/import_state.py`, with the tables in `packages/models` and the
-      snapshot format in `packages/common`. The canary list (G-0014-5) is added with the gate.
-- [ ] `apps/db-build`: the tables in `docs/schema.md` (G-0010-1, G-0010-2, G-0009-1,
-      G-0009-2); the checks it owns (G-0014-3); the predictions step (G-0017-5); what
-      `shoulder_profiles.json` gave the Site, so that the Parser's Analysis stage can
-      be dropped.
+      snapshot format in `packages/common`.
+- [x] `apps/db-build`: the tables in `docs/schema.md`; the checks it owns (G-0014-3), with the
+      canary list; the predictions step; the shoulder profiles, so that the Parser can stop
+      writing its Analysis files at the cutover. Done 2026-12-31. The `textures` table comes with
+      `apps/textures`.
 - [ ] `apps/textures`: WebP and resized copies (G-0020-5, G-0020-6); upload
       (G-0020-9; content-hashed names, G-0020-1).
 - [ ] DVC: stage definitions (G-0016-7), project directory and checkout (G-0016-1),

@@ -206,6 +206,12 @@ reaches outside.
 builds; `apps/orchestrator` runs every check that compares with production or reaches
 outside the file, and does promotion.
 
+*Built 2026-12-31:* `apps/db-build` runs the checks on models, references, texts, slugs, build
+codes, database health and canaries. A shared id, a shared slug or a broken build code stops it,
+since no sound database can be made. For the other checks it still writes the database, exits with
+0, and names them under `failed` in `report.json`; the Orchestrator's gate must read that and
+block. That is what lets a run with `--accept` use the same candidate again (G-0014-7).
+
 ### G-0014-4. The count threshold on small types
 
 - **Kind:** design
@@ -232,6 +238,10 @@ existing, so that the fix is a data edit and not a code release.
 **Defaulted 2026-12-08:** The canaries are a short list in a state table (ADR-0012),
 so changing one is a data edit made by a command, not a code release. A canary whose object no longer exists in the candidate
 is a warning naming it, and the other canaries are still checked.
+
+*Built 2026-12-31:* the `canaries` state table holds searches and build codes, each with the
+object it must give. A snapshot from before the table existed is read with a first list
+(`ADDED_LATER` in `packages/models`). The command that changes the list is not written.
 
 ### G-0014-6. Which localization keys are checked
 
