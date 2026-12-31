@@ -1,0 +1,84 @@
+# Everything the Site must pass. Called by ci.yaml (pull requests) and site.yaml (before
+# it deploys). Its jobs run side by side.
+#
+# What was given up for speed (2026-12-30: one job of about 3.5 minutes before). Look here
+# first when something was not caught:
+#   - The tests run without Data's textures and .glb files (`data-files` below). A test
+#     that reads one fails here, but one that skips itself when the file is missing
+#     (skipIf, existsSync) is skipped without a word: compare the skipped count with a
+#     local run. No check notices a missing or broken texture or .glb.
+#   - The static checks see only Data's tools/ and index/, so Data's own tests are no
+#     longer type-checked with the Site.
+#   - On main, each job checks out Data's main by itself. When Data changes in between,
+#     the tests can pass on another Data commit than the one built and deployed;
+#     /deploy.json names the one built, each job's log the one it tested.
+# Not new, but the same question: pull requests never build the Site, so an error that only
+# `astro build` finds shows on main, where it stops the deploy.
+name: Site checks
+
+on:
+  workflow_call:
+    inputs:
+      allow-test-failures:
+        description: Pass even when the tests fail (they still run and report)
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # submodules pulls WRFrontiersDB-Design into apps/site/vendor/wrf-design.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: ./.github/actions/site-setup
+        with:
+          # The build-code codec, which the Site imports, and the slug map.
+          data-files: |
+            /tools/
+            /index/
+      - name: Run lint
+        run: npm run lint
+      - name: Run style lint (raw chrome hex)
+        run: npm run lint:styles
+        working-directory: apps/site
+      - name: Run format check
+        run: npm run format:check
+      - name: Run type check (astro check, tests excluded)
+        run: npm run check
+        working-directory: apps/site
+
+  tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/2, 2/2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: ./.github/actions/site-setup
+        with:
+          # No test reads the textures or the maps' meshes: two thirds of the download.
+          data-files: |
+            /*
+            !/textures/
+            !*.glb
+      # A hand dispatch of site.yaml with allow_test_failures deploys despite red tests
+      # (e.g. tests pinned to the previous patch's data); PRs and pushes always gate.
+      - name: Run tests
+        run: npm run vitest -- --shard="$SHARD"
+        working-directory: apps/site
+        continue-on-error: ${{ inputs.allow-test-failures }}
+        env:
+          SHARD: ${{ matrix.shard }}

@@ -1,0 +1,45 @@
+# Makes apps/site ready to check, test or build: Data, Node, the packages, the slug map.
+# Used by site-checks.yaml and site.yaml. Needs this repository checked out with
+# submodules.
+name: Site setup
+description: Check out Data and install the Site
+inputs:
+  data-files:
+    description: The part of Data to check out, as sparse-checkout patterns (default all of it)
+    default: ''
+runs:
+  using: composite
+  steps:
+    # A plain checkout (Data is public, no token), not Data's checkout-data action: to use
+    # an action from Data, the runner first downloads all of Data once more (50 s).
+    - name: Checkout Data Repo
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      with:
+        persist-credentials: false
+        repository: Surxe/WRFrontiersDB-Data
+        path: apps/site/WRFrontiersDB-Data
+        sparse-checkout: ${{ inputs.data-files }}
+        sparse-checkout-cone-mode: false
+
+    - name: Symlink WRFrontiersDB-Data to public
+      run: ln -s ../WRFrontiersDB-Data public/WRFrontiersDB-Data
+      shell: bash
+      working-directory: apps/site
+
+    - name: Setup Node.js
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: 20
+        cache: npm
+        cache-dependency-path: package-lock.json
+
+    - name: Install dependencies
+      run: npm ci   # at the root: the npm workspaces share one lockfile
+      shell: bash
+
+    # The slug map comes from the data repo (index/slug_map.json); the slug
+    # collision test and astro build both read the copy in public/.
+    - name: Copy slug map
+      run: npm run sync:slugs
+      shell: bash
+      working-directory: apps/site
