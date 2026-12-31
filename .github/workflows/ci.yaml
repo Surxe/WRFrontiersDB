@@ -82,6 +82,9 @@ jobs:
       - run: uv sync --locked --all-packages --all-extras
       - name: Python types (pyright)
         run: uvx pyright@1.1.414
+      # Here because it needs the packages, which this job has installed.
+      - name: The state import
+        run: uv run --no-sync python -m unittest discover -s tools/migration -v
 
   python:
     needs: changes

@@ -275,6 +275,15 @@ can be rebuilt from it. Both prediction files are state (ADR-0017, G-0017-5). Ea
 remaining file's class is confirmed when the import is written; a file still unclear
 then is treated as state, since state is never lost and can be dropped later.
 
+**Resolved 2026-12-31:** Confirmed with the import (`tools/migration/import_state.py`, whose
+help lists what is left out and why). Two findings:
+
+- *The weekly discount announcement is one news post* (id 272), rewritten and published again
+  each week. News posts are therefore kept by id and publication time; by id alone, each week
+  would erase the one before. Eight of its versions were still found.
+- *A snapshot is about 435 KB*, not under 100: the news posts' pictures and languages, and the
+  predictions, were not in the earlier measurement.
+
 ### G-0012-6. Committed state that never went live
 
 - **Kind:** design
