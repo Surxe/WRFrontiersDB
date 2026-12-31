@@ -1,6 +1,7 @@
 import re
 
 from loguru import logger
+from wrfdb_parser.options import OPTIONS
 from wrfdb_parser.parse.parsers.module import Module
 from wrfdb_parser.parse.parsers.module_type import ModuleType
 from wrfdb_parser.parse.parsers.module_category import ModuleCategory
@@ -21,6 +22,7 @@ from wrfdb_parser.parse.parsers.rarity_upgrade_cost import RarityUpgradeCost
 from wrfdb_parser.parse.parsers.stat import Stat
 
 PILOT_TYPE_LEGENDARY_REF = "OBJID_PilotType::DA_PilotType_Legendary.0"
+ROBOT_CHASSIS_REF = re.compile(r"OBJID_Module::DA_Module_Chassis(\w+)\.\d+", re.ASCII)
 
 
 def generate_robot_id(text: str) -> str:
@@ -89,6 +91,8 @@ def enrich():
 
     # 4. Virtual Bots & Bot Refs
     enrich_modules_with_bots()
+    if OPTIONS.robot_ids == "chassis":
+        rekey_robots_by_chassis()
 
     # 5. Pilot Talents
     enrich_pilot_talents()
@@ -318,6 +322,33 @@ def enrich_modules_with_bots():
             sides = module_id_to_sides.get(module_id, set())
             if len(sides) == 1:
                 module.shoulder_side = list(sides)[0]
+
+
+def rekey_robots_by_chassis():
+    """Change every robot's id from its name to its chassis: `purifier` -> `VB_Inquisitor` (ADR-0013,
+    decision 5). Raises for a robot whose chassis does not give one id of its own; never guesses."""
+    new_ids = {}
+    for old_id, robot in VirtualBot.objects.items():
+        codenames = [m[1] for ref in robot.core_module_refs if (m := ROBOT_CHASSIS_REF.fullmatch(ref))]
+        if len(codenames) != 1:
+            raise ValueError(
+                f"Robot {old_id}: expected one DA_Module_Chassis<Codename> among its core modules, "
+                f"found {codenames} in {robot.core_module_refs}"
+            )
+        new_id = f"VB_{codenames[0]}"
+        if new_id in new_ids.values():
+            raise ValueError(f"Robot {old_id}: another robot already has the id {new_id}")
+        new_ids[old_id] = new_id
+
+    robots = list(VirtualBot.objects.items())
+    VirtualBot.objects.clear()
+    for old_id, robot in robots:
+        robot.id = new_ids[old_id]
+        VirtualBot.objects[robot.id] = robot
+    for module in Module.objects.values():
+        robot_ref = getattr(module, "virtual_bot_ref", None)
+        if robot_ref:
+            module.virtual_bot_ref = VirtualBot.id_to_ref(new_ids[VirtualBot.ref_to_id(robot_ref)])
 
 
 def enrich_pilot_talents():

@@ -149,6 +149,10 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
       G-0025-7), seeding slug history from today's slug map (G-0013-5). Done 2026-12-31:
       `tools/migration/import_state.py`, with the tables in `packages/models` and the
       snapshot format in `packages/common`. The canary list (G-0014-5) is added with the gate.
+- [x] Parser: robot ids from the chassis (`VB_Inquisitor`; ADR-0013, decision 5), behind
+      the option `ROBOT_IDS=chassis`. The default stays the name (`purifier`) until cutover:
+      the current Site makes its robot pages from the id, and Data its slugs and release
+      dates. Done 2026-12-31.
 - [ ] `apps/db-build`: the tables in `docs/schema.md` (G-0010-1, G-0010-2, G-0009-1,
       G-0009-2); the checks it owns (G-0014-3); the predictions step (G-0017-5); what
       `shoulder_profiles.json` gave the Site, so that the Parser's Analysis stage can
@@ -245,6 +249,7 @@ for it:
 - retire old secrets and tokens (G-0022-6);
 - close or move open issues; archive the repositories still separate (Data, the
   Discount Visualizer, Design, and the old API repository; G-0002-3, G-0002-6);
+- drop the Parser's `ROBOT_IDS` option, leaving the chassis ids;
 - rewrite the patch-day runbook (G-0014-9).
 
 ## Phase 6: after cutover
