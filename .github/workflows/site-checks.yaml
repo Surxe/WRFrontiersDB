@@ -69,7 +69,8 @@ jobs:
           submodules: recursive
       - uses: ./.github/actions/site-setup
         with:
-          # No test reads the textures or the maps' meshes: two thirds of the download.
+          # No test reads the textures or the maps' meshes: without them
+          # the cached copy is a third of the size.
           data-files: |
             /*
             !/textures/
