@@ -36,6 +36,10 @@ parser:
   - 'apps/parser/**'
 
 # Packages have their own tests; an app that depends on one lists its folder too.
+build-codes:
+  - *python
+  - 'packages/build-codes/**'
+
 common:
   - *python
   - 'packages/common/**'
@@ -49,6 +53,7 @@ models:
 site:
   - *ci
   - 'apps/site/**'
+  - 'packages/build-codes/**'   # the job checks every npm workspace
   - 'package.json'
   - 'package-lock.json'
   - 'eslint.config.js'
