@@ -1,0 +1,1708 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "WRFrontiersDB",
+    "version": "0.1.0"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Ability": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "targeting": {},
+          "projectile_types": {},
+          "ai": {},
+          "detail": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "cooldown": {},
+          "icon_path": {},
+          "weapon_char_module_ref": {},
+          "resource": {}
+        },
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "title": "Ability",
+        "type": "object"
+      },
+      "AbilityLevels": {
+        "properties": {
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/StatValues"
+            },
+            "type": "array"
+          },
+          "constants": {}
+        },
+        "title": "AbilityLevels",
+        "type": "object"
+      },
+      "AbilityScalars": {
+        "properties": {
+          "primary_stat_ref": {
+            "pattern": "^OBJID_ModuleStat::.",
+            "type": "string"
+          },
+          "secondary_stat_ref": {
+            "pattern": "^OBJID_ModuleStat::.",
+            "type": "string"
+          },
+          "levels": {
+            "$ref": "#/components/schemas/AbilityLevels"
+          },
+          "default_scalars": {},
+          "module_name": {}
+        },
+        "title": "AbilityScalars",
+        "type": "object"
+      },
+      "ArmorZone": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "stat_key": {
+            "type": "string"
+          },
+          "role": {},
+          "module_stat_ref": {}
+        },
+        "required": [
+          "id",
+          "stat_key"
+        ],
+        "title": "ArmorZone",
+        "type": "object"
+      },
+      "Badge": {
+        "properties": {
+          "image_path": {
+            "type": "string"
+          },
+          "color": {}
+        },
+        "required": [
+          "image_path"
+        ],
+        "title": "Badge",
+        "type": "object"
+      },
+      "BotAIPreset": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "skill_rate": {},
+          "level_interval": {},
+          "drop_teams_refs": {},
+          "levels": {},
+          "league_refs": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "BotAIPreset",
+        "type": "object"
+      },
+      "BotNames": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "bot_names_by_lang": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "BotNames",
+        "type": "object"
+      },
+      "Character": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "spawn_duration": {},
+          "titan_spawn_duration": {},
+          "mech_collision_speed_threshold": {},
+          "minimal_vertical_impact_angle": {},
+          "landed_camera_shake": {},
+          "object_impact_camera_shake": {},
+          "min_impact_height": {},
+          "aoe_damage_to_destructibles_on_hit": {},
+          "gameplay_resources": {},
+          "camera_velocity_max_delta_time": {},
+          "camera_damping_x": {},
+          "camera_damping_y": {},
+          "camera_damping_z": {},
+          "camera_restitution_x": {},
+          "camera_restitution_y": {},
+          "camera_restitution_z": {},
+          "locking_system": {},
+          "aim_ref_armor_zone_ref": {},
+          "movement_component": {},
+          "b_use_controller_rotation_yaw": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "Character",
+        "type": "object"
+      },
+      "CharacterClass": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "badge": {
+            "$ref": "#/components/schemas/ColorBadge"
+          },
+          "image_big_path": {
+            "type": "string"
+          },
+          "image_small_path": {}
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "badge",
+          "image_big_path"
+        ],
+        "title": "CharacterClass",
+        "type": "object"
+      },
+      "CharacterModule": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "meshes": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleMesh"
+            },
+            "type": "array"
+          },
+          "abilities_refs": {
+            "items": {
+              "pattern": "^OBJID_Ability::.",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "movement_type_ref": {},
+          "chassis_animation_ref": {},
+          "module_scaler": {},
+          "fire_modes": {},
+          "adapters": {},
+          "detail": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "camera_parameters": {}
+        },
+        "required": [
+          "id",
+          "meshes"
+        ],
+        "title": "CharacterModule",
+        "type": "object"
+      },
+      "CharacterModuleMount": {
+        "properties": {
+          "character_module_ref": {
+            "pattern": "^OBJID_CharacterModule::.",
+            "type": "string"
+          },
+          "mount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_module_ref",
+          "mount"
+        ],
+        "title": "CharacterModuleMount",
+        "type": "object"
+      },
+      "CharacterPreset": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/PresetModule"
+            },
+            "type": "array"
+          },
+          "pilot": {
+            "$ref": "#/components/schemas/PresetPilot"
+          },
+          "is_factory_preset": {
+            "type": "boolean"
+          },
+          "character_type": {
+            "type": "string"
+          },
+          "weapon_module_ref": {
+            "pattern": "^OBJID_Module::.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "modules",
+          "is_factory_preset",
+          "character_type",
+          "weapon_module_ref"
+        ],
+        "title": "CharacterPreset",
+        "type": "object"
+      },
+      "ChassisAnimation": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rig_id": {},
+          "foot_pairs": {},
+          "max_allowed_foot_acceleration": {},
+          "min_max_pelvis_movement_counter_offset": {},
+          "from_foots_pelvis_translation_scale": {},
+          "from_foots_pelvis_rotation_scale": {},
+          "walking_pelvis_spring": {},
+          "flying_pelvis_spring": {},
+          "max_foot_speed": {},
+          "trace_capsule_radius": {},
+          "walking_current_foot_trajectory": {},
+          "spread_over_step_phase": {},
+          "drifting": {},
+          "pelvis_additional_trajectory_value": {},
+          "walking_pelvis_trajectory": {},
+          "walking_pelvis_rotation": {},
+          "pelvis_surface_angle": {},
+          "step_length_by_surface_angle": {},
+          "max_walking_speed": {},
+          "running_distance_multiplier": {},
+          "running_distance_curve": {},
+          "walking_distance_curve": {},
+          "running_current_foot_trajectory": {},
+          "running_other_foot_trajectory": {},
+          "running_foot_pitch_range": {},
+          "running_pelvis_trajectory": {},
+          "flying_max_speed": {},
+          "distance_to_ground_trace_length": {},
+          "landing_velocity_multiplier": {},
+          "flying_foot_simulation_stiffness": {},
+          "flying_foot_simulation_critical_damping": {},
+          "ground_jump": {},
+          "in_air_jump": {},
+          "jetpack_engine_forces_burst_time": {},
+          "jetpack_engine_forces_power": {},
+          "impact_duration": {},
+          "step_end_impact": {},
+          "idle_step_len_multiplier": {},
+          "leg_length_multiplier": {},
+          "big_movement_speed": {},
+          "step_height": {},
+          "running_pelvis_rotation": {},
+          "fly_state_blend_time": {},
+          "walk_step_length_max": {},
+          "running_step_width_multiplier": {},
+          "pelvis_additional_rotation_value": {},
+          "running_pelvis_pitch": {},
+          "drag_down_to_foots_clamp": {},
+          "from_foots_pelvis_stiffness_damping": {},
+          "default_step_width_multiplier": {},
+          "flying_foot_target_xy_scale": {},
+          "can_run": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ChassisAnimation",
+        "type": "object"
+      },
+      "Color": {
+        "properties": {
+          "RGBA": {
+            "$ref": "#/components/schemas/Rgba"
+          },
+          "Hex": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "RGBA",
+          "Hex"
+        ],
+        "title": "Color",
+        "type": "object"
+      },
+      "ColorBadge": {
+        "properties": {
+          "image_path": {
+            "type": "string"
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          }
+        },
+        "required": [
+          "image_path",
+          "color"
+        ],
+        "title": "ColorBadge",
+        "type": "object"
+      },
+      "ContentUnlock": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "image_path": {},
+          "description": {},
+          "type_name": {},
+          "visible_in_ui": {},
+          "group_reward_ref": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ContentUnlock",
+        "type": "object"
+      },
+      "Currency": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "how_to_use_descriptions": {
+            "items": {
+              "$ref": "#/components/schemas/Text"
+            },
+            "type": "array"
+          },
+          "where_to_get_descriptions": {
+            "items": {
+              "$ref": "#/components/schemas/Text"
+            },
+            "type": "array"
+          },
+          "wallet_icon_path": {
+            "type": "string"
+          },
+          "large_icon_path": {
+            "type": "string"
+          },
+          "background_color": {},
+          "background_image_path": {},
+          "shop_display_priority": {}
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "how_to_use_descriptions",
+          "where_to_get_descriptions",
+          "wallet_icon_path",
+          "large_icon_path"
+        ],
+        "title": "Currency",
+        "type": "object"
+      },
+      "CustomizationRarity": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rarity_ref": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "CustomizationRarity",
+        "type": "object"
+      },
+      "CustomizationType": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {},
+          "type_tip": {},
+          "group_reward_ref": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "CustomizationType",
+        "type": "object"
+      },
+      "Decal": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {},
+          "description": {},
+          "icon_path": {},
+          "customization_type_ref": {},
+          "customization_rarity_ref": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "Decal",
+        "type": "object"
+      },
+      "DropTeam": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "character_presets_refs": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "DropTeam",
+        "type": "object"
+      },
+      "Faction": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "image_path": {
+            "type": "string"
+          },
+          "badge": {
+            "$ref": "#/components/schemas/Badge"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          }
+        },
+        "required": [
+          "id",
+          "image_path",
+          "badge",
+          "name",
+          "color"
+        ],
+        "title": "Faction",
+        "type": "object"
+      },
+      "GameMode": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "display_name": {},
+          "description": {},
+          "match_rewards": {},
+          "base_protection_buff": {},
+          "titan_settings": {},
+          "ability_charge_settings": {},
+          "default_pawn_ref": {},
+          "detail": {
+            "additionalProperties": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "GameMode",
+        "type": "object"
+      },
+      "GroupReward": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "GroupReward",
+        "type": "object"
+      },
+      "HonorReward": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "description": {},
+          "name": {},
+          "condition": {},
+          "processing_time": {},
+          "b_incremental": {},
+          "honor_points": {},
+          "honor_points_experimental": {},
+          "titan_charge": {},
+          "abilities_charge": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "HonorReward",
+        "type": "object"
+      },
+      "League": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "league_icon_path": {},
+          "small_icon_path": {},
+          "name": {},
+          "league_id": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "League",
+        "type": "object"
+      },
+      "Map": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "queued": {
+            "type": "boolean"
+          },
+          "files": {
+            "$ref": "#/components/schemas/MapFiles"
+          },
+          "modes": {
+            "items": {
+              "$ref": "#/components/schemas/MapMode"
+            },
+            "type": "array"
+          },
+          "physics": {}
+        },
+        "required": [
+          "id",
+          "queued",
+          "files",
+          "modes"
+        ],
+        "title": "Map",
+        "type": "object"
+      },
+      "MapFiles": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "pins": {
+            "type": "string"
+          },
+          "collision": {
+            "type": "string"
+          },
+          "foliage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "base",
+          "pins",
+          "collision"
+        ],
+        "title": "MapFiles",
+        "type": "object"
+      },
+      "MapMode": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "file": {
+            "type": "string"
+          },
+          "game_mode_ref": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "MapMode",
+        "type": "object"
+      },
+      "Material": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {},
+          "description": {},
+          "icon_path": {},
+          "customization_type_ref": {},
+          "customization_rarity_ref": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "Material",
+        "type": "object"
+      },
+      "Module": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "production_status": {
+            "type": "string"
+          },
+          "inventory_icon_path": {
+            "type": "string"
+          },
+          "module_rarity_ref": {
+            "pattern": "^OBJID_ModuleRarity::.",
+            "type": "string"
+          },
+          "character_module_mounts": {
+            "items": {
+              "$ref": "#/components/schemas/CharacterModuleMount"
+            },
+            "type": "array"
+          },
+          "module_scalars": {
+            "$ref": "#/components/schemas/ModuleScalars"
+          },
+          "abilities_scalars": {
+            "items": {
+              "$ref": "#/components/schemas/AbilityScalars"
+            },
+            "type": "array"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "faction_ref": {
+            "pattern": "^OBJID_Faction::.",
+            "type": "string"
+          },
+          "module_classes_refs": {
+            "items": {
+              "pattern": "^OBJID_ModuleClass::.",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "module_stats_table_ref": {
+            "pattern": "^OBJID_ModuleStatsTable::.",
+            "type": "string"
+          },
+          "module_type_ref": {
+            "pattern": "^OBJID_ModuleType::.",
+            "type": "string"
+          },
+          "sockets": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleSocket"
+            },
+            "type": "array"
+          },
+          "module_group_ref": {
+            "pattern": "^OBJID_ModuleGroup::.",
+            "type": "string"
+          },
+          "virtual_bot_ref": {
+            "pattern": "^OBJID_VirtualBot::.",
+            "type": "string"
+          },
+          "shoulder_side": {
+            "type": "string"
+          },
+          "module_tags_refs": {
+            "items": {
+              "pattern": "^OBJID_ModuleTag::.",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "module_socket_type_refs": {},
+          "text_tags": {}
+        },
+        "required": [
+          "id",
+          "inventory_icon_path",
+          "module_rarity_ref",
+          "character_module_mounts",
+          "module_scalars",
+          "faction_ref",
+          "module_classes_refs",
+          "module_type_ref",
+          "module_group_ref"
+        ],
+        "title": "Module",
+        "type": "object"
+      },
+      "ModuleCategory": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "icon_path": {
+            "type": "string"
+          },
+          "sort_order": {},
+          "is_visual": {},
+          "module_type_ui_stats": {},
+          "ui_stats_refs": {}
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "icon_path"
+        ],
+        "title": "ModuleCategory",
+        "type": "object"
+      },
+      "ModuleClass": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "character_class_ref": {
+            "pattern": "^OBJID_CharacterClass::.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "character_class_ref"
+        ],
+        "title": "ModuleClass",
+        "type": "object"
+      },
+      "ModuleGroup": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "sort_order": {
+            "type": "integer"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "titan": {},
+          "virtual_bot_module": {}
+        },
+        "required": [
+          "id",
+          "name",
+          "sort_order"
+        ],
+        "title": "ModuleGroup",
+        "type": "object"
+      },
+      "ModuleLevels": {
+        "properties": {
+          "constants": {
+            "$ref": "#/components/schemas/StatValues"
+          },
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/StatValues"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "constants"
+        ],
+        "title": "ModuleLevels",
+        "type": "object"
+      },
+      "ModuleMesh": {
+        "properties": {
+          "armor_zone": {
+            "type": "string"
+          },
+          "component_class": {},
+          "mesh_path": {}
+        },
+        "title": "ModuleMesh",
+        "type": "object"
+      },
+      "ModuleRarity": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rarity_ref": {
+            "pattern": "^OBJID_Rarity::.",
+            "type": "string"
+          },
+          "sort_order": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "rarity_ref",
+          "sort_order"
+        ],
+        "title": "ModuleRarity",
+        "type": "object"
+      },
+      "ModuleScalars": {
+        "properties": {
+          "primary_stat_ref": {
+            "pattern": "^OBJID_ModuleStat::.",
+            "type": "string"
+          },
+          "secondary_stat_ref": {
+            "pattern": "^OBJID_ModuleStat::.",
+            "type": "string"
+          },
+          "levels": {
+            "$ref": "#/components/schemas/ModuleLevels"
+          },
+          "default_scalars": {},
+          "module_name": {}
+        },
+        "title": "ModuleScalars",
+        "type": "object"
+      },
+      "ModuleSocket": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "socket_type_ref": {
+            "pattern": "^OBJID_ModuleSocketType::.",
+            "type": "string"
+          },
+          "mount_way": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "socket_type_ref",
+          "mount_way"
+        ],
+        "title": "ModuleSocket",
+        "type": "object"
+      },
+      "ModuleSocketType": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "b_can_be_changed_by_user": {
+            "type": "boolean"
+          },
+          "compatible_module_types_refs": {
+            "items": {
+              "pattern": "^OBJID_ModuleType::.",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "exclusive_module_type_ref": {
+            "pattern": "^OBJID_ModuleType::.",
+            "type": "string"
+          },
+          "short_name": {},
+          "icon_path": {},
+          "tag_color": {},
+          "tag_background_color": {}
+        },
+        "required": [
+          "id",
+          "name",
+          "compatible_module_types_refs",
+          "exclusive_module_type_ref"
+        ],
+        "title": "ModuleSocketType",
+        "type": "object"
+      },
+      "ModuleStat": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "stat_name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "unit_name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "unit_pattern": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "unit_scaler": {
+            "type": "number"
+          },
+          "short_key": {
+            "type": "string"
+          },
+          "unit_exponent": {
+            "type": "number"
+          },
+          "decimal_places": {
+            "type": "integer"
+          },
+          "max_stat_value_ui": {},
+          "max_stat_titan_value_ui": {},
+          "unit_baseline": {},
+          "more_is_better": {}
+        },
+        "required": [
+          "id",
+          "short_key"
+        ],
+        "title": "ModuleStat",
+        "type": "object"
+      },
+      "ModuleStatsTable": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "stats_refs": {
+            "additionalProperties": {
+              "pattern": "^OBJID_ModuleStat::.",
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "stats_refs"
+        ],
+        "title": "ModuleStatsTable",
+        "type": "object"
+      },
+      "ModuleTag": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "text_color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "background_color": {
+            "$ref": "#/components/schemas/Color"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "text_color",
+          "background_color"
+        ],
+        "title": "ModuleTag",
+        "type": "object"
+      },
+      "ModuleType": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "module_category_ref": {
+            "pattern": "^OBJID_ModuleCategory::.",
+            "type": "string"
+          },
+          "exclusive_module_socket_type_ref": {
+            "pattern": "^OBJID_ModuleSocketType::.",
+            "type": "string"
+          },
+          "is_root_module": {
+            "type": "boolean"
+          },
+          "character_type": {
+            "type": "string"
+          },
+          "name": {},
+          "blueprint_name": {},
+          "description": {},
+          "tag_color": {},
+          "tag_background_color": {}
+        },
+        "required": [
+          "id",
+          "module_category_ref"
+        ],
+        "title": "ModuleType",
+        "type": "object"
+      },
+      "MovementType": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "chassis_type": {},
+          "max_mobility": {},
+          "flying_z_friction": {},
+          "movement_properties": {},
+          "perch_radius_threshold": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "MovementType",
+        "type": "object"
+      },
+      "Pilot": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "first_name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "second_name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "image_path": {
+            "type": "string"
+          },
+          "bio": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "pilot_type_ref": {
+            "pattern": "^OBJID_PilotType::.",
+            "type": "string"
+          },
+          "pilot_class_ref": {
+            "pattern": "^OBJID_PilotClass::.",
+            "type": "string"
+          },
+          "personality_ref": {
+            "pattern": "^OBJID_PilotPersonality::.",
+            "type": "string"
+          },
+          "sell_price": {
+            "$ref": "#/components/schemas/Price"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/PilotLevel"
+            },
+            "type": "array"
+          },
+          "faction_ref": {}
+        },
+        "required": [
+          "id",
+          "first_name",
+          "image_path",
+          "bio",
+          "pilot_type_ref",
+          "pilot_class_ref",
+          "personality_ref",
+          "sell_price",
+          "levels"
+        ],
+        "title": "Pilot",
+        "type": "object"
+      },
+      "PilotClass": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "badge": {
+            "$ref": "#/components/schemas/ColorBadge"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "badge"
+        ],
+        "title": "PilotClass",
+        "type": "object"
+      },
+      "PilotLevel": {
+        "properties": {
+          "talent_type_ref": {
+            "pattern": "^OBJID_PilotTalentType::.",
+            "type": "string"
+          },
+          "reputation_cost": {
+            "type": "integer"
+          },
+          "talents_refs": {
+            "items": {
+              "pattern": "^OBJID_PilotTalent::.",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "upgrade_cost": {}
+        },
+        "required": [
+          "talent_type_ref",
+          "talents_refs"
+        ],
+        "title": "PilotLevel",
+        "type": "object"
+      },
+      "PilotPersonality": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "icon_path": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          }
+        },
+        "required": [
+          "id",
+          "icon_path",
+          "name"
+        ],
+        "title": "PilotPersonality",
+        "type": "object"
+      },
+      "PilotTalent": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "image_path": {
+            "type": "string"
+          },
+          "stats": {
+            "items": {
+              "$ref": "#/components/schemas/TalentStat"
+            },
+            "type": "array"
+          },
+          "pilots_with_this_talent": {
+            "items": {
+              "$ref": "#/components/schemas/TalentPilot"
+            },
+            "type": "array"
+          },
+          "talent_type_ref": {
+            "pattern": "^OBJID_PilotTalentType::.",
+            "type": "string"
+          },
+          "level": {
+            "type": "integer"
+          },
+          "ui_description": {},
+          "short_ui_description": {},
+          "reactivation_policy": {},
+          "buffs": {},
+          "default_properties": {},
+          "target_buffs": {},
+          "cooldown": {},
+          "buff_class": {},
+          "effect_offset": {}
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "image_path",
+          "stats",
+          "pilots_with_this_talent",
+          "talent_type_ref",
+          "level"
+        ],
+        "title": "PilotTalent",
+        "type": "object"
+      },
+      "PilotTalentType": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "image_path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "image_path"
+        ],
+        "title": "PilotTalentType",
+        "type": "object"
+      },
+      "PilotType": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rarity_ref": {
+            "pattern": "^OBJID_Rarity::.",
+            "type": "string"
+          },
+          "name": {},
+          "group_reward_ref": {},
+          "has_extended_bio": {},
+          "can_change_talents": {},
+          "sort_order": {}
+        },
+        "required": [
+          "id",
+          "rarity_ref"
+        ],
+        "title": "PilotType",
+        "type": "object"
+      },
+      "Powerup": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "icon_path": {
+            "type": "string"
+          },
+          "icon_color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "capture_message": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "attached_buff": {},
+          "buff_duration": {},
+          "score": {}
+        },
+        "required": [
+          "id",
+          "icon_path",
+          "icon_color"
+        ],
+        "title": "Powerup",
+        "type": "object"
+      },
+      "PresetModule": {
+        "properties": {
+          "module_ref": {
+            "pattern": "^OBJID_Module::.",
+            "type": "string"
+          },
+          "socket_name": {
+            "type": "string"
+          },
+          "parent_socket_index": {
+            "type": "integer"
+          },
+          "level": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "module_ref",
+          "socket_name",
+          "parent_socket_index",
+          "level"
+        ],
+        "title": "PresetModule",
+        "type": "object"
+      },
+      "PresetPilot": {
+        "properties": {
+          "pilot_ref": {
+            "pattern": "^OBJID_Pilot::.",
+            "type": "string"
+          },
+          "level": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pilot_ref"
+        ],
+        "title": "PresetPilot",
+        "type": "object"
+      },
+      "Price": {
+        "properties": {
+          "currency_ref": {
+            "pattern": "^OBJID_Currency::.",
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency_ref",
+          "amount"
+        ],
+        "title": "Price",
+        "type": "object"
+      },
+      "ProgressionTable": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "levels": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ProgressionTable",
+        "type": "object"
+      },
+      "Rarity": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color"
+        ],
+        "title": "Rarity",
+        "type": "object"
+      },
+      "RarityUpgradeCost": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rarity_ref": {},
+          "costs": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "RarityUpgradeCost",
+        "type": "object"
+      },
+      "Rgba": {
+        "properties": {
+          "R": {
+            "type": "number"
+          },
+          "G": {
+            "type": "number"
+          },
+          "B": {
+            "type": "number"
+          },
+          "A": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "R",
+          "G",
+          "B",
+          "A"
+        ],
+        "title": "Rgba",
+        "type": "object"
+      },
+      "ScrapReward": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "currency_ref": {},
+          "amount": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ScrapReward",
+        "type": "object"
+      },
+      "ShopCard": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "width": {},
+          "height": {},
+          "backgrounds": {},
+          "size_type": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ShopCard",
+        "type": "object"
+      },
+      "Skin": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {},
+          "description": {},
+          "icon_path": {},
+          "customization_rarity_ref": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "Skin",
+        "type": "object"
+      },
+      "Stat": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "module_stat_ref": {
+            "pattern": "^OBJID_ModuleStat::.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "module_stat_ref"
+        ],
+        "title": "Stat",
+        "type": "object"
+      },
+      "StatValues": {
+        "additionalProperties": true,
+        "description": "Stat name to value, for one level or for all. The values are numbers, texts or booleans, so\nthey are not checked until Module is reshaped (docs/schema.md, 1.6).",
+        "properties": {
+          "upgrade_cost_ref": {
+            "pattern": "^OBJID_UpgradeCost::.",
+            "type": "string"
+          },
+          "scrap_rewards_refs": {
+            "items": {
+              "pattern": "^OBJID_ScrapReward::.",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "title": "StatValues",
+        "type": "object"
+      },
+      "TalentPilot": {
+        "properties": {
+          "pilot_ref": {
+            "pattern": "^OBJID_Pilot::.",
+            "type": "string"
+          },
+          "talent_index": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pilot_ref",
+          "talent_index"
+        ],
+        "title": "TalentPilot",
+        "type": "object"
+      },
+      "TalentStat": {
+        "properties": {
+          "stat_ref": {
+            "pattern": "^OBJID_ModuleStat::.",
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "stat_ref",
+          "value"
+        ],
+        "title": "TalentStat",
+        "type": "object"
+      },
+      "Text": {
+        "description": "A localized text: a key into the string tables, or text that is the same in every language.",
+        "properties": {
+          "Key": {
+            "type": "string"
+          },
+          "TableNamespace": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "InvariantString": {
+            "type": "string"
+          }
+        },
+        "title": "Text",
+        "type": "object"
+      },
+      "UpgradeCost": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "currency_ref": {},
+          "amount": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "UpgradeCost",
+        "type": "object"
+      },
+      "VirtualBot": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "character_type": {
+            "type": "string"
+          },
+          "core_module_refs": {
+            "items": {
+              "pattern": "^OBJID_Module::.",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "factory_preset_refs": {
+            "items": {
+              "pattern": "^OBJID_CharacterPreset::.",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "icon_path": {
+            "type": "string"
+          },
+          "has_distinct_shoulders": {}
+        },
+        "required": [
+          "id",
+          "name",
+          "character_type",
+          "core_module_refs",
+          "factory_preset_refs",
+          "icon_path"
+        ],
+        "title": "VirtualBot",
+        "type": "object"
+      },
+      "Weathering": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {},
+          "description": {},
+          "icon_path": {},
+          "customization_type_ref": {},
+          "customization_rarity_ref": {}
+        },
+        "required": [
+          "id"
+        ],
+        "title": "Weathering",
+        "type": "object"
+      }
+    }
+  }
+}

@@ -12,8 +12,14 @@ from typing import Annotated, Any
 from pydantic import MISSING, BaseModel, ConfigDict, StringConstraints, model_validator
 
 
+def _only_declared_fields(schema: dict[str, Any]) -> None:
+    schema.pop("additionalProperties", None)
+
+
 class WrfModel(BaseModel):
-    model_config = ConfigDict(strict=True, extra="allow")
+    # Undeclared fields are kept, but not promised: the types made from the schema must not
+    # accept any field name.
+    model_config = ConfigDict(strict=True, extra="allow", json_schema_extra=_only_declared_fields)
 
 
 class GameObject(WrfModel):
@@ -69,6 +75,8 @@ class ColorBadge(WrfModel):
 class StatValues(WrfModel):
     """Stat name to value, for one level or for all. The values are numbers, texts or booleans, so
     they are not checked until Module is reshaped (docs/schema.md, 1.6)."""
+
+    model_config = ConfigDict(json_schema_extra=None)  # a map: its other fields are the point
 
     upgrade_cost_ref: Annotated[str, Ref("UpgradeCost")] | MISSING = MISSING
     scrap_rewards_refs: list[Annotated[str, Ref("ScrapReward")]] | MISSING = MISSING

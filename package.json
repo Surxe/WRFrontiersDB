@@ -4,7 +4,8 @@
   "type": "module",
   "workspaces": [
     "apps/site",
-    "packages/build-codes"
+    "packages/build-codes",
+    "packages/types"
   ],
   "scripts": {
     "lint": "eslint \"*.js\" \".*.cjs\" --max-warnings 0 && npm run lint --workspaces --if-present",

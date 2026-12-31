@@ -14,6 +14,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 NOT_APPS = {"_ci", "_python"}
+NO_PYTHON = {"site", "types"}
 
 
 def flat(patterns):
@@ -85,7 +86,7 @@ class PathFilterTests(unittest.TestCase):
     def test_shared_files_run_every_app(self):
         for app in APPS | PACKAGES:
             self.assertLessEqual(FILTERS["_ci"], FILTERS[app])
-            if app != "site":
+            if app not in NO_PYTHON:
                 self.assertLessEqual(FILTERS["_python"], FILTERS[app])
 
     def test_every_literal_path_exists(self):

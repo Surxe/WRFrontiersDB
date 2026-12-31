@@ -4,5 +4,9 @@ apps/site/vendor/
 # One line for each test vector
 packages/build-codes/tests/vectors.json
 
+# Generated
+packages/types/openapi.json
+packages/types/openapi.ts
+
 # Recorded UE fixtures (one-line JSON, as imported)
 apps/site/tests/movement/reference/

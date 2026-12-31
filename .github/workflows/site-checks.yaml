@@ -53,6 +53,9 @@ jobs:
       - name: Run type check (astro check, tests excluded)
         run: npm run check
         working-directory: apps/site
+      - name: The generated types are current and compile
+        run: npm run check
+        working-directory: packages/types
       - name: Build codes, types and tests
         run: npm run check && npm test
         working-directory: packages/build-codes

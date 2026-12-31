@@ -35,9 +35,9 @@ jobs:
       - id: apps
         env:
           # On a hand dispatch nothing was filtered: every app.
-          CHANGED: ${{ steps.filter.outputs.changes || '["bot","build-codes","common","exporter","models","news-scraper","orchestrator","parser","site"]' }}
+          CHANGED: ${{ steps.filter.outputs.changes || '["bot","build-codes","common","exporter","models","news-scraper","orchestrator","parser","site","types"]' }}
         run: |
-          echo "python=$(jq -c 'map(select(startswith("_") | not)) - ["site"]' <<<"$CHANGED")" >> "$GITHUB_OUTPUT"
+          echo "python=$(jq -c 'map(select(startswith("_") | not)) - ["site","types"]' <<<"$CHANGED")" >> "$GITHUB_OUTPUT"
           echo "site=$(jq -c 'index("site") != null' <<<"$CHANGED")" >> "$GITHUB_OUTPUT"
 
   # The repository's own checks: seconds, so always.
