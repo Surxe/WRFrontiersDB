@@ -119,8 +119,9 @@ tools/patch_day.sh viewer            # asset viewer for the patch's export, http
   `reports/latest.md` - the user keeps that open in VS Code's preview, and its links
   open the parser line and the export JSON. Read the file (it's small) rather than
   re-running with `--stdout`, so you and the user look at the same report.
-- **Decisions** live in `decisions/<version>.json` - **gitignored, local only;
-  never commit or push them** (the user may back them up separately). The report
+- **Decisions** live in `$WRF_ROOT/decisions/<version>.json`, shared by every
+  checkout and worktree - **outside the repository, which is public; never commit
+  or push them** (the user may back them up separately). The report
   keeps the file in sync: each group (stable id `u-`/`w-`/`e-` + 8 hex) gets an
   entry, new ones as `undecided`; `proposal` / `reason` / `confidence` / `status`
   are written by you or the user (`proposed` -> `approved` | `deferred`), and the

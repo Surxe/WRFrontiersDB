@@ -33,7 +33,7 @@ probe (every 20 min) -> wrf-orchestrator@<version> -> EXPORT -> PARSE+PUSH -> IN
   group the last completed parse didn't have), then links to every log under
   `$WRF_ROOT/logs/<run-timestamp>/`, with the logs and the grouped report
   (`parse-warnings.md`) attached. The groups are a preview only - `/patch-warnings`
-  re-runs the report in the Parser dev worktree, where decisions are tracked.
+  re-runs the report and tracks a decision for each group.
 
 Because the data is already live, the parser work below is about making the
 *next* publish complete. There's no deadline beyond "before players notice gaps".
@@ -94,9 +94,9 @@ The `patch-warnings` skill (`.claude/skills/patch-warnings/`) will:
 4. Read the export slice behind each group and write a proposal for each one
    into the decisions file (below).
 
-**Decisions file.** The report keeps `apps/parser/decisions/<version>.json` in the dev
-checkout in sync with the log. The file is **gitignored and local only**, so
-back it up yourself if you want it kept. Every group has a stable id
+**Decisions file.** The report keeps `$WRF_ROOT/decisions/<version>.json` in sync with the
+log, whichever checkout it runs in. The file is **outside the repository and never
+committed** (the repository is public), so back it up yourself if you want it kept. Every group has a stable id
 (`u-`/`w-`/`e-` + 8 hex, shown in the report) and one entry with `status`,
 `proposal`, `reason`, `confidence`, `notes`. New groups arrive as `undecided`.
 Claude moves them to `proposed`, and you set `approved` or `deferred`. The
@@ -169,7 +169,7 @@ pipeline's Parser checkout and syncs its venv, and re-runs
 or re-exported, because without `--force-*` those steps skip output that
 already exists. The run re-parses, re-pushes `current/`, re-runs INDEX
 (idempotent) and rebuilds/deploys the site. It then groups the new run's parse
-log against the dev checkout's `apps/parser/decisions/<version>.json`. That run is the
+log against `$WRF_ROOT/decisions/<version>.json`. That run is the
 newest completed parse, so groups it no longer produces are confirmed `done`, and
 the report shows what's left (normally just the deferred ones). You also get
 the usual email. To confirm the new data is live, run `bin/wrf-deployed`: it
@@ -195,7 +195,7 @@ cd <dev checkout>/apps/parser
 git fetch origin && git switch -c patch/2026-09-29 origin/main
 tools/patch_day.sh init 2026-09-29
 .venv/bin/python tools/warning_report.py              # group the latest pipeline run's parse log -> reports/latest.md
-                                                      #   + decisions/2026-09-29.json (edit status/proposal there)
+                                                      #   + $WRF_ROOT/decisions/2026-09-29.json (edit status/proposal there)
 tools/patch_day.sh parse                              # after each edit: scratch parse + diff + reports/latest.md
 tools/patch_day.sh report                             # re-write the scratch parse's report
 tools/patch_day.sh checkpoint "handled TeslaFeed"     # accept the step: commit code + review diff, linked
@@ -209,9 +209,8 @@ tools/patch_day.sh viewer                             # asset viewer on :8765
   app at once; it must be on a clean, current `main` when a run starts.
 - Scratch parses never push. Publishing is the pipeline's job.
 - `tools/patch_day.sh init` resets the review repo. Re-run it only for a new version.
-- `decisions/` never goes to the remote (gitignored). It's the only record of
-  deferred items between patches, so include the dev checkout's `decisions/` in
-  your own backups.
+- `$WRF_ROOT/decisions/` never goes to the remote. It's the only record of
+  deferred items between patches, so include it in your own backups.
 
 ## Troubleshooting
 

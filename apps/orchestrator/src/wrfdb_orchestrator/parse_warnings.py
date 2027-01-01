@@ -11,7 +11,7 @@ this runs the Parser's own grouping tool on the run's parse log and keeps:
 
 Pure reporting, like the email: it never changes the run's outcome. It runs with
 ``--no-decisions`` because the decisions files are the human patch-warnings
-workflow's local state (in the Parser dev worktree), not the pipeline's — and the
+workflow's local state (in ``$WRF_ROOT/decisions``), not the pipeline's — and the
 pipeline's Parser checkout must stay clean.
 """
 

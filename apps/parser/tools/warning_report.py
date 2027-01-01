@@ -30,7 +30,8 @@ the preview refreshes when the file is rewritten). Links in it open the parser
 source at the owning line and the export JSON in the editor.
 
 Decisions: every group has a stable id (u-/w-/e- + 8 hex). The report keeps
-decisions/<version>.json (gitignored - local only) in sync: new groups are added
+$WRF_ROOT/decisions/<version>.json (outside the repository, which is public)
+in sync: new groups are added
 as "undecided"; the user (or Claude, on the user's word) fills in proposal /
 reason and moves status through proposed -> approved | deferred. The script
 only moves approved -> done when a newer *completed* parse no longer has the
@@ -45,7 +46,7 @@ Usage:
     python tools/warning_report.py /srv/dev/wrf/logs/2026-09-29_022234
     python tools/warning_report.py /srv/dev/wrf/dev/logs/latest.log --no-baseline
     python tools/warning_report.py --stdout                 # print instead of writing
-    python tools/warning_report.py --no-decisions           # don't read/update decisions/
+    python tools/warning_report.py --no-decisions           # don't read/update the decisions file
     python tools/warning_report.py --json > report.json
 
 Exit code: 0 = no groups, 1 = at least one group, 2 = bad input.
@@ -66,12 +67,13 @@ from urllib.parse import quote
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 REPORTS_DIR = REPO_DIR / "reports"
-DECISIONS_DIR = REPO_DIR / "decisions"
 VERSION_RE = r"\d{4}-\d\d-\d\d(?:-\d+)?"
 STATUSES = ("undecided", "proposed", "approved", "deferred", "done")
 WRF_ROOT = Path(os.environ.get("WRF_ROOT", "/srv/dev/wrf"))
 PIPELINE_LOG_ROOT = WRF_ROOT / "logs"
 EXPORTS_ROOT = WRF_ROOT / "data" / "exports"
+# Shared by every checkout and worktree, so removing one loses no decisions.
+DECISIONS_DIR = WRF_ROOT / "decisions"
 GAME_NAME = "WRFrontiers"
 VIEWER_URL = "http://127.0.0.1:8765/"
 # Printed by src/wrfdb_parser/run.py when a parse runs to completion.
@@ -624,7 +626,7 @@ def main() -> int:
     ap.add_argument("--stdout", action="store_true", help="print the markdown instead of writing reports/")
     ap.add_argument("--out", help="write the markdown here instead of reports/<name>.md (no latest.md copy)")
     ap.add_argument("--version", help="patch version (default: from the log name / run.log)")
-    ap.add_argument("--decisions", help="decisions file (default: decisions/<version>.json)")
+    ap.add_argument("--decisions", help="decisions file (default: $WRF_ROOT/decisions/<version>.json)")
     ap.add_argument("--no-decisions", action="store_true", help="don't read or update a decisions file")
     args = ap.parse_args()
 

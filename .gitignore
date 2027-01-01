@@ -9,3 +9,7 @@ personal/
 
 # npm workspaces
 node_modules/
+
+# Git worktrees for work in progress. Untracked, they would make the pipeline's checkout
+# look dirty, and republish-prep then stops.
+/.claude/worktrees/
