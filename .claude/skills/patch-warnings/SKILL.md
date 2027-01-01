@@ -49,8 +49,8 @@ path + group count line; read the report file. Point the user at
 the count line plus the group headings. If there are no groups, say so and stop -
 nothing to do.
 
-The report also creates `decisions/<version>.json` (gitignored, local only - never
-commit it), with every group as an `undecided` entry keyed by its stable id
+The report also creates `$WRF_ROOT/decisions/<version>.json` (outside the repository, which is
+public - never commit it), with every group as an `undecided` entry keyed by its stable id
 (`u-`/`w-`/`e-` + 8 hex, shown in the report). If an id was decided in an earlier
 version's file, the entry carries it as `previous` - respect a past decision unless
 the data changed, and say so when you diverge.
@@ -90,7 +90,7 @@ dropped at DEBUG level) - it goes in the proposal as an extra row.
 
 ## Gate 1 - Decisions (stop here)
 
-Write your proposals **into `decisions/<version>.json`**, one entry per group id.
+Write your proposals **into `$WRF_ROOT/decisions/<version>.json`**, one entry per group id.
 Edit only these fields and keep the rest (the script owns `last_seen`,
 `done_at`, `previous`):
 
@@ -160,7 +160,7 @@ changes, go back to Phase 3.
    for `src/` and `tests/`.
 2. Open the PR with the `pr` skill (don't create another branch - you're on one).
    Title `Parse <version>: <summary>`; the per-checkpoint commits let the user review
-   it step by step (past PRs were squash-merged; that's the user's call). Build the body from `decisions/<version>.json`
+   it step by step (past PRs were squash-merged; that's the user's call). Build the body from `$WRF_ROOT/decisions/<version>.json`
    (the file itself stays local) with these sections:
    - **New properties handled** - per parser file: property -> how, one line each.
    - **Skipped** - property -> reason.

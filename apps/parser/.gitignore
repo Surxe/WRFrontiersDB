@@ -173,7 +173,7 @@ todo.txt
 
 # tools/warning_report.py output
 /reports
-# patch decisions (tools/warning_report.py) - local only, never pushed
+# patch decisions moved to $WRF_ROOT/decisions; still ignored, for checkouts with old copies
 /decisions
 
 # maps: the pinned gltfpack and the map cook cache (src/wrfdb_parser/parse/maps/)

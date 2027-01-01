@@ -38,6 +38,7 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WRF_ROOT="${WRF_ROOT:-/srv/dev/wrf}"
 DEV_DIR="$WRF_ROOT/dev"
+DECISIONS_DIR="$WRF_ROOT/decisions"   # the same folder as in warning_report.py
 SCRATCH_OUT="$DEV_DIR/parsed"
 SCRATCH_TEX="$DEV_DIR/textures"
 LOG_DIR="$DEV_DIR/logs"
@@ -175,17 +176,17 @@ cmd_report() {
   local latest="$LOG_DIR/latest.log"
   [[ -e "$latest" ]] || die "no scratch parse yet - run: tools/patch_day.sh parse"
   local rc=0
-  "$PY" "$REPO_DIR/tools/warning_report.py" "$(readlink -f "$latest")" \
+  WRF_ROOT="$WRF_ROOT" "$PY" "$REPO_DIR/tools/warning_report.py" "$(readlink -f "$latest")" \
       --export-dir "$WRF_ROOT/data/exports/$(version)" "$@" || rc=$?
   # 1 just means "there are groups"; only surface real failures.
   [[ $rc -le 1 ]] || exit $rc
 }
 
-# Decisions this checkpoint covers: `done` entries of decisions/<version>.json not
+# Decisions this checkpoint covers: `done` entries of $DECISIONS_DIR/<version>.json not
 # yet tied to a checkpoint. `pending` prints their ids; `mark <review> <code>`
 # records the checkpoint (and code commit, if any) on them.
 checkpoint_decisions() {
-  local file="$REPO_DIR/decisions/$(version).json"
+  local file="$DECISIONS_DIR/$(version).json"
   [[ -f "$file" ]] || return 0
   "$PY" - "$file" "$@" <<'PY'
 import json, sys

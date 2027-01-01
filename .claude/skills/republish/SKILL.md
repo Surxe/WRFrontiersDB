@@ -95,16 +95,14 @@ systemctl show "$U" -p ActiveState -p Result -p ExecMainStatus -p InvocationID
 RUN=$(ls -d $WRF_ROOT/logs/*/ | sort | tail -1)
 tail -n 15 "$RUN/run.log"
 $P/.venv/bin/python $P/tools/warning_report.py "$RUN" --summary
-$P/.venv/bin/python $P/tools/warning_report.py "$RUN" --stdout \
-    --decisions "$D/apps/parser/decisions/$V.json" | grep -E '^(### |- decision:|\| `)'
+$P/.venv/bin/python $P/tools/warning_report.py "$RUN" --stdout --version "$V" | grep -E '^(### |- decision:|\| `)'
 ```
 
-Passing `--decisions` points the report at the dev checkout's local decisions
-file (gitignored), when one exists for `$V`. The republished run is
+The report uses `$WRF_ROOT/decisions/$V.json`, the same file as the triage. The republished run is
 the newest completed parse, so the script marks every `approved` group it no
 longer produces as `done`. If one is still present, it stays `approved`: the fix
-didn't take. If `$D/apps/parser/decisions/$V.json` doesn't exist (the triage was done without
-the file), drop the flag.
+didn't take. If that file doesn't exist before this step (the triage was done without
+it), add `--no-decisions`.
 
 ## 3. Report
 
