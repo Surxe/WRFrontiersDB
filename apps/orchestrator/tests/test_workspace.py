@@ -1,6 +1,7 @@
 """Runs real DVC on small stages, with the repository's own .dvc/config."""
 
 import fcntl
+import io
 import json
 import os
 import shutil
@@ -217,10 +218,17 @@ class TestStateOfARun(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.root = Path(temp.name) / "root"
+        self.other_stores: dict[str, str] = {}
         self.state_dir = self.root / "databases" / "production" / "state"
 
     def _main(self, command: str, name: str = "production", *options: str) -> int:
-        return workspace.main([command, "--root", str(self.root), "--name", name, *options])
+        stores = {
+            "DATABASES_STORE": f"folder:databases/{name}",
+            "ASSETS_STORE": f"folder:assets/{name}",
+            "PRODUCTION_DATABASES_STORE": "folder:databases/production",
+        }
+        with mock.patch.dict(os.environ, stores | self.other_stores):
+            return workspace.main([command, "--root", str(self.root), "--profile", name, *options])
 
     def _run(self, name: str = "production", manifest_id: str = "1") -> int:
         options = f"--manifest-id {manifest_id} --buildid 2 --patch-utc x --game-version 2026-12-22 --code-version x"
@@ -232,6 +240,15 @@ class TestStateOfARun(unittest.TestCase):
     def test_run_without_a_state_writes_nothing(self):
         self.assertEqual(self._run(), 1)
         self.assertEqual([path.name for path in self.root.iterdir()], ["pipeline.lock"])
+
+    def test_destination_of_another_environment_stops_before_anything(self):
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        self.assertEqual(self._run("staging"), 0)
+        before = sorted(self.root.rglob("*"))
+        self.other_stores = {"DATABASES_STORE": "folder:databases/production"}
+        self.assertEqual(self._run("staging"), 1)
+        self.assertEqual(self._main("store-state", "staging"), 1)
+        self.assertEqual(sorted(self.root.rglob("*")), before)
 
     def test_run_with_an_unreadable_state_writes_nothing(self):
         self.state_dir.mkdir(parents=True)
@@ -274,9 +291,21 @@ class TestMain(unittest.TestCase):
     def test_main_refuses_latest(self):
         with tempfile.TemporaryDirectory() as root, self.assertRaises(SystemExit), mock.patch("sys.stderr"):
             workspace.main(
-                f"run --root {root} --name dev --state x --manifest-id latest --buildid 1 --patch-utc x "
+                f"run --root {root} --profile dev --state x --manifest-id latest --buildid 1 --patch-utc x "
+                "--release 2026-12-22.1-dev --code-version x".split()
+            )
+
+    def test_main_refuses_an_id_of_another_environment(self):
+        with (
+            tempfile.TemporaryDirectory() as root,
+            self.assertRaises(SystemExit),
+            mock.patch("sys.stderr", new_callable=io.StringIO) as mock_stderr,
+        ):
+            workspace.main(
+                f"run --root {root} --profile dev --state x --manifest-id 1 --buildid 1 --patch-utc x "
                 "--release 2026-12-22.1 --code-version x".split()
             )
+        self.assertIn("is an id of production, not of dev", mock_stderr.getvalue())
 
 
 if __name__ == "__main__":

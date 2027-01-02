@@ -7,13 +7,16 @@ between reading what is stored and acting on it.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
+from wrfdb_common.profiles import Destination, Folder, Profile
 from wrfdb_common.settings import DatabaseStorageSettings, ProductionStateSettings
 from wrfdb_common.state import NAME, StateError, read_snapshot
 from wrfdb_common.storage import BucketStorage, FolderStorage, Storage, connect
-from wrfdb_models.release import DataRelease
+from wrfdb_models.release import DataRelease, Environment
 
 STATE = "state"
 RELEASES = "dbs/releases"
@@ -34,32 +37,35 @@ class Stores:
     """The same one in production. The others only read it (ADR-0012, decision 10)."""
 
 
-def open_stores(environment: str, kind: str, databases_dir: Path) -> Stores:
-    """`kind`: "folder", for as long as there are no buckets, or "bucket"."""
-    # Dev never writes to object storage (G-0008-1).
-    in_folder = kind == "folder" or environment == "dev"
-    own = FolderStorage(databases_dir / environment) if in_folder else _own_bucket()
-    if environment == "production":
+def open_stores(profile: Profile) -> Stores:
+    own = _open(profile.databases, _own_client)
+    if profile.environment == "production":
         return Stores(own, own)
-    if kind == "folder":
-        return Stores(own, FolderStorage(databases_dir / "production"))
-    settings = ProductionStateSettings()  # pyright: ignore[reportCallIssue] - its fields come from files
-    client = connect(
-        settings.storage_endpoint,
-        settings.production_databases_key_id.get_secret_value(),
-        settings.production_databases_secret_key.get_secret_value(),
-    )
-    return Stores(own, BucketStorage(client, settings.production_databases_bucket))
+    return Stores(own, _open(profile.production_databases, _production_client))
 
 
-def _own_bucket() -> Storage:
+def _open(destination: Destination, client: Callable[[], Any]) -> Storage:
+    if isinstance(destination, Folder):
+        return FolderStorage(destination.path)
+    return BucketStorage(client(), destination.name)
+
+
+def _own_client() -> Any:
     settings = DatabaseStorageSettings()  # pyright: ignore[reportCallIssue] - its fields come from files
-    client = connect(
+    return connect(
         settings.storage_endpoint,
         settings.databases_key_id.get_secret_value(),
         settings.databases_secret_key.get_secret_value(),
     )
-    return BucketStorage(client, settings.databases_bucket)
+
+
+def _production_client() -> Any:
+    settings = ProductionStateSettings()  # pyright: ignore[reportCallIssue] - its fields come from files
+    return connect(
+        settings.storage_endpoint,
+        settings.production_databases_key_id.get_secret_value(),
+        settings.production_databases_secret_key.get_secret_value(),
+    )
 
 
 def latest_name(storage: Storage) -> str:
@@ -79,13 +85,13 @@ def fetch_latest(storage: Storage, into_dir: Path) -> Path:
     return file
 
 
-def next_release(storage: Storage, game_version: str, *, staging: bool) -> DataRelease:
+def next_release(storage: Storage, game_version: str, environment: Environment) -> DataRelease:
     """One more than the highest number stored for the game version (G-0015-2).
 
     The databases alone would not do: they expire, and the number would be given out again. The
     snapshots do not (in production).
     """
-    first = DataRelease(game_version, 1, staging=staging)
+    first = DataRelease(game_version, 1, environment)
     highest = 0
     for folder, pattern in ((STATE, _SNAPSHOT_OF), (RELEASES, _DATABASE_OF)):
         for name in storage.names(folder):
@@ -96,7 +102,7 @@ def next_release(storage: Storage, game_version: str, *, staging: bool) -> DataR
                     continue  # of an import or a command, not of a release
                 if release.game_version == first.game_version:
                     highest = max(highest, release.n)
-    return DataRelease(game_version, highest + 1, staging=staging)
+    return DataRelease(game_version, highest + 1, environment)
 
 
 def store_snapshot(stores: Stores, snapshot: Path, started_from: Path, copies_dir: Path | None) -> str:

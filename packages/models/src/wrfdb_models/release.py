@@ -3,11 +3,14 @@
 import re
 from dataclasses import dataclass
 from datetime import date
-from typing import Self
+from typing import Literal, Self, cast, get_args
+
+Environment = Literal["production", "staging", "dev"]
+ENVIRONMENTS: tuple[Environment, ...] = get_args(Environment)
 
 # The game version is the build's date; a second build that day is `2026-10-06-1`.
 GAME_VERSION = re.compile(r"(\d{4}-\d{2}-\d{2})(?:-([1-9]\d*))?", re.ASCII)
-RELEASE = re.compile(r"([\d-]+)\.([1-9]\d*)(-staging)?", re.ASCII)
+RELEASE = re.compile(r"([\d-]+)\.([1-9]\d*)(?:-(staging|dev))?", re.ASCII)
 
 
 def _game_version_key(game_version: str) -> tuple[date, int]:
@@ -24,8 +27,8 @@ class DataRelease:
     game_version: str
     n: int
     """Counts the databases built for the game version, from 1."""
-    staging: bool = False
-    """Staging counts on its own, so its ids are marked (ADR-0008, G-0008-6)."""
+    environment: Environment = "production"
+    """Staging and dev count on their own, so their ids end in their name (ADR-0008, G-0008-6)."""
 
     def __post_init__(self):
         _game_version_key(self.game_version)
@@ -37,10 +40,11 @@ class DataRelease:
         match = RELEASE.fullmatch(text)
         if match is None:
             raise ValueError(f"not a data release id (<game version>.<n>): {text!r}")
-        return cls(match[1], int(match[2]), staging=match[3] is not None)
+        return cls(match[1], int(match[2]), cast(Environment, match[3] or "production"))
 
     def __str__(self) -> str:
-        return f"{self.game_version}.{self.n}{'-staging' if self.staging else ''}"
+        mark = "" if self.environment == "production" else f"-{self.environment}"
+        return f"{self.game_version}.{self.n}{mark}"
 
     @property
     def file_name(self) -> str:
@@ -49,7 +53,7 @@ class DataRelease:
 
     @property
     def order(self) -> tuple[tuple[date, int], int]:
-        """To sort by: the game version decides, then `n`; staging or not makes no difference."""
+        """To sort by: the game version decides, then `n`; the environment makes no difference."""
         return _game_version_key(self.game_version), self.n
 
     def is_older_than(self, other: "DataRelease") -> bool:

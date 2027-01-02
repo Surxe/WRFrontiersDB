@@ -2,10 +2,14 @@ import tempfile
 import unittest
 from datetime import UTC, datetime
 from pathlib import Path
+from unittest import mock
 
+from wrfdb_common.profiles import Bucket, Folder, Profile
 from wrfdb_common.state import StateError, write_snapshot
-from wrfdb_common.storage import FolderStorage
+from wrfdb_common.storage import BucketStorage
+from wrfdb_models.release import ENVIRONMENTS, Environment
 
+from wrfdb_orchestrator import release_state
 from wrfdb_orchestrator.release_state import Stores, fetch_latest, next_release, open_stores, store_snapshot
 
 from state_fixture import empty_state
@@ -21,8 +25,12 @@ class ReleaseStateCase(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.temp_dir = Path(temp.name)
         self.databases_dir = self.temp_dir / "databases"
-        self.stores = open_stores("production", "folder", self.databases_dir)
+        self.stores = open_stores(self._profile("production"))
         self.state_dir = self.databases_dir / "production" / "state"
+
+    def _profile(self, environment: Environment) -> Profile:
+        own, production = (Folder(self.databases_dir / name) for name in (environment, "production"))
+        return Profile(environment, own, Folder(self.temp_dir / "assets" / environment), production)
 
 
 class TestFetchLatest(ReleaseStateCase):
@@ -41,12 +49,12 @@ class TestFetchLatest(ReleaseStateCase):
 
 
 class TestNextRelease(ReleaseStateCase):
-    def _next(self, *names: str, staging: bool = False) -> str:
+    def _next(self, *names: str, environment: Environment = "production") -> str:
         for name in names:
             file = self.databases_dir / "production" / name
             file.parent.mkdir(parents=True, exist_ok=True)
             file.touch()
-        return str(next_release(self.stores.own, "2026-12-22", staging=staging))
+        return str(next_release(self.stores.own, "2026-12-22", environment))
 
     def test_next_release_starts_at_one(self):
         self.assertEqual(self._next("state/20270101T000000Z-import.tar.gz"), "2026-12-22.1")
@@ -59,10 +67,10 @@ class TestNextRelease(ReleaseStateCase):
         names = ["state/20270101T000000Z-2026-12-22.7.tar.gz", "dbs/releases/wrfdb-2026-12-22.3.sqlite"]
         self.assertEqual(self._next(*names), "2026-12-22.8")
 
-    def test_next_release_of_staging_is_marked(self):
-        self.assertEqual(
-            self._next("dbs/releases/wrfdb-2026-12-22.1-staging.sqlite", staging=True), "2026-12-22.2-staging"
-        )
+    def test_next_release_is_marked_outside_production(self):
+        for environment in ("staging", "dev"):
+            name = f"dbs/releases/wrfdb-2026-12-22.1-{environment}.sqlite"
+            self.assertEqual(self._next(name, environment=environment), f"2026-12-22.2-{environment}")
 
 
 class TestStoreSnapshot(ReleaseStateCase):
@@ -100,7 +108,7 @@ class TestStoreSnapshot(ReleaseStateCase):
             self._store(0)
 
     def test_store_snapshot_of_staging_does_not_depend_on_its_own(self):
-        staging = open_stores("staging", "folder", self.databases_dir)
+        staging = open_stores(self._profile("staging"))
         self._store(2, stores=staging)
         self._other_state(3)
         self._store(4, stores=staging)
@@ -109,11 +117,21 @@ class TestStoreSnapshot(ReleaseStateCase):
 
 class TestOpenStores(ReleaseStateCase):
     def test_open_stores_reads_productions_state_everywhere(self):
-        for environment in ("production", "staging", "dev"):
-            stores = open_stores(environment, "folder", self.databases_dir)
+        for environment in ENVIRONMENTS:
+            stores = open_stores(self._profile(environment))
             self.assertEqual(str(stores.production), str(self.databases_dir / "production"))
             self.assertEqual(str(stores.own), str(self.databases_dir / environment))
-        self.assertIsInstance(stores.own, FolderStorage)
+
+    def test_open_stores_of_staging_has_its_own_credentials(self):
+        own, production = Bucket("wrfdb-staging-databases"), Bucket("wrfdb-production-databases")
+        profile = Profile("staging", own, Bucket("wrfdb-staging-assets"), production)
+        with (
+            mock.patch.object(release_state, "_own_client", lambda: "own"),
+            mock.patch.object(release_state, "_production_client", lambda: "read-only"),
+        ):
+            stores = open_stores(profile)
+        opened = [(s.client, s.bucket) for s in (stores.own, stores.production) if isinstance(s, BucketStorage)]
+        self.assertEqual(opened, [("own", own.name), ("read-only", production.name)])
 
 
 if __name__ == "__main__":

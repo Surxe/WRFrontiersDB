@@ -121,34 +121,46 @@ class JevSettings(Settings):
     jev_api_key: Secret = Field(description="API key")
 
 
+class DestinationSettings(Settings):
+    """Where the pipeline's outputs go: `folder:<path, from WRF_ROOT>` or `bucket:<name>`.
+
+    Read through `wrfdb_common.profiles`, which checks that they are the environment's own.
+    """
+
+    read_by = ("pipeline",)
+
+    databases_store: str = Field(description="The environment's private store of databases and state snapshots")
+    assets_store: str = Field(description="The environment's public store of images, models and maps")
+    production_databases_store: str | None = Field(
+        default=None, description="Production's private store, which staging and dev read; required there"
+    )
+
+
 class AssetStorageSettings(Settings):
-    """The public bucket of images, models and maps (ADR-0020)."""
+    """Access to the public bucket of images, models and maps (ADR-0020)."""
 
     read_by = ("pipeline",)
 
     storage_endpoint: str = Field(description="S3 address of the storage account")
-    assets_bucket: str = Field(description="The environment's bucket of public assets")
     assets_key_id: Secret = Field(description="Id of the token that may write to the bucket")
     assets_secret_key: Secret = Field(description="Its secret key")
 
 
 class DatabaseStorageSettings(Settings):
-    """The environment's own private bucket of databases and state snapshots (ADR-0012, ADR-0015)."""
+    """Access to the environment's own private bucket of databases and state snapshots (ADR-0012, ADR-0015)."""
 
     read_by = ("pipeline",)
 
     storage_endpoint: str = Field(description="S3 address of the storage account")
-    databases_bucket: str = Field(description="The environment's private bucket")
     databases_key_id: Secret = Field(description="Id of the token that may write to the bucket")
     databases_secret_key: Secret = Field(description="Its secret key")
 
 
 class ProductionStateSettings(Settings):
-    """Production's private bucket, as staging and dev read it (ADR-0012, decision 10)."""
+    """Access to production's private bucket, as staging and dev read it (ADR-0012, decision 10)."""
 
     read_by = ("pipeline",)
 
     storage_endpoint: str = Field(description="S3 address of the storage account")
-    production_databases_bucket: str = Field(description="Production's private bucket")
     production_databases_key_id: Secret = Field(description="Id of a token that may only read the bucket")
     production_databases_secret_key: Secret = Field(description="Its secret key")

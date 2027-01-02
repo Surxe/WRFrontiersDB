@@ -203,6 +203,9 @@ and the gate's "not older than production" check has to cope with that.
 `n` counted separately in staging's own bucket. The gate's "not older than production"
 check compares the game version and `n` and ignores the suffix.
 
+*Extended 2027-01-01:* dev's ids end in `-dev`, for the same reason: dev counts in its own folder,
+so with staging's suffix the two could give one id to different databases.
+
 ### G-0008-7. Credentials that staging shares with production
 
 - **Kind:** decision
@@ -283,6 +286,20 @@ profile name and its destinations disagree.
 **Defaulted 2026-12-08:** Both lines are adopted. At start-up the pipeline checks that
 every destination bucket and folder in its settings belongs to its profile (by name),
 and refuses to run otherwise. Credentials are separated by G-0008-2.
+
+*Implemented 2027-01-01* (`wrfdb_common.profiles`). The destinations are in
+`deploy/<environment>/settings.env` (ADR-0007, G-0007-9), and the environment is named on the
+command line, so the two can disagree. "By name" means:
+
+- a bucket is called exactly `wrfdb-<environment>-databases` or `wrfdb-<environment>-assets`;
+- a folder's path, with links followed, ends in `databases/<environment>` or
+  `assets/<environment>`;
+- what it holds is part of the name because the asset bucket is public and the databases are not;
+- the store that staging and dev read production's state from must be production's;
+- dev's own destinations must be folders (G-0008-1).
+
+The workspace, the cache and the local state copies are not settings: their places follow from
+`WRF_ROOT` and the environment's name. A new kind of destination joins the check when it is built.
 
 ### G-0008-11. Can dev run the bot
 
