@@ -5,8 +5,11 @@ import type { RamTuning } from '../../../movement/ram/ram_tuning';
 import type { Shot } from './cinematic/shot_list';
 
 export interface CinematicReport {
+  /** Simulated time, s. */
   time: number;
-  duration: number;
+  /** The playback's own time and length, s. */
+  played: number;
+  length: number;
   shot: Shot['kind'];
   shots: Shot[];
   /** The times of the hits, s. */
@@ -27,7 +30,9 @@ export interface RamHooks {
   playLast(): void;
   playDemo(): Promise<void>;
   pause(on: boolean): void;
-  /** Go to a simulated time of the cinematic. */
+  /** Go to a simulated time of the cinematic, or to a moment of the
+   * playback, s. */
   seek(time: number): void;
+  show(played: number): void;
   leave(): void;
 }

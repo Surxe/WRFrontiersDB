@@ -55,7 +55,7 @@ const FLASH_FRAGMENT = /* glsl */ `
     float r = length(vAt);
     float left = 1.0 - vAge;
     float angle = atan(vAt.y, vAt.x);
-    float rays = pow(abs(cos(angle * 2.5) * cos(angle * 3.5 + 0.7)), 6.0);
+    float rays = pow(abs(cos(angle * 3.0 + 0.4) * cos(angle * 2.0 + 0.9)), 6.0);
     float core = exp(-r * r * 60.0 / (0.2 + left)) * left;
     float star = pow(max(0.0, 1.0 - r / (0.2 + 0.75 * rays)), 1.5) * left;
     float at = 0.15 + 0.75 * sqrt(vAge);
@@ -172,7 +172,7 @@ export class Sparks {
     this.flashes.push({
       center: new THREE.Vector3(point.x, point.y, point.z),
       age: 0,
-      size: 420 + 480 * power,
+      size: 300 + 360 * power,
     });
     // Full pools give up their oldest.
     this.sparks.splice(0, this.sparks.length - SPARKS);

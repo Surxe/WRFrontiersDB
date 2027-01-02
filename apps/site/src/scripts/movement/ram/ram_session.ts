@@ -55,8 +55,6 @@ const THROW = { forward: 0.5, side: 0.6, min: 2000, max: 9000, up: 700 };
 /** What a run needs besides the movement's own setup. */
 export interface RamSetup {
   tuning: RamTuning;
-  /** The body's drawn size (1: stock); the camera moves back with it. */
-  bodyScale: number;
   dummies: EnemySpec[];
 }
 
@@ -89,11 +87,10 @@ export class RamSession {
     private readonly options: SessionOptions,
     readonly setup: RamSetup
   ) {
-    const { tuning, bodyScale, dummies } = setup;
+    const { tuning, dummies } = setup;
     this.session = new MovementSession({
       ...options,
       ram: tuning,
-      cameraScale: bodyScale,
     });
     this.charges = new RepulsorCharges(tuning);
     const { movement, robot } = this.session;

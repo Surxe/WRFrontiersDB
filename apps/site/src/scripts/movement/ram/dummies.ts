@@ -1,63 +1,74 @@
 /**
- * Where the ram bot prototype's dummies stand: about six down the lane in
- * front of a spawn point, two of them strafing across it. Invented.
+ * Where the ram bot prototype's dummies stand, all factory Furies. Terminus
+ * has one, where a repulsed ramp, a dive and a wave dash lead to; elsewhere
+ * six stand down the lane in front of a spawn point, two of them strafing
+ * across it. Invented.
  */
 import type { CollisionWorld } from '../collision/world';
 import { addScaled, scale, vec, type Vec3 } from '../math/vec';
 import { ENEMY_CAPSULE, type EnemySpec } from './enemy';
 
-const LOKI = 'BP_Module_Loki_Chassis.0';
-const LANCELOT = 'BP_Module_Lancelot_Chassis.0';
-const HELIOS = 'BP_Module_Helios_Chassis.0';
+/** A map's own targets: about where, and the way they face, degrees. */
+const TARGETS: Readonly<Record<string, readonly { at: Vec3; yaw: number }[]>> =
+  {
+    Terminus: [{ at: vec(124000, 130150, 14500), yaw: 0 }],
+  };
 
 /** Metres ahead and to the right of the spawn point; `strafe`: metres to
  * each side of it. */
-const LAYOUT: readonly {
-  ahead: number;
-  right: number;
-  chassisId: string;
-  strafe?: number;
-}[] = [
-  { ahead: 80, right: 0, chassisId: LOKI },
-  { ahead: 130, right: 24, chassisId: LANCELOT },
-  { ahead: 180, right: 8, chassisId: HELIOS, strafe: 24 },
-  { ahead: 235, right: -10, chassisId: LANCELOT },
-  { ahead: 290, right: 8, chassisId: HELIOS, strafe: 24 },
-  { ahead: 385, right: 0, chassisId: LOKI },
+const LANE: readonly { ahead: number; right: number; strafe?: number }[] = [
+  { ahead: 80, right: 0 },
+  { ahead: 130, right: 24 },
+  { ahead: 180, right: 8, strafe: 24 },
+  { ahead: 235, right: -10 },
+  { ahead: 290, right: 8, strafe: 24 },
+  { ahead: 385, right: 0 },
 ];
 
 const STRAFE_SPEED = 2000;
-/** The floor is looked for from above to below the spawn's height, cm. */
+/** The floor is looked for from above to below the given height, cm. */
 const DROP_FROM = 1500;
 const DROP_TO = -4000;
 
-/** The dummies for a spawn (the capsule's centre, yaw in degrees); one with
- * no floor or no room is left out. */
+/** The capsule's centre standing on the floor at `at`; null: no floor, or
+ * no room. */
+function standing(world: CollisionWorld, at: Vec3): Vec3 | null {
+  const hit = world.sweepCapsule(
+    addScaled(at, vec(0, 0, 1), DROP_FROM),
+    addScaled(at, vec(0, 0, 1), DROP_TO),
+    ENEMY_CAPSULE
+  );
+  if (!hit || hit.startPenetrating) return null;
+  return addScaled(hit.location, vec(0, 0, 1), 1);
+}
+
+/** The dummies of a map; `lane` is a spawn (the capsule's centre, yaw in
+ * degrees) the lane starts from. One that has no place to stand is left
+ * out. */
 export function placeDummies(
   world: CollisionWorld,
-  spawn: Vec3,
-  yaw: number
+  mapId: string,
+  lane: { spawn: Vec3; yaw: number }
 ): EnemySpec[] {
-  const rad = (yaw * Math.PI) / 180;
+  const targets = TARGETS[mapId];
+  if (targets)
+    return targets.flatMap(({ at, yaw }) => {
+      const home = standing(world, at);
+      return home ? [{ home, yaw, patrol: null }] : [];
+    });
+  const rad = (lane.yaw * Math.PI) / 180;
   const forward = vec(Math.cos(rad), Math.sin(rad), 0);
   const right = vec(-forward.y, forward.x, 0);
-  return LAYOUT.flatMap(({ ahead, right: side, chassisId, strafe }) => {
-    const at = addScaled(
-      addScaled(spawn, forward, ahead * 100),
-      right,
-      side * 100
+  return LANE.flatMap(({ ahead, right: side, strafe }) => {
+    const home = standing(
+      world,
+      addScaled(addScaled(lane.spawn, forward, ahead * 100), right, side * 100)
     );
-    const hit = world.sweepCapsule(
-      addScaled(at, vec(0, 0, 1), DROP_FROM),
-      addScaled(at, vec(0, 0, 1), DROP_TO),
-      ENEMY_CAPSULE
-    );
-    if (!hit || hit.startPenetrating) return [];
+    if (!home) return [];
     return [
       {
-        chassisId,
-        home: addScaled(hit.location, vec(0, 0, 1), 1),
-        yaw: yaw + 180,
+        home,
+        yaw: lane.yaw + 180,
         patrol: strafe
           ? { reach: scale(right, strafe * 100), speed: STRAFE_SPEED }
           : null,

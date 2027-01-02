@@ -1,14 +1,17 @@
 /**
- * A dummy's body: a stock chassis with its torso and shoulders from the
- * Data, in one geometry, and the same triangles in chunks for when it breaks
+ * A dummy's body: the factory Fury, weapons included, from the Data, in one
+ * geometry, and the same triangles in chunks for when it breaks
  * apart. The chunks follow the model's own separate parts (armour plates,
  * joints), grouped by where they are, so the breaks look natural.
  */
 import * as THREE from 'three';
 import { fetchJson } from '../../../data/fetch';
 import type { ModuleModel } from '../../../../types/model';
-import { boneWorlds, multiply } from '../../../robot/model/math';
 import { isFxMesh } from '../../../robot/model/mesh';
+import { placeModules, requiredModelIds } from '../../../robot/model/mount';
+import type { CharacterModule } from '../../../../types/character_module';
+import type { Module, ModuleType } from '../../../../types/module';
+import type { CharacterPreset } from '../../../../types/character_preset';
 
 export interface Chunk {
   geometry: THREE.BufferGeometry;
@@ -22,39 +25,53 @@ export interface EnemyModel {
 }
 
 /** Cells a model is cut into, along X, Y and Z. */
-const CELLS = [3, 3, 4] as const;
+const CELLS = [3, 4, 6] as const;
 
-type Placed = { model: ModuleModel; world: THREE.Matrix4 };
+/** The Pulsar build the game hands out (CharacterPreset.json). */
+const FACTORY_FURY = 'DA_Preset_DevbotFury.0';
 
-/** `BP_Module_Loki_Chassis.0` -> the robot's module `part`. */
-const sibling = (chassisId: string, part: string): string =>
-  chassisId.replace('_Chassis', `_${part}`);
+interface Placed {
+  model: ModuleModel;
+  world: THREE.Matrix4;
+}
 
-async function placeParts(
-  dataRoot: string,
-  chassisId: string
-): Promise<Placed[]> {
-  const load = (id: string) =>
-    fetchJson<ModuleModel>(`${dataRoot}/Models/${id}.json`);
-  const [chassis, torso, left, right] = await Promise.all([
-    load(chassisId),
-    load(sibling(chassisId, 'Torso')),
-    load(sibling(chassisId, 'ShoulderL')),
-    load(sibling(chassisId, 'ShoulderR')),
+/** The factory Fury's modules where they are mounted. */
+async function placeParts(dataRoot: string): Promise<Placed[]> {
+  const table = <T>(name: string) =>
+    fetchJson<Record<string, T>>(`${dataRoot}/Objects/${name}.json`);
+  const [presets, modules, moduleTypes, characterModules] = await Promise.all([
+    table<CharacterPreset>('CharacterPreset'),
+    table<Module>('Module'),
+    table<ModuleType>('ModuleType'),
+    table<CharacterModule>('CharacterModule'),
   ]);
-  const boneOf = (model: ModuleModel, name: string): THREE.Matrix4 => {
-    const index = model.bones.findIndex((b) => b.name === name);
-    if (index < 0) throw new Error(`${model.id}: no ${name} bone`);
-    return boneWorlds(model.bones)[index];
-  };
-  const torsoWorld = boneOf(chassis, 'Torso');
-  const shoulder = (name: string) => multiply(torsoWorld, boneOf(torso, name));
-  return [
-    { model: chassis, world: new THREE.Matrix4() },
-    { model: torso, world: torsoWorld },
-    { model: left, world: shoulder('Shoulder_L') },
-    { model: right, world: shoulder('Shoulder_R') },
-  ];
+  const list = presets[FACTORY_FURY].modules;
+  const tables = { modules, moduleTypes, characterModules };
+  const loaded = await Promise.all(
+    [...requiredModelIds(list, tables)].map((id) =>
+      fetchJson<ModuleModel>(`${dataRoot}/Models/${id}.json`).catch(() => null)
+    )
+  );
+  // Its ability gears have no model.
+  const models = new Map(
+    loaded.filter((model) => model !== null).map((model) => [model.id, model])
+  );
+  return placeModules(list, tables, models).flatMap(
+    ({ modelId, world, adapter }) => {
+      const model = modelId ? models.get(modelId) : undefined;
+      if (!model) return [];
+      const body = { model, world };
+      return adapter
+        ? [
+            body,
+            {
+              model: { ...model, meshes: [adapter.mesh] },
+              world: adapter.world,
+            },
+          ]
+        : [body];
+    }
+  );
 }
 
 /** The separate part each vertex belongs to (union-find over triangles). */
@@ -163,14 +180,5 @@ function cut(
   });
 }
 
-/** The models the dummies need, by chassis id. */
-export async function loadEnemyModels(
-  dataRoot: string,
-  chassisIds: readonly string[]
-): Promise<Map<string, EnemyModel>> {
-  const ids = [...new Set(chassisIds)];
-  const models = await Promise.all(
-    ids.map(async (id) => build(await placeParts(dataRoot, id)))
-  );
-  return new Map(ids.map((id, i) => [id, models[i]]));
-}
+export const loadEnemyModel = async (dataRoot: string): Promise<EnemyModel> =>
+  build(await placeParts(dataRoot));

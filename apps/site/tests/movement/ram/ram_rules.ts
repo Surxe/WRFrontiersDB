@@ -259,7 +259,6 @@ describe('the ability', () => {
   it('works on a chassis of another type', () => {
     const ram = ramSession({
       chassisId: 'BP_Module_Pursuer_Chassis.0',
-      bodyScale: 1,
       dummies: [dummyAt(5000)],
     });
     cast(ram);

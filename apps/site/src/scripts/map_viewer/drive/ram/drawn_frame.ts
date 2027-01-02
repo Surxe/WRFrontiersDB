@@ -19,6 +19,7 @@ import {
 import type { MeshTransform } from '../../../movement/rules/mesh_pose/mesh_pose';
 import type { EnemyHit } from '../../../movement/ram/enemy';
 import type { RamSession } from '../../../movement/ram/ram_session';
+import type { Thrust } from './fx/jets';
 import type { RamVisualState } from './ram_visual';
 
 export interface DrawnEnemy {
@@ -38,6 +39,9 @@ export interface DrawnFrame {
   foot: Vec3;
   pose: MeshTransform | null;
   bones: readonly Transform[] | null;
+  velocity: Vec3;
+  /** What its thrusters do, 0 to 1. */
+  thrust: Thrust;
   enemies: DrawnEnemy[];
   ram: Omit<RamVisualState, 'hits'>;
 }
@@ -48,12 +52,18 @@ export function captureFrame(
 ): DrawnFrame {
   const { movement, robot } = ram.session;
   const centre = movement.location;
+  const jet = robot.jetpack?.state;
   return {
     time: ram.time,
     centre,
     foot: vec(centre.x, centre.y, centre.z - movement.capsule.halfHeight),
     pose: robot.meshPose ? { ...robot.meshPose.pose } : null,
     bones,
+    velocity: movement.velocity,
+    thrust: {
+      back: robot.dash?.isActive || robot.burst?.isActive ? 1 : 0,
+      down: jet === 'jump' || jet === 'fly' ? 1 : 0,
+    },
     enemies: ram.enemies.map((e) => ({
       location: e.location,
       velocity: e.velocity,
@@ -103,6 +113,8 @@ export function blendFrames(
       a.bones && b.bones
         ? a.bones.map((bone, i) => lerpTransform(bone, b.bones![i], k))
         : a.bones,
+    velocity: lerp(a.velocity, b.velocity, k),
+    thrust: a.thrust,
     enemies: a.enemies.map((enemy, i) => ({
       ...enemy,
       location: moved(enemy.location, b.enemies[i].location, k),

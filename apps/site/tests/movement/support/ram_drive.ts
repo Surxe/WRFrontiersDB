@@ -21,7 +21,6 @@ export const floorWorld = (...walls: ReturnType<typeof box>[]) =>
   new ExactCollisionWorld({ ...emptyColliderSet(), hulls: [FLOOR, ...walls] });
 
 export const dummyAt = (x: number, y = 0): EnemySpec => ({
-  chassisId: 'BP_Module_Loki_Chassis.0',
   home: vec(x, y, restingZ(0)),
   yaw: 180,
   patrol: null,
@@ -30,11 +29,10 @@ export const dummyAt = (x: number, y = 0): EnemySpec => ({
 export interface RamDriveOptions extends Partial<DriveSessionOptions> {
   tuning?: Partial<RamTuning>;
   dummies?: EnemySpec[];
-  bodyScale?: number;
 }
 
 export function ramSession(options: RamDriveOptions = {}): RamSession {
-  const { tuning, dummies = [], bodyScale = 1.35, ...drive } = options;
+  const { tuning, dummies = [], ...drive } = options;
   const world: CollisionWorld = drive.world ?? floorWorld();
   return new RamSession(
     driveSessionOptions({
@@ -45,7 +43,7 @@ export function ramSession(options: RamDriveOptions = {}): RamSession {
       ...drive,
       world,
     }),
-    { tuning: { ...DEFAULT_TUNING, ...tuning }, bodyScale, dummies }
+    { tuning: { ...DEFAULT_TUNING, ...tuning }, dummies }
   );
 }
 

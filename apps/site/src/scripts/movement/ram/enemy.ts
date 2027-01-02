@@ -39,8 +39,6 @@ const SKIN = 0.2;
 const SLIDES = 4;
 
 export interface EnemySpec {
-  /** The chassis it is drawn as (a CharacterModule id). */
-  chassisId: string;
   /** The capsule's centre, and the way it faces, degrees. */
   home: Vec3;
   yaw: number;

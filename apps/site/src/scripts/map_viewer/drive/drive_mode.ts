@@ -91,7 +91,10 @@ import { RamDrive } from './ram/ram_drive';
 import type { RamHooks } from './ram/ram_hooks';
 
 export interface DriveContext {
+  renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
+  /** The map's meshes. */
+  map: THREE.Object3D;
   camera: THREE.PerspectiveCamera;
   canvas: HTMLCanvasElement;
   /** The viewer's container (the overlay goes in it). */
@@ -848,6 +851,12 @@ export class DriveMode {
     this.wake();
   }
 
+  /** The ram cinematic renders its frames itself: the viewer then does
+   * not. */
+  get rendersItself(): boolean {
+    return this.ram?.playing ?? false;
+  }
+
   /** Step and draw; the viewer calls this on every 3D frame while driving
    * and asks for another frame when it returns true. */
   frame(now: number): boolean {
@@ -914,11 +923,7 @@ export class DriveMode {
         // The legs' traces are not the movement's.
         this.world?.takeStats();
       }
-      this.robotModel.update(
-        pose,
-        sub(center, m.location),
-        this.ram?.bodySize(foot)
-      );
+      this.robotModel.update(pose, sub(center, m.location));
     }
     this.ram?.draw(frameSeconds);
     this.capsuleMesh.update(

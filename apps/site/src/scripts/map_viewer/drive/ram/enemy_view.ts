@@ -5,8 +5,6 @@ import { ueDirection } from '../../../viewer3d/stage';
 import { size } from '../../../movement/math/vec';
 import type { Vec3 } from '../../../movement/math/vec';
 import {
-  BAR_DRAIN_SECONDS,
-  BAR_LIT_SECONDS,
   ENEMY_CAPSULE,
   litShare,
   type EnemySpec,
@@ -16,8 +14,10 @@ import type { DrawnEnemy } from './drawn_frame';
 import type { EnemyModel } from './enemy_model';
 import { HpBar } from './hp_bar';
 
-const COLORS = { body: 0x2f8a8c, flash: 0xffc890 } as const;
-const FLASH_SECONDS = 0.35;
+const COLORS = { body: 0x8fa3b0, flash: 0xffc890 } as const;
+/** A destroyed dummy's bar is gone this soon after the hit. */
+const EMPTY_BAR_SECONDS = 0.25;
+const FLASH_SECONDS = 0.07;
 /** The bar's height over the capsule's centre, cm. */
 const BAR_HEIGHT = 950;
 /** A turn at the end of a strafe takes this long, s. */
@@ -68,6 +68,7 @@ export class EnemyView {
       m.matrixAutoUpdate = false;
       // Their bounds are those of the whole robot where it stands.
       m.frustumCulled = false;
+      m.castShadow = m.receiveShadow = true;
       this.group.add(m);
       return m;
     };
@@ -79,7 +80,7 @@ export class EnemyView {
     const hit = enemy.lastHit;
     const since = hit ? time - hit.time : Infinity;
     const flash = Math.max(0, 1 - since / FLASH_SECONDS);
-    this.material.emissiveIntensity = 0.55 * flash * flash;
+    this.material.emissiveIntensity = 0.3 * flash * flash;
     this.body.visible = enemy.alive;
     this.body.matrix.copy(this.standing(enemy, time));
     this.body.matrixWorldNeedsUpdate = true;
@@ -87,7 +88,7 @@ export class EnemyView {
     for (const piece of this.pieces) piece.visible = broken;
     if (broken) this.breakApart(enemy, hit.time, since);
 
-    const shown = enemy.alive || since < BAR_LIT_SECONDS + BAR_DRAIN_SECONDS;
+    const shown = enemy.alive || since < EMPTY_BAR_SECONDS;
     this.bar.group.visible = shown;
     if (!shown) return;
     const { x, y, z } = enemy.location;

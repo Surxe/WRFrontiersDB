@@ -4,10 +4,11 @@
 import * as THREE from 'three';
 import { toUeSpace } from '../../../viewer3d/stage';
 import type { EnemySpec } from '../../../movement/ram/enemy';
-import type { RamHit } from '../../../movement/ram/ram_session';
+import type { RamHit, RamSession } from '../../../movement/ram/ram_session';
 import type { DrawnFrame } from './drawn_frame';
 import { EnemyView } from './enemy_view';
 import type { EnemyModel } from './enemy_model';
+import type { MotionFx } from './fx/motion_fx';
 import type { RamVisual } from './ram_visual';
 
 /** The hit shake: short, and on the drawn view only. */
@@ -24,18 +25,25 @@ export class RamScene {
     private readonly scene: THREE.Scene,
     private readonly camera: THREE.Camera,
     private readonly visual: RamVisual,
-    models: ReadonlyMap<string, EnemyModel>,
+    private readonly fx: MotionFx,
+    fury: EnemyModel,
     dummies: readonly EnemySpec[]
   ) {
     toUeSpace(this.space);
-    this.space.add(visual.world);
+    fx.clear();
+    this.space.add(visual.world, fx.group);
     this.enemies = dummies.map((spec, i) => {
-      const view = new EnemyView(spec, models.get(spec.chassisId)!, i);
+      const view = new EnemyView(spec, fury, i);
       this.space.add(view.group);
       scene.add(view.bar.group);
       return view;
     });
     scene.add(this.space);
+  }
+
+  /** After each simulated frame, drawn or not. */
+  step(ram: RamSession, hits: readonly RamHit[], dt: number): void {
+    this.fx.step(ram, hits, dt);
   }
 
   /** `seconds` of drawn time since the last draw, in which `hits` landed.
@@ -45,6 +53,7 @@ export class RamScene {
     frame.enemies.forEach((enemy, i) =>
       this.enemies[i].update(enemy, frame.time, this.camera)
     );
+    this.fx.draw(frame, seconds);
     this.visual.update(
       {
         ...frame.ram,
@@ -77,6 +86,7 @@ export class RamScene {
   dispose(): void {
     for (const enemy of this.enemies) enemy.dispose();
     this.visual.world.removeFromParent();
+    this.fx.group.removeFromParent();
     this.space.removeFromParent();
   }
 }

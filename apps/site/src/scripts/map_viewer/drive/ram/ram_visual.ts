@@ -4,8 +4,8 @@
  * invented robot: nothing here is the game's.
  *
  * Space: every group takes Unreal coordinates (cm, X forward, Y right, Z
- * up); the caller attaches them under a `toUeSpace` group. Sizes are stock
- * Helios's: the caller scales the whole robot up.
+ * up); the caller attaches them under a `toUeSpace` group. Drawn at its real
+ * size: a biped about as large as the factory Fury.
  */
 import type * as THREE from 'three';
 import type { Vec3 } from '../../../movement/math/vec';
@@ -36,12 +36,28 @@ export interface ChassisPlate {
   group: THREE.Group;
 }
 
+/** Where thrust leaves the body: the caller draws the jets. */
+export interface Nozzle {
+  /** The chassis bone it rides on (`Torso` for the body). */
+  bone: string;
+  /** In the bone's space: the opening's middle, the way the jet blows, and
+   * the opening's radius, cm. */
+  position: Vec3;
+  direction: Vec3;
+  radius: number;
+  /** `back`: the dash and the run; `down`: the Jump Jet. */
+  use: 'back' | 'down';
+}
+
 export interface RamVisual {
   /** The body, in the chassis's `Torso` bone space. */
   readonly torso: THREE.Group;
   /** Sparks and flashes, in world space. */
   readonly world: THREE.Group;
   readonly plates: readonly ChassisPlate[];
+  readonly nozzles: readonly Nozzle[];
+  /** Hide the stock chassis meshes: the plates replace the legs whole. */
+  readonly hideChassis: boolean;
   /** `seconds` is the drawn time passed: it slows down with the cinematic,
    * and is 0 while paused. */
   update(state: RamVisualState, seconds: number): void;

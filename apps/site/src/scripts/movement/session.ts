@@ -104,9 +104,6 @@ export interface SessionOptions {
   /** The ram bot prototype's invented ability (movement/ram/); read live.
    * Absent or null: none, the game's robot. */
   ram?: RamTuning | null;
-  /** Scales the torso's camera rig, for the prototype's larger robot;
-   * absent: 1, the game's. */
-  cameraScale?: number;
   /** Where the capsule's center starts, UE cm. */
   spawn: Vec3;
   /** `BP_Character`'s `SpawnDuration`, s: the spawn lock after every spawn
@@ -345,16 +342,7 @@ export class MovementSession {
     if (!rig) {
       throw new Error(`${this.torsoCamera.id}: no ${this.rigKind} camera rig`);
     }
-    const mirrored = mirroredRig(rig, this.socketSign);
-    const k = this.options.cameraScale ?? 1;
-    return k === 1
-      ? mirrored
-      : {
-          ...mirrored,
-          socketOffset: scale(mirrored.socketOffset, k),
-          targetOffset: scale(mirrored.targetOffset, k),
-          targetArmLength: mirrored.targetArmLength * k,
-        };
+    return mirroredRig(rig, this.socketSign);
   }
 
   /** GetShoulderCameraPositionSide: +1 right, -1 left (the centre rig's

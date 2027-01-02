@@ -299,7 +299,9 @@ export class MapViewer extends Stage {
     if (generation !== this.driveGeneration) return;
     this.drive = DriveMode.create(
       {
+        renderer: this.renderer,
         scene: this.scene,
+        map: this.world,
         camera: this.camera,
         canvas: this.canvas,
         container: this.container,
@@ -420,7 +422,8 @@ export class MapViewer extends Stage {
       // Drive mode steps and places the camera itself, and says whether it
       // needs another frame (not while the robot rests uncaptured).
       const again = this.drive.frame(now);
-      this.renderer.render(this.scene, this.camera);
+      if (!this.drive.rendersItself)
+        this.renderer.render(this.scene, this.camera);
       const eye = this.camera.position;
       this.pins.layout(
         (anchor) => this.toScreen(anchor),

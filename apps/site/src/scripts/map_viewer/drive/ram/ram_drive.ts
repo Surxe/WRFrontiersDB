@@ -4,7 +4,7 @@
  * back as a cinematic. Everything about Ram is invented; drive mode without
  * `ram=1` never loads any of it.
  */
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { ExactCollisionWorld } from '../../../movement/collision/exact/world';
 import { parseChassisLevel } from '../../../movement/data/chassis_level';
 import type { InputState } from '../../../movement/input/input_state';
@@ -17,15 +17,11 @@ import {
   RamRecorder,
   type RamRun,
 } from '../../../movement/ram/ram_recording';
-import {
-  RamSession,
-  type RamHit,
-  type RamSetup,
-} from '../../../movement/ram/ram_session';
+import { RamSession, type RamHit } from '../../../movement/ram/ram_session';
 import {
   DEFAULT_TUNING,
   loadCapacity,
-  RAM_BODY_SCALE,
+  RAM_CHASSIS,
   type RamTuning,
 } from '../../../movement/ram/ram_tuning';
 import type {
@@ -33,7 +29,6 @@ import type {
   MovementSession,
   SessionOptions,
 } from '../../../movement/session';
-import { ROBOT_CAPSULE } from '../../../movement/rules/tuned_movement';
 import {
   checkRecording,
   type DriveRecording,
@@ -42,9 +37,11 @@ import type { DriveContext } from '../drive_mode';
 import type { RobotModel } from '../robot_model';
 import { CinematicControls } from './cinematic/controls';
 import demoUrl from './cinematic/demo_run.json?url';
+import { CinematicLook } from './cinematic/look';
 import { CinematicPlayer, type Legs } from './cinematic/player';
 import { captureFrame, type DrawnFrame } from './drawn_frame';
-import { loadEnemyModels, type EnemyModel } from './enemy_model';
+import { loadEnemyModel, type EnemyModel } from './enemy_model';
+import { MotionFx } from './fx/motion_fx';
 import { createRamVisual } from './model';
 import type { RamHooks } from './ram_hooks';
 import { RamHud } from './ram_hud';
@@ -52,9 +49,7 @@ import { RamScene } from './ram_scene';
 import type { RamVisual } from './ram_visual';
 import { storedTuning, TuningPanel } from './tuning_panel';
 
-/** The chassis that gets the larger ram body. */
-const RAM_BODY_CHASSIS = 'BP_Module_Helios_Chassis.0';
-/** Its chassis, dark under the painted body. */
+/** The chassis's own meshes, dark under the painted armour. */
 const CHASSIS_COLOR = 0x4a4f57;
 
 export interface RamHost {
@@ -76,23 +71,22 @@ export interface RamHost {
   wake(): void;
 }
 
-/** The numbers a chassis starts with: the larger Helios, or a stock body
+/** The numbers a chassis starts with: the ram body's, or a stock body
  * whose weight is its LoadCapacity. */
 function startingTuning(host: RamHost, chassisId: string): RamTuning {
-  if (chassisId === RAM_BODY_CHASSIS) return { ...DEFAULT_TUNING };
+  if (chassisId === RAM_CHASSIS) return { ...DEFAULT_TUNING };
   const { moduleId } = parseChassisLevel(host.modules, chassisId, null);
   return {
     ...DEFAULT_TUNING,
     weight: loadCapacity(host.modules, moduleId),
-    contactRadius: ROBOT_CAPSULE.radius,
   };
 }
 
 export class RamDrive {
   readonly hooks: RamHooks;
   private readonly tuning: RamTuning;
-  private readonly bodyScale: number;
   private readonly visual: RamVisual = createRamVisual();
+  private readonly fx: MotionFx;
   private readonly hud: RamHud;
   private readonly panel: TuningPanel;
   private readonly abort = new AbortController();
@@ -104,28 +98,21 @@ export class RamDrive {
   private controls: CinematicControls | null = null;
 
   static async load(host: RamHost, chassisId: string): Promise<RamDrive> {
-    const dummies = placeDummies(
-      host.options.collision,
-      host.lane.spawn,
-      host.lane.yaw
-    );
-    const models = await loadEnemyModels(
-      host.dataRoot,
-      dummies.map((d) => d.chassisId)
-    );
-    return new RamDrive(host, chassisId, dummies, models);
+    const dummies = placeDummies(host.options.collision, host.mapId, host.lane);
+    const fury = await loadEnemyModel(host.dataRoot);
+    return new RamDrive(host, chassisId, dummies, fury);
   }
 
   private constructor(
     private readonly host: RamHost,
     private readonly chassisId: string,
     private readonly dummies: EnemySpec[],
-    private readonly models: Map<string, EnemyModel>
+    private readonly fury: EnemyModel
   ) {
     const { container } = host.ctx;
+    this.fx = new MotionFx(host.options.collision, this.visual.nozzles);
     const defaults = startingTuning(host, chassisId);
     this.tuning = storedTuning(chassisId, defaults);
-    this.bodyScale = chassisId === RAM_BODY_CHASSIS ? RAM_BODY_SCALE : 1;
     this.hud = new RamHud(container);
     this.panel = new TuningPanel(container, chassisId, this.tuning, defaults, {
       resetDummies: () => this.resetDummies(),
@@ -147,6 +134,10 @@ export class RamDrive {
         this.player?.seek(time);
         this.host.wake();
       },
+      show: (played) => {
+        this.player?.show(played);
+        this.host.wake();
+      },
       leave: () => this.leave(),
     };
   }
@@ -163,7 +154,6 @@ export class RamDrive {
   begin(options: SessionOptions): MovementSession {
     this.session = new RamSession(options, {
       tuning: this.tuning,
-      bodyScale: this.bodyScale,
       dummies: this.dummies,
     });
     this.scene?.dispose();
@@ -173,28 +163,37 @@ export class RamDrive {
 
   private newScene(dummies: readonly EnemySpec[]): RamScene {
     const { scene, camera } = this.host.ctx;
-    return new RamScene(scene, camera, this.visual, this.models, dummies);
+    return new RamScene(
+      scene,
+      camera,
+      this.visual,
+      this.fx,
+      this.fury,
+      dummies
+    );
   }
 
-  /** Put the ram body on the larger chassis. */
+  /** Put the ram body on its chassis. */
   dress(model: RobotModel): void {
-    if (this.bodyScale === 1) return;
-    model.tint(CHASSIS_COLOR);
+    if (this.chassisId !== RAM_CHASSIS) return;
+    for (const mesh of model.meshes) {
+      mesh.visible = !this.visual.hideChassis;
+      if (mesh.material instanceof THREE.MeshStandardMaterial)
+        mesh.material.color.setHex(CHASSIS_COLOR);
+    }
     model.attach('Torso', this.visual.torso);
-    for (const { bone, group } of this.visual.plates) model.attach(bone, group);
-  }
-
-  /** How much larger the robot is drawn, standing on `foot`. */
-  bodySize(foot: Vec3): { scale: number; about: Vec3 } | undefined {
-    return this.bodyScale === 1
-      ? undefined
-      : { scale: this.bodyScale, about: foot };
+    for (const { bone, group } of [
+      ...this.visual.plates,
+      ...this.fx.jets.parts,
+    ])
+      model.attach(bone, group);
   }
 
   update(frameSeconds: number, input: InputState): FrameStats {
     const result = this.live.update(frameSeconds, input);
     this.recorder?.frame(this.live, result);
     this.hits = result.hits;
+    this.scene?.step(this.live, result.hits, frameSeconds);
     return result.stats;
   }
 
@@ -307,12 +306,15 @@ export class RamDrive {
     this.scene?.dispose();
     this.scene = null;
     const { ctx } = this.host;
+    // Before the look takes the scene's lights and meshes over.
+    this.host.onPlaying(true);
     this.player = new CinematicPlayer({
       run,
       make: () => this.stageFor(run),
       world: this.host.options.collision as ExactCollisionWorld,
       camera: ctx.camera,
-      drawRobot: (frame) => this.drawRobot(frame, run.ram.setup),
+      look: new CinematicLook(ctx.renderer, ctx.scene, ctx.camera, ctx.map),
+      drawRobot: (frame) => this.drawRobot(frame),
       onMismatch: (frame, field) => {
         const text = `The replay differs from the recording from frame ${frame} (${field}).`;
         console.warn(`[ram] ${text}`);
@@ -324,7 +326,6 @@ export class RamDrive {
       restart: () => this.restart(),
       leave: () => this.leave(),
     });
-    this.host.onPlaying(true);
   }
 
   /** The page shows one map and one chassis; a run needs its own. */
@@ -361,14 +362,11 @@ export class RamDrive {
     };
   }
 
-  private drawRobot(frame: DrawnFrame, { bodyScale }: RamSetup): void {
+  private drawRobot(frame: DrawnFrame): void {
     const model = this.host.robotModel();
     if (!model || !frame.pose) return;
     if (frame.bones) model.setBones(frame.bones);
-    model.update(frame.pose, undefined, {
-      scale: bodyScale,
-      about: frame.foot,
-    });
+    model.update(frame.pose);
   }
 
   /** Draws one frame of the cinematic; false once it stands still. */
@@ -406,10 +404,13 @@ export class RamDrive {
     this.controls?.dispose();
     this.abort.abort();
     this.scene?.dispose();
+    this.fx.dispose();
     this.visual.dispose();
-    for (const { whole, chunks } of this.models.values())
-      for (const geometry of [whole, ...chunks.map((c) => c.geometry)])
-        geometry.dispose();
+    for (const { geometry } of [
+      { geometry: this.fury.whole },
+      ...this.fury.chunks,
+    ])
+      geometry.dispose();
     this.hud.dispose();
     this.panel.dispose();
   }

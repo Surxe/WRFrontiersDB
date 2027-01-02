@@ -1,17 +1,25 @@
 /**
- * The cinematic's edit, made from a run's events alone. All hits are known
- * before it plays, so the shots are timed ahead of them: the cast, the
- * run-up (trackside, then a chase), the impact in slow motion, and the robot
- * ploughing on. Hits close together share one impact shot.
+ * The cinematic's edit, made from a run's events alone: which shot covers
+ * what, and how fast time runs. Each strong beat gets a shot of its own
+ * (Ram cast, a Repulsor blast, a launch into the air, a hit); one unbroken
+ * chase covers what lies between.
  */
 
-export type ShotKind = 'cast' | 'trackside' | 'chase' | 'impact' | 'after';
+export type ShotKind =
+  | 'hero'
+  | 'windup'
+  | 'launch'
+  | 'chase'
+  | 'impact'
+  | 'after';
 
 export interface Shot {
   kind: ShotKind;
   /** Simulated time, s. */
   from: number;
   to: number;
+  /** When its beat falls. */
+  beat: number;
   /** An impact's hits (indexes into the run's), else empty. */
   hits: number[];
 }
@@ -19,39 +27,34 @@ export interface Shot {
 export interface RunEvents {
   duration: number;
   casts: readonly number[];
-  hits: readonly { time: number }[];
+  /** Repulsor shots. */
+  blasts: readonly number[];
+  /** Takeoffs at speed, with their time in the air, s. */
+  launches: readonly { time: number; airborne: number }[];
+  /** `speed`: the robot's, cm/s. */
+  hits: readonly { time: number; speed: number }[];
 }
 
-/** Before the cast, and how long its shot lasts from it, s. */
-const CAST_LEAD = 0.8;
-const CAST_HOLD = 1.2;
-/** An impact shot: before its first hit, and after its last. */
-const IMPACT_LEAD = 0.8;
-const IMPACT_HOLD = 1.3;
+/** Seconds of a shot before and after its beat. */
+const AROUND = {
+  hero: [1.25, 0.72],
+  windup: [0.78, 0.36],
+  launch: [0.05, 0.82],
+} as const;
+/** A launch worth a shot stays up this long. */
+const LONG_FLIGHT = 1.2;
+/** An impact is seen coming over this distance, cm, within these times. */
+const APPROACH = 4700;
+const LEAD = [0.34, 1.1] as const;
+const IMPACT_HOLD = 0.55;
 /** Hits no further apart than this share a shot. */
 const SHARED = 0.7;
-const AFTER = 2;
 /** A shorter shot is not worth a cut: its neighbour takes its time. */
-const SHORTEST = 0.8;
-/** A run-up at least this long gets both of its shots. */
-const TWO_SHOTS = 2;
+const SHORTEST = 0.55;
 /** Playback ends this long after the last event. */
-const TAIL = 4;
+const TAIL = 2.1;
+const LONGEST_AFTER = 2.4;
 
-export const SLOW = 0.25;
-/** Slow motion eases in before a hit, holds after it, then eases out. */
-const SLOW_IN = [0.3, 0.1] as const;
-const SLOW_HOLD = 0.5;
-const SLOW_OUT = 0.35;
-
-const shot = (
-  kind: ShotKind,
-  from: number,
-  to: number,
-  hits: number[] = []
-): Shot => ({ kind, from, to, hits });
-
-/** The impact shots: hits close together grouped. */
 function impacts({ hits, duration }: RunEvents): Shot[] {
   const groups: number[][] = [];
   hits.forEach(({ time }, i) => {
@@ -59,95 +62,90 @@ function impacts({ hits, duration }: RunEvents): Shot[] {
     if (group && time - hits[group.at(-1)!].time <= SHARED) group.push(i);
     else groups.push([i]);
   });
-  const shots = groups.map((group) =>
-    shot(
-      'impact',
-      Math.max(0, hits[group[0]].time - IMPACT_LEAD),
-      Math.min(duration, hits[group.at(-1)!].time + IMPACT_HOLD),
-      group
-    )
-  );
-  // One is held through its slow motion, then the next may begin.
-  shots.forEach((s, i) => {
+  const shots = groups.map((group): Shot => {
+    const { time, speed } = hits[group[0]];
+    const lead = Math.min(LEAD[1], Math.max(LEAD[0], APPROACH / speed));
+    return {
+      kind: 'impact',
+      from: Math.max(0, time - lead),
+      to: Math.min(duration, hits[group.at(-1)!].time + IMPACT_HOLD),
+      beat: time,
+      hits: group,
+    };
+  });
+  shots.forEach((shot, i) => {
     const next = shots[i + 1];
-    if (!next || next.from >= s.to) return;
-    next.from = Math.max(next.from, hits[s.hits.at(-1)!].time + SLOW_HOLD);
-    s.to = next.from;
+    if (next && next.from < shot.to) shot.to = next.from;
   });
   return shots;
 }
 
-function runUp(from: number, to: number): Shot[] {
-  if (to - from < TWO_SHOTS) return [shot('chase', from, to)];
-  const cut = from + (to - from) * 0.55;
-  return [shot('trackside', from, cut), shot('chase', cut, to)];
-}
-
-/** What fills the time between the fixed shots. */
-function fill(from: number, to: number, last: boolean, ploughs: boolean) {
-  if (to - from <= 0) return [];
-  // Ends on the robot ploughing on.
-  if (last) {
-    const cut = ploughs ? from : Math.max(from, to - AFTER);
-    return [...(cut > from ? runUp(from, cut) : []), shot('after', cut, to)];
+/** What of `shot` is free beside the shots already chosen, if its beat is
+ * and enough remains. */
+function fit(shot: Shot, chosen: readonly Shot[]): Shot | null {
+  let { from, to } = shot;
+  for (const other of chosen) {
+    if (other.from <= shot.beat && shot.beat < other.to) return null;
+    if (other.from > shot.beat) to = Math.min(to, other.from);
+    else from = Math.max(from, other.to);
   }
-  if (ploughs && to - from > AFTER + SHORTEST)
-    return [shot('after', from, from + AFTER), ...runUp(from + AFTER, to)];
-  return ploughs ? [shot('after', from, to)] : runUp(from, to);
+  return to - from >= SHORTEST ? { ...shot, from, to } : null;
 }
 
 /** The shots, in order and without gaps. */
 export function shotList(run: RunEvents): Shot[] {
-  const fixed = impacts(run);
-  for (const cast of run.casts) {
-    // An impact is worth more than the glow coming on.
-    const before = fixed.filter((s) => s.from <= cast).at(-1);
-    const after = fixed.find((s) => s.from > cast);
-    const from = Math.max(0, cast - CAST_LEAD, before?.to ?? 0);
-    const to = Math.min(
-      run.duration,
-      cast + CAST_HOLD,
-      after?.from ?? Infinity
+  const chosen = impacts(run);
+  const beats: [keyof typeof AROUND, number][] = [
+    ...run.launches
+      .filter((launch) => launch.airborne >= LONG_FLIGHT)
+      .map((launch): ['launch', number] => ['launch', launch.time]),
+    ...run.blasts.map((time): ['windup', number] => ['windup', time]),
+    ...run.casts.map((time): ['hero', number] => ['hero', time]),
+  ];
+  for (const [kind, beat] of beats) {
+    const [before, after] = AROUND[kind];
+    const shot = fit(
+      {
+        kind,
+        beat,
+        from: Math.max(0, beat - before),
+        to: Math.min(run.duration, beat + after),
+        hits: [],
+      },
+      chosen
     );
-    if (from > cast || to - from < SHORTEST) continue;
-    fixed.push(shot('cast', from, to));
-    fixed.sort((a, b) => a.from - b.from);
+    if (shot) chosen.push(shot);
   }
-  const first = fixed[0]?.from ?? 0;
-  const lastEvent = Math.max(0, ...run.casts, ...run.hits.map((h) => h.time));
-  const end =
-    run.hits.length > 0
-      ? Math.min(run.duration, lastEvent + TAIL)
-      : run.duration;
-  const shots: Shot[] = [];
-  let at = first;
-  fixed.forEach((s, i) => {
-    const ploughs = fixed[i - 1]?.kind === 'impact';
-    shots.push(...fill(at, s.from, false, ploughs), s);
-    at = s.to;
-  });
-  shots.push(...fill(at, end, true, fixed.at(-1)?.kind === 'impact'));
-  return merge(shots);
-}
+  chosen.sort((a, b) => a.from - b.from);
 
-/** Give a too short shot's time to the one before it (or after, for the
- * first). The fixed shots stay. */
-function merge(shots: readonly Shot[]): Shot[] {
-  const out: Shot[] = [];
-  let carry: number | null = null;
-  for (const s of shots) {
-    const keep = s.hits.length > 0 || s.kind === 'cast';
-    const from: number = carry ?? s.from;
-    if (!keep && s.to - from < SHORTEST) {
-      const before = out.at(-1);
-      if (before) before.to = s.to;
-      else carry = from;
-      continue;
-    }
-    out.push({ ...s, from });
-    carry = null;
+  const last = Math.max(
+    0,
+    ...run.casts,
+    ...run.blasts,
+    ...run.hits.map((hit) => hit.time)
+  );
+  const end =
+    run.hits.length > 0 ? Math.min(run.duration, last + TAIL) : run.duration;
+  const shots: Shot[] = [];
+  const fill = (from: number, to: number): void => {
+    const before = shots.at(-1);
+    if (to - from <= 1e-6) return;
+    if (to - from >= SHORTEST || !before)
+      shots.push({ kind: 'chase', from, to, beat: from, hits: [] });
+    else before.to = to;
+  };
+  let at = chosen[0]?.from ?? 0;
+  for (const shot of chosen) {
+    fill(at, shot.from);
+    shots.push(shot);
+    at = shot.to;
   }
-  return out;
+  const after = Math.max(at, end - LONGEST_AFTER);
+  fill(at, after);
+  if (end - after >= SHORTEST)
+    shots.push({ kind: 'after', from: after, to: end, beat: after, hits: [] });
+  else if (shots.length > 0) shots[shots.length - 1].to = Math.max(at, end);
+  return shots;
 }
 
 const ease = (t: number): number => {
@@ -155,21 +153,116 @@ const ease = (t: number): number => {
   return k * k * (3 - 2 * k);
 };
 
-/** How fast the playback's clock runs at a simulated time: 1, and SLOW
- * through each hit. */
+/** A stretch of slow motion: full between `from` and `to`, eased around. */
+interface Slow {
+  from: number;
+  to: number;
+  rate: number;
+  into: number;
+  out: number;
+}
+
+export const FROZEN = 0.045;
+
+function slowdowns(run: RunEvents, shots: readonly Shot[]): Slow[] {
+  const seen = (kind: ShotKind): number[] =>
+    shots.filter((shot) => shot.kind === kind).map((shot) => shot.beat);
+  return [
+    ...seen('windup').map((t) => ({
+      from: t - 0.03,
+      to: t + 0.13,
+      rate: 0.22,
+      into: 0.16,
+      out: 0.14,
+    })),
+    ...seen('launch').map((t) => ({
+      from: t - 0.05,
+      to: t + 0.34,
+      rate: 0.34,
+      into: 0.03,
+      out: 0.3,
+    })),
+    ...shots
+      .filter((shot) => shot.kind === 'impact')
+      .map((shot) => ({
+        from: shot.from,
+        to: shot.beat,
+        rate: 0.4,
+        into: 0.02,
+        out: 0.1,
+      })),
+    // Almost stopped on the contact, then slow through what it does.
+    ...run.hits.flatMap(({ time }) => [
+      {
+        from: time + 0.02,
+        to: time + 0.075,
+        rate: FROZEN,
+        into: 0.04,
+        out: 0.06,
+      },
+      { from: time, to: time + 0.42, rate: 0.17, into: 0.06, out: 0.4 },
+    ]),
+  ];
+}
+
+/** How fast the playback's clock runs at a simulated time. */
 export function playbackRate(
-  hits: readonly { time: number }[],
-  time: number
-): number {
-  const [far, near] = SLOW_IN;
-  const slowest = Math.max(
-    0,
-    ...hits.map((hit) => {
-      const t = time - hit.time;
-      return t < 0
-        ? ease((t + far) / (far - near))
-        : 1 - ease((t - SLOW_HOLD) / SLOW_OUT);
-    })
-  );
-  return 1 - (1 - SLOW) * slowest;
+  run: RunEvents,
+  shots: readonly Shot[]
+): (time: number) => number {
+  const slow = slowdowns(run, shots);
+  return (time) =>
+    Math.min(
+      1,
+      ...slow.map(({ from, to, rate, into, out }) => {
+        const k =
+          time < from
+            ? ease((time - from + into) / into)
+            : 1 - ease((time - to) / out);
+        return 1 - (1 - rate) * k;
+      })
+    );
+}
+
+/** The playback's clock against simulated time, in steps of its own. */
+export class Clock {
+  static readonly STEP = 1 / 120;
+  /** Simulated time at each step of the playback. */
+  readonly times: number[] = [];
+
+  constructor(rate: (time: number) => number, from: number, to: number) {
+    let time = from;
+    while (time < to) {
+      this.times.push(time);
+      // The midpoint's rate, so that the eases are not overrun.
+      const half = time + (rate(time) * Clock.STEP) / 2;
+      time += rate(half) * Clock.STEP;
+    }
+    this.times.push(to);
+  }
+
+  /** The playback's length, s. */
+  get length(): number {
+    return (this.times.length - 1) * Clock.STEP;
+  }
+
+  /** Simulated time at `played` seconds of playback. */
+  simulated(played: number): number {
+    const at = Math.min(
+      this.times.length - 1,
+      Math.max(0, played / Clock.STEP)
+    );
+    const i = Math.min(this.times.length - 2, Math.floor(at));
+    if (i < 0) return this.times[0];
+    return this.times[i] + (this.times[i + 1] - this.times[i]) * (at - i);
+  }
+
+  /** Seconds of playback at a simulated time. */
+  played(time: number): number {
+    const i = this.times.findIndex((t) => t >= time);
+    if (i < 0) return this.length;
+    if (i === 0) return 0;
+    const span = this.times[i] - this.times[i - 1];
+    return (i - 1 + (time - this.times[i - 1]) / span) * Clock.STEP;
+  }
 }

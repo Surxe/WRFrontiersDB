@@ -35,9 +35,10 @@ export interface RamTuning {
 
 /** Stock Helios's LoadCapacity: the weight the damage is measured against. */
 export const REFERENCE_WEIGHT = 49;
-/** The larger Helios's invented weight, and how much larger it is. */
+/** The chassis under the ram body (a CharacterModule id) and the body's
+ * invented weight. */
+export const RAM_CHASSIS = 'BP_Module_Tyr_Chassis.0';
 export const RAM_BODY_WEIGHT = 60;
-export const RAM_BODY_SCALE = 1.35;
 /** The game's MaxCharges for the Repulsor. */
 export const REPULSOR_CHARGES = 3;
 
@@ -56,7 +57,7 @@ export const DEFAULT_TUNING: RamTuning = {
   holdSeconds: 0.5,
   wallRefund: 0.5,
   overSpeedBraking: 1,
-  contactRadius: 600 * RAM_BODY_SCALE,
+  contactRadius: 600,
   repulsorCharges: false,
   repulsorRecharge: 12,
 };

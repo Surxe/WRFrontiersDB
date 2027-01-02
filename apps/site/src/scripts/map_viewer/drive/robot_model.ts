@@ -91,14 +91,9 @@ export class RobotModel {
       group.matrix.copy(transformMatrix(transforms[bone]));
   }
 
-  /** Draw the meshes in another color. */
-  tint(color: number): void {
-    for (const child of this.posed.children)
-      if (
-        child instanceof THREE.Mesh &&
-        child.material instanceof THREE.MeshStandardMaterial
-      )
-        child.material.color.setHex(color);
+  /** The chassis's own meshes, without what is attached. */
+  get meshes(): THREE.Mesh[] {
+    return this.posed.children.filter((child) => child instanceof THREE.Mesh);
   }
 
   /** Carry `group` on a bone, in the bone's space. */
@@ -112,26 +107,9 @@ export class RobotModel {
   }
 
   /** Place the model; `shift` moves it with the drawn capsule (the fixed
-   * step's interpolation); `size` draws it larger about a point that stays
-   * in place (the ground under a larger robot). */
-  update(
-    pose: MeshTransform,
-    shift?: Vec3,
-    size?: { scale: number; about: Vec3 }
-  ): void {
+   * step's interpolation). */
+  update(pose: MeshTransform, shift?: Vec3): void {
     this.posed.matrix.copy(poseMatrix(pose, shift));
-    if (size) {
-      const { scale, about } = size;
-      this.posed.matrix.premultiply(
-        new THREE.Matrix4()
-          .makeScale(scale, scale, scale)
-          .setPosition(
-            about.x * (1 - scale),
-            about.y * (1 - scale),
-            about.z * (1 - scale)
-          )
-      );
-    }
     this.posed.matrixWorldNeedsUpdate = true;
   }
 
