@@ -254,7 +254,13 @@ export function calcVelocityGround(
   const overMax = c.isExceedingMaxSpeed(maxSpeed);
   if (zeroAcceleration || overMax) {
     const oldVelocity = c.velocity;
-    c.applyVelocityBraking(deltaTime, 0, brakingDeceleration);
+    c.applyVelocityBraking(
+      deltaTime,
+      0,
+      overMax
+        ? f32(brakingDeceleration * c.overSpeedBraking)
+        : brakingDeceleration
+    );
     if (
       overMax &&
       sizeSquared(c.velocity) < f32(maxSpeed * maxSpeed) &&

@@ -158,6 +158,12 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
    * before the mode changes: `lastUpdateVelocity` is still the velocity
    * before this update. The landing's camera shake. */
   onLanded: (() => void) | null = null;
+  /** Every swept move a surface blocked. Only the ram bot prototype listens
+   * (movement/ram/); it changes nothing here. */
+  onBlocked: ((hit: HitResult) => void) | null = null;
+  /** Scales the ground braking above the speed cap: 1, the game's, unless
+   * the ram bot prototype sets it. */
+  overSpeedBraking = 1;
   /** ACharacter's MovementModeChangedDelegate, broadcast after the mode
    * changed with the previous mode (stock `ACharacter::OnMovementModeChanged`).
    * Glide Thrusters binds `HandleMovementModeChanged` to it (`0x145322250`). */
@@ -526,6 +532,7 @@ export class TunedCharacterMovement extends CharacterMovementComponent {
       neverIgnoreBlockingOverlaps
     );
     this.saveFallingHit(outHit);
+    if (outHit?.blockingHit) this.onBlocked?.(outHit);
     return moved;
   }
 

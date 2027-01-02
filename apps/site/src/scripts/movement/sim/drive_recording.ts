@@ -19,9 +19,12 @@ import type { InputState } from '../input/input_state';
 import type { Capsule } from '../collision/world';
 import type { CameraRigKind } from '../data/torso_camera';
 import type { FrameStats, MovementSession } from '../session';
+import type { RamRecording } from '../ram/ram_recording';
 
 export const RECORDING_FORMAT = 'wrf-drive-recording';
-export const RECORDING_VERSION = 1;
+/** 2 adds `ram` (the ram bot prototype's runs); 1 reads the same. */
+export const RECORDING_VERSION = 2;
+const READS: readonly unknown[] = [1, RECORDING_VERSION];
 
 export interface RecordedSetup {
   /** Map.json key, the game mode loaded, the collision parts. */
@@ -123,10 +126,12 @@ export interface RecordedFrame {
 
 export interface DriveRecording {
   format: typeof RECORDING_FORMAT;
-  version: typeof RECORDING_VERSION;
+  version: number;
   setup: RecordedSetup;
   events: RecordedEvent[];
   frames: RecordedFrame[];
+  /** The ram bot prototype's part; absent: a run of the game's robot. */
+  ram?: RamRecording;
 }
 
 const copy = (v: Vec3): Vec3 => ({ x: v.x, y: v.y, z: v.z });
@@ -169,9 +174,9 @@ export function checkRecording(value: unknown): DriveRecording {
   const r = value as Partial<DriveRecording> | null;
   if (r?.format !== RECORDING_FORMAT)
     throw new Error(`not a ${RECORDING_FORMAT} file`);
-  if (r.version !== RECORDING_VERSION)
+  if (!READS.includes(r.version))
     throw new Error(
-      `recording version ${String(r.version)}, this code reads ${RECORDING_VERSION}`
+      `recording version ${String(r.version)}, this code reads ${READS.join(' and ')}`
     );
   if (!r.setup || !Array.isArray(r.frames) || !Array.isArray(r.events))
     throw new Error('recording without setup, frames or events');

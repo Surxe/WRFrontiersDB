@@ -63,6 +63,7 @@ import {
   type TuningInput,
 } from './rules/tuned_movement';
 import { RobotCharacter, type MeshPoseSetup } from './rules/robot_character';
+import type { RamTuning } from './ram/ram_tuning';
 import type { JetpackData } from './data/jump_ability';
 import type { ValueProvenance } from './placeholders';
 
@@ -100,6 +101,12 @@ export interface SessionOptions {
     pilotTalents: Readonly<Record<string, unknown>>;
     ids: readonly string[];
   } | null;
+  /** The ram bot prototype's invented ability (movement/ram/); read live.
+   * Absent or null: none, the game's robot. */
+  ram?: RamTuning | null;
+  /** Scales the torso's camera rig, for the prototype's larger robot;
+   * absent: 1, the game's. */
+  cameraScale?: number;
   /** Where the capsule's center starts, UE cm. */
   spawn: Vec3;
   /** `BP_Character`'s `SpawnDuration`, s: the spawn lock after every spawn
@@ -268,7 +275,8 @@ export class MovementSession {
       options.meshPose ?? null,
       this.repulsor,
       options.spawnDuration ?? null,
-      this.talents
+      this.talents,
+      options.ram ?? null
     );
     const landed = options.landedCameraShake;
     if (landed)
@@ -337,7 +345,16 @@ export class MovementSession {
     if (!rig) {
       throw new Error(`${this.torsoCamera.id}: no ${this.rigKind} camera rig`);
     }
-    return mirroredRig(rig, this.socketSign);
+    const mirrored = mirroredRig(rig, this.socketSign);
+    const k = this.options.cameraScale ?? 1;
+    return k === 1
+      ? mirrored
+      : {
+          ...mirrored,
+          socketOffset: scale(mirrored.socketOffset, k),
+          targetOffset: scale(mirrored.targetOffset, k),
+          targetArmLength: mirrored.targetArmLength * k,
+        };
   }
 
   /** GetShoulderCameraPositionSide: +1 right, -1 left (the centre rig's
@@ -464,6 +481,7 @@ export class MovementSession {
       jump: input.jump,
       dash: input.dash,
       repulsor: input.repulsor ?? false,
+      ram: input.ram ?? false,
       aim: this.robot.aim,
     };
     // UCharacterMovementComponent::TickComponent checks CheckStillInWorld

@@ -32,6 +32,8 @@ import { GlideThrusters } from './abilities/multi_jump';
 import { ThrottleBurst } from './abilities/burst';
 import { PneumaticVault } from './abilities/vault';
 import { RepulsorAbility } from './abilities/repulsor';
+import { RamAbility } from '../ram/ram_ability';
+import type { RamTuning } from '../ram/ram_tuning';
 import type { RepulsorData } from '../data/repulsor_ability';
 import { GameplayResource } from './fuel';
 import { PilotTalents } from './pilot_talents';
@@ -77,6 +79,8 @@ export interface AbilityInput {
   aim: Vec3;
   /** The Repulsor input is held (a press fires it); absent: not held. */
   repulsor?: boolean;
+  /** The Ram input is held; absent: not held. */
+  ram?: boolean;
 }
 
 export class RobotCharacter {
@@ -97,6 +101,8 @@ export class RobotCharacter {
   readonly unported: readonly { id: string; name: string }[];
   /** The Repulsor gear (null: not fitted). */
   readonly repulsor: RepulsorAbility | null;
+  /** The invented Ram ability (null: the game's robot). */
+  readonly ram: RamAbility | null;
   /** The visible mesh's pose (null: no model to pose). */
   readonly meshPose: MeshPose | WheelMeshPose | null;
   /** The pilot's talents (none: no pilot, the MVP's robot). */
@@ -128,7 +134,9 @@ export class RobotCharacter {
      * that spawned long before, as in the firing-range takes). */
     readonly spawnDuration: number | null = null,
     /** The pilot's talents (data/pilot_talent.ts); empty: no pilot. */
-    talents: readonly TalentData[] = []
+    talents: readonly TalentData[] = [],
+    /** The ram bot prototype's ability, not the game's (null: none). */
+    ram: RamTuning | null = null
   ) {
     this.fuel = new GameplayResource(
       chassisFuel.fuelCapacity,
@@ -163,6 +171,7 @@ export class RobotCharacter {
     if (vault) vault.glide = glide;
     this.unported = unported;
     this.repulsor = repulsor ? new RepulsorAbility(movement, repulsor) : null;
+    this.ram = ram ? new RamAbility(movement, ram) : null;
     this.talents = new PilotTalents(movement, talents);
     if (this.repulsor)
       this.repulsor.onActivated = () => this.talents.gearActivated();
@@ -209,6 +218,7 @@ export class RobotCharacter {
     this.burst?.setInput(input.dash);
     this.aim = input.aim;
     this.repulsor?.setInput(input.repulsor ?? false);
+    this.ram?.setInput(input.ram ?? false);
     const dt = Math.fround(deltaSeconds);
     this.meshPose?.beforeMovement(dt);
     // IsMoveInputIgnored: AddMovementInput is dropped (Pawn.cpp:817).
@@ -238,6 +248,7 @@ export class RobotCharacter {
     this.movement.moveInputIgnored = locked;
     for (const a of this.abilities) a.blocked = locked;
     if (this.repulsor) this.repulsor.blocked = locked;
+    if (this.ram) this.ram.blocked = locked;
   }
 
   /** `ASCharacter::CharacterMovementUpdated` (`0x14557a060`). */
@@ -251,6 +262,7 @@ export class RobotCharacter {
       this.repulsor.aim = this.aim;
       this.repulsor.tick(deltaSeconds);
     }
+    this.ram?.tick(deltaSeconds);
   }
 
   /** A new robot at `location` facing `yaw` (UE degrees): full fuel, the
@@ -259,6 +271,7 @@ export class RobotCharacter {
   respawn(location: Vec3, yaw = 0): void {
     for (const a of this.abilities) a.reset();
     this.repulsor?.reset();
+    this.ram?.reset();
     this.talents.reset();
     this.fuel.reset();
     this.movement.teleport(location);
@@ -294,6 +307,7 @@ export class RobotCharacter {
         })
       ),
       ...this.repulsorProvenance(),
+      ...(this.ram?.provenance() ?? []),
       ...this.talents.provenance(),
       {
         name: 'Mass',

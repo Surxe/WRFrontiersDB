@@ -21,7 +21,10 @@ import { parseMapPhysics } from '../../../src/scripts/movement/data/map_physics'
 import { pelvisPivot } from '../../../src/scripts/movement/data/model_pivot';
 import { wheelAnimSettings } from '../../../src/scripts/movement/data/wheel_anim';
 import type { Vec3 } from '../../../src/scripts/movement/math/vec';
-import { MovementSession } from '../../../src/scripts/movement/session';
+import {
+  MovementSession,
+  type SessionOptions,
+} from '../../../src/scripts/movement/session';
 import { ROBOT_CAPSULE } from '../../../src/scripts/movement/rules/tuned_movement';
 import { worldSetup } from '../../../src/scripts/movement/world_setup';
 import type { ModuleModel } from '../../../src/types/model';
@@ -60,7 +63,12 @@ export interface DriveSessionOptions {
   talents?: readonly string[];
 }
 
-export function driveSession(options: DriveSessionOptions): MovementSession {
+export const driveSession = (options: DriveSessionOptions): MovementSession =>
+  new MovementSession(driveSessionOptions(options));
+
+export function driveSessionOptions(
+  options: DriveSessionOptions
+): SessionOptions {
   const mapId = options.mapId ?? 'CrashSite';
   const maps = readTable('Map') as Record<string, { physics?: unknown }>;
   const characters = readTable('Character');
@@ -82,7 +90,7 @@ export function driveSession(options: DriveSessionOptions): MovementSession {
       ? { wheel, pivot }
       : { settings: chassisAnim(options.chassisId), pivot };
   }
-  return new MovementSession({
+  return {
     collision: options.world,
     movementTypes: readTable('MovementType'),
     characterModules: readTable('CharacterModule'),
@@ -117,7 +125,7 @@ export function driveSession(options: DriveSessionOptions): MovementSession {
     meshPose,
     torsoId: options.torsoId ?? null,
     cameraRig: options.cameraRig,
-  });
+  };
 }
 
 /** Input holding W (and optionally D), looking along `yaw`. */

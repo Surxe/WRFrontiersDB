@@ -70,6 +70,13 @@ import type { RepulsorData } from '../../data/repulsor_ability';
 import type { TunedCharacterMovement } from '../tuned_movement';
 import { BaseAbility } from './base_ability';
 
+/** What limits the Repulsor's shots (the ram bot prototype's option). */
+export interface ShotLimit {
+  readonly ready: boolean;
+  spend(): void;
+  reset(): void;
+}
+
 /** `Vector_Normal2D`'s tolerance in the Blueprint (float 0.0001). */
 const NORMAL_2D_TOLERANCE = f32(0.0001);
 
@@ -109,6 +116,8 @@ export class RepulsorAbility extends BaseAbility {
   /** The character's ability-activated delegate (pilot talents' triggers;
    * rules/pilot_talents.ts). */
   onActivated: (() => void) | null = null;
+  /** Null: always ready, as drive mode has it. */
+  limit: ShotLimit | null = null;
 
   constructor(
     private readonly movement: TunedCharacterMovement,
@@ -126,10 +135,11 @@ export class RepulsorAbility extends BaseAbility {
     this.resetStates();
     this.lastImpulse = null;
     this.fired = 0;
+    this.limit?.reset();
   }
 
   protected customCanActivate(): boolean {
-    return true;
+    return this.limit?.ready ?? true;
   }
 
   /** `OnActivationKickback`. */
@@ -146,6 +156,7 @@ export class RepulsorAbility extends BaseAbility {
     );
     this.lastImpulse = impulse;
     this.fired++;
+    this.limit?.spend();
     this.onActivated?.();
     // USDamageUtils::Push.
     this.movement.setMovementMode('falling');

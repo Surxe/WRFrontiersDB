@@ -20,6 +20,8 @@ export interface InputState {
   dash: boolean;
   /** The Repulsor gear's input (E) is held; absent: not held. */
   repulsor?: boolean;
+  /** The invented Ram ability's input (Q, `ram=1` only) is held. */
+  ram?: boolean;
 }
 
 export const NO_INPUT: InputState = {
