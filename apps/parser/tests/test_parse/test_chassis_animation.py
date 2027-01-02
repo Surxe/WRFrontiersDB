@@ -8,7 +8,7 @@ os.environ.setdefault("OUTPUT_DIR", "/tmp/test_output")
 
 
 from wrfdb_parser import utils  # noqa: E402
-from wrfdb_parser.parse.parsers import chassis_animation  # noqa: E402
+from wrfdb_parser.parse.parsers import chassis_animation, rig  # noqa: E402
 
 
 def ref(path):
@@ -91,6 +91,16 @@ SIREN = {
         "SurfaceDriftingMultipliers": [{"Key": "PhysicalMaterial'/Game/PM_Snow.PM_Snow'", "Value": drift(0.75)}],
     },
 }
+HELIOS = {
+    "ChassisSpringStiffness": 6.5,
+    "TurnEntrySpeedRange": {"X": 150.0, "Y": 700.0},
+    "bKeepWheelTrackWidthFixed": True,
+    "PelvisMovementCounterOffsetSettings": {"PelvisSpringStiffness": {"X": 9.0, "Y": 9.0, "Z": 14.5}},
+    "MeshMovementResponseSettingsOverride": {"AccelerationResponseScale": 1700.0},
+    "GroundTrailSurfaceOffset": 2.0,
+    "QualityLevelToSkipFrameToMeshOnScreenPartCurves": [],
+    "AnimGraphNode_ControlRig": {"ControlRigClass": ref("/Game/R/CR_Helios_Chassis.0")},
+}
 ASSETS = {
     "/Game/M/BP_Module_Siren_Chassis.5": {"Properties": {"AnimClass": ref("/Game/R/ABP_Siren_Chassis.1")}},
     "/Game/M/BP_Module_Helios_Chassis.5": {"Properties": {"AnimClass": ref("/Game/R/ABP_Helios_Chassis.1")}},
@@ -103,6 +113,7 @@ ASSETS = {
         "SuperStruct": {"ObjectName": "Class'SMonowheelChassisAnimInstance'"},
         "ClassDefaultObject": ref("/Game/R/ABP_Helios_Chassis.0"),
     },
+    "/Game/R/ABP_Helios_Chassis.0": {"Properties": HELIOS},
     JUMP_CURVE: {"Type": "CurveFloat", "Properties": {"FloatCurve": keys(0, -0.45)}},
     FOOT_CURVE: {"Type": "CurveVector", "Properties": {"FloatCurves[1]": keys(10)}},
 }
@@ -219,8 +230,30 @@ class TestModuleReference(unittest.TestCase):
             self.assertIs(self.parse("BP_Module_Siren_Chassis"), create.return_value.to_ref.return_value)
         self.assertEqual(create.call_args.args[0]["ObjectPath"], "/Game/R/ABP_Siren_Chassis.1")
 
-    def test_none_for_the_monowheel_or_without_an_animation_class(self):
-        self.assertIsNone(self.parse("BP_Module_Helios_Chassis"))
+    def test_monowheel_settings_and_the_rig_of_its_own_graph(self):
+        path = "/Game/R/ABP_Helios_Chassis.1"
+        with (
+            mock.patch.object(rig.os.path, "exists", return_value=True),
+            mock.patch.object(rig, "asset_path_to_file_path", side_effect=lambda p: p),
+            mock.patch.object(utils.logger, "log") as log,
+        ):
+            parsed = chassis_animation.ChassisAnimation("ABP_Helios_Chassis.1", ASSETS[path]).to_dict()
+        log.assert_not_called()  # every setting is known
+        self.assertEqual(
+            parsed,
+            {
+                "id": "ABP_Helios_Chassis.1",
+                "chassis_spring_stiffness": 6.5,
+                "turn_entry_speed_range": {"X": 150.0, "Y": 700.0},
+                "keep_wheel_track_width_fixed": True,
+                "pelvis_spring": {"stiffness": {"X": 9.0, "Y": 9.0, "Z": 14.5}},
+                "mesh_movement_response": {"acceleration_response_scale": 1700.0},
+                "is_monowheel": True,
+                "rig_id": "CR_Helios_Chassis",
+            },
+        )
+
+    def test_none_without_an_animation_class(self):
         self.assertIsNone(self.parse("NoAnim"))
         self.assertIsNone(chassis_animation.p_chassis_animation(None))
 

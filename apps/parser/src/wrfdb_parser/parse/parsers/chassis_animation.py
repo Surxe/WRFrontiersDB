@@ -1,4 +1,4 @@
-"""A legged chassis's animation Blueprint (ABP_<Robot>_Chassis), for the movement simulator.
+"""A chassis's animation Blueprint (ABP_<Robot>_Chassis), for the movement simulator.
 
 The class is the AnimClass of the chassis module's RootComponent (its pelvis mesh). War Robots
 walks its robots procedurally: there are no animation sequences, only native code
@@ -8,6 +8,9 @@ settings and curves, and a Control Rig that poses the legs to them.
 Its class default object stores only what it changes; the Template chain (ABP_Master_Chassis for
 the two-legged chassis) holds the rest. A property missing from the whole chain has the native
 class's constructor value, which is not in the export.
+
+Helios's class (USMonowheelChassisAnimInstance) has no feet: its native code springs the wheels, the
+chassis and the pelvis against each other, and its Control Rig poses the struts, pistons and wings.
 """
 
 import re
@@ -15,7 +18,7 @@ from typing import Any
 
 from loguru import logger
 from wrfdb_parser.parse.parsers.object import ParseObject
-from wrfdb_parser.parse.parsers.rig import p_rig
+from wrfdb_parser.parse.parsers.rig import p_rig, rig_of
 from wrfdb_parser.utils import (
     asset_to_data,
     asset_to_asset_path,
@@ -25,7 +28,7 @@ from wrfdb_parser.utils import (
     process_key_to_parser_function,
 )
 
-# The monowheel's class (Helios) has its own settings (wheels, wings, carving) and no legs: not parsed yet.
+# The monowheel's class (Helios) has its own settings (wheels, wings, carving) and no legs.
 MONOWHEEL_CLASS = "SMonowheelChassisAnimInstance"
 # What the animation Blueprint compiler adds to the class: graph nodes, not settings.
 COMPILER_PROPERTY = re.compile(r"^(AnimGraphNode_|AnimBlueprintExtension_|__CustomProperty_|UberGraphFrame$)")
@@ -33,21 +36,19 @@ VECTOR_AXES = ("x", "y", "z")
 
 
 def p_chassis_animation(root_component: dict | None):
-    """A chassis module's RootComponent to its ChassisAnimation's ref; None without a legged animation class."""
+    """A chassis module's RootComponent to its ChassisAnimation's ref; None without an animation class."""
     if not root_component:
         return None
     anim_class = asset_to_data(root_component).get("Properties", {}).get("AnimClass")
     if not anim_class:
         return None
     try:
-        class_data = asset_to_data(anim_class)
+        asset_to_data(anim_class)
     except FileNotFoundError:
         logger.error(
             f"Animation Blueprint {asset_to_asset_path(anim_class)} is not in the export (an Exporter that "
             "skips ABP_ assets?): no chassis_animation_ref"
         )
-        return None
-    if MONOWHEEL_CLASS in (class_data.get("SuperStruct") or {}).get("ObjectName", ""):
         return None
     return ChassisAnimation.create_from_asset(anim_class).to_ref()
 
@@ -58,6 +59,9 @@ class ChassisAnimation(ParseObject):
     def _parse(self):
         props = merged_class_defaults(asset_to_data(self.source_data["ClassDefaultObject"]))
         props = {key: value for key, value in props.items() if not COMPILER_PROPERTY.match(key)}
+        if MONOWHEEL_CLASS in (self.source_data.get("SuperStruct") or {}).get("ObjectName", ""):
+            self._parse_monowheel(props)
+            return
         self._process_key_to_parser_function(
             {
                 # The pelvis: how its mesh lags behind the movement and leans with it
@@ -134,20 +138,97 @@ class ChassisAnimation(ParseObject):
                     "jetpack_engine_forces_burst_time",
                 ),  # s, the jets shake the hanging feet
                 "JetpackEngineForcesPower": "value",
-                "bUseAnimBudget": None,  # performance
-                "NonRenderedUpdateRate": None,  # performance
-                "QualityLevelToNonRenderedTickDistanceTreshold": None,  # performance
-                "QualityLevelToSkipFrameToMeshOnScreenPartCurves": None,  # performance
-                "bDoNotEvenTickOnMaxLOD": None,  # performance
-                "bShouldTickOnDedicatedServer": None,  # performance
+                **{name: None for name in PERFORMANCE_SETTINGS},
             },
             props,
             log_descriptor="ChassisAnimation",
         )
 
+    def _parse_monowheel(self, props: dict):
+        """Every setting keeps its name and unit (cm, degrees, s); an X/Y pair is "stiffness, damping", "growing, fading"
+        or a range, as its name says. What no Blueprint sets is left out, like everywhere here."""
+        self._process_key_to_parser_function(
+            {
+                **{name: "value" for name in MONOWHEEL_SETTINGS},
+                **{name: None for name in MONOWHEEL_EFFECTS + PERFORMANCE_SETTINGS},
+                "PelvisMovementCounterOffsetSettings": (_p_pelvis_spring, "pelvis_spring"),
+                "MeshMovementResponseSettingsOverride": (_p_mesh_response, "mesh_movement_response"),
+                "bOverrideMeshMovementResponseSettings": ("value", "override_mesh_movement_response"),
+                "bKeepWheelTrackWidthFixed": ("value", "keep_wheel_track_width_fixed"),
+            },
+            props,
+            log_descriptor="MonowheelAnimation",
+        )
+        self.is_monowheel = True
+        self.rig_id = rig_of(self.source_data["ClassDefaultObject"])  # its own graph runs the rig
+
+
+# Blueprints set these for speed, not for looks.
+PERFORMANCE_SETTINGS = (
+    "bUseAnimBudget",
+    "NonRenderedUpdateRate",
+    "QualityLevelToNonRenderedTickDistanceTreshold",
+    "QualityLevelToSkipFrameToMeshOnScreenPartCurves",
+    "bDoNotEvenTickOnMaxLOD",
+    "bShouldTickOnDedicatedServer",
+)
+# The monowheel's dust, skid marks and tyre trails.
+MONOWHEEL_EFFECTS = (
+    "GroundTrailMinimumSpeed",
+    "GroundTrailSurfaceOffset",
+    "GroundTrailMaxContinuityDistance",
+    "GroundTrailMaxNormalChangeDegrees",
+    "GroundTrailTransformUpdateDistance",
+    "GroundTrailTransformUpdateAngleDegrees",
+    "DriftingFXIntensityScale",
+    "DriftingFXIntensityMax",
+    "DriftingFXSurfaceOffset",
+)
+MONOWHEEL_SETTINGS = tuple(
+    """
+PelvisSocketName MinMaxPelvisMovementCounterOffset PelvisVerticalTravelMultiplier PelvisAccelerationForFullTravelRatio
+PelvisMaxTranslationSpeed PelvisMaxTranslationAcceleration PelvisLeanStabilityLimitDegrees PelvisWheelFollowAlpha
+PelvisWheelFollowMaxDistance ChassisSocketName ChassisTraceCapsuleRadius ChassisSpringStiffness ChassisSpringDamping
+ChassisMaxDistanceFromPelvis ChassisDistanceConstraintSoftZoneFraction ChassisWheelFollowAlpha
+ChassisWheelFollowDeadZone ChassisWheelFollowPositiveMaxDistance ChassisWheelFollowNegativeMaxDistance
+ChassisWheelFollowSoftZoneFraction ChassisWheelFollowStiffnessDamping ChassisAxleAlignmentDeadZoneDegrees
+ChassisAxleAlignmentMaxCorrectionDegrees ChassisAxleAlignmentInterpSpeed SupportFrameOrientationAlpha
+SupportFrameMaxPitchDegrees SupportFrameMaxRollDegrees SupportFrameRotationSoftZoneFraction
+SupportFrameRotationStiffnessDamping WheelSpringStiffness WheelSpringDamping WheelAirborneDroopDistance
+WheelAirborneSpinBlendOutSpeed MaxCapsuleAngularSpeedDegreesPerSecond WheelRightSocketName WheelLeftSocketName
+WheelRadiusOverride WheelInitialRollOffsetDegrees WheelInitialOffset WheelMaxDistanceFromChassis
+WheelDistanceConstraintSoftZoneFraction WheelMinimumClearance WheelOverloadLiftCompliance
+WheelOverloadLiftMaxAngleDegrees WheelIdleLockSpeedThreshold WheelGroundContactMaxGap WheelContactPointFilterSpeed
+WheelContactNormalFilterSpeed WheelContactMissGraceSeconds WheelsDistanceMinSpeed WheelsDistanceMaxSpeed
+WheelsRollMinSpeed WheelsRollMaxSpeed WheelAdditionalPelvisLeanMultiplier WheelFullDynamicLeanSpeed
+WheelsDriftToMaxStateMultiplier WheelSurfaceRollingBlendSpeed TurnArcMaxCenterOffset TurnArcOuterTyreOvershoot
+TurnArcOuterWheelLocalYOffset TurnArcStartSpeed TurnArcFullSpeed TurnArcFullYawRateDegreesPerSecond
+TurnArcResponseDistance TurnArcSteeringResponseDistance TurnArcMaxSteeringAngleDegrees
+WheelTravelAlignmentMaxYawDegrees WheelTravelAlignmentSpeedRange TurnEntryLeadDistance TurnEntrySteeringYawDegrees
+TurnEntrySpeedRange TurnEntryIntentRange TurnEntryResponseSpeeds BrakeCarveSpeedRange BrakeCarveDecelerationRatioRange
+BrakeCarveWheelAnglesDegrees BrakeCarveMaxTotalWheelYawDegrees BrakeCarveBodyRollInfluence
+BrakeCarveChassisCompressionDistance BrakeCarveBlendSpeeds DriftingMinSpeed DriftingStartRatio DriftingBlendExponent
+DriftingBlendInSpeed DriftingBlendOutSpeed DriveLoadStartSpeedDelta DriveLoadFullSpeedDelta
+DriveLoadSpringStiffnessDamping DriveLoadChassisCompressionDistance DriveLoadCatchLiftRatio
+DriveLoadChassisRollDegrees DriveLoadBodyPitchDegrees DriveLoadBodyCompressionAlpha DriveLoadCadenceAmplitude
+BodyHeaveTravel TorsoSuspensionTransferAlpha TorsoSuspensionTransferMaxDistance BodyHeaveTerrainResponse
+BodyHeaveTerrainRecoverySpeed GroundHeightFollowSpringStiffnessDamping GroundHeightFollowMaxSpeed
+GroundHeightFollowMaxAcceleration GroundHeightBodyTravel GroundHeightWheelModuleTravel
+GroundHeightTravelSoftZoneFraction GroundHeightWheelMaxPenetrationRatio GroundHeightChassisWheelFollowAlpha
+BodyHeaveAirborneExtension BodyHeaveFullAirborneSpeed BodyHeaveFullLandingSpeed BodyHeaveLandingImpulse
+BodyHeaveSpringStiffnessDamping TurnInPlaceYawRateRange TurnInPlaceFullPlanarSpeed TurnInPlaceMaxPlanarSpeed
+TurnInPlaceAnglesDegrees TurnInPlaceSpringStiffnessDamping FlightBodyLeanDegrees FlightVerticalLeanDegrees
+FlightFullPlanarSpeed FlightWheelTuckDegrees FlightPoseBlendSpeeds WingPresentationAlpha WingFullInput
+WingPitchResponseDegrees WingRollResponseDegrees WingTurnResponseDegrees WingTurnEntryInfluence WingDeployDegrees
+WingResponseSpeeds WingLimitSoftZoneFraction WheelLandingContactTolerance TorsoRotationStiffnessDamping
+TorsoSocketName TorsoAimYawResponseSpeed TorsoRotationFromChassisInfluence TowerPelvisLeanCompensation
+TransientIntegrationResetDeltaSeconds
+""".split()
+)
+
 
 def _has_legs(props: dict) -> bool:
-    """One pair of feet, or two on four legs; the monowheel has none, and the Site draws no rig for it."""
+    """One pair of feet, or two on four legs."""
     return len(props.get("FootPairs", [])) in (1, 2)
 
 
@@ -226,6 +307,29 @@ def _p_pelvis_spring(data: dict):
         data,
         "PelvisSpringSettings",
     )
+
+
+def _p_mesh_response(data: dict):
+    """SMeshMovementResponseSettings: how the movement component tilts and shifts the whole mesh."""
+    fields = (
+        "MaxOffset",  # cm
+        "TranslationStiffnessDamping",
+        "AccelerationResponseScale",  # cm/s^2
+        "MaxTiltDegrees",
+        "GroundedAccelerationTiltDegrees",
+        "NitroAccelerationTiltDegrees",  # Throttle Burst
+        "AirborneAccelerationTiltDegrees",
+        "GroundedVelocityTiltDegrees",
+        "GroundedVelocityTiltFullSpeed",  # cm/s
+        "GroundedRotationStiffnessDampingOverride",
+        "TiltDampingStartRatio",
+        "LandingDistanceRange",  # cm
+        "LandingBackPitchDegrees",
+        "VerticalPitchDegrees",
+        "FullSpeed",  # cm/s
+        "InputAccelerationInfluence",
+    )
+    return _p_struct({name: "value" for name in fields}, data, "MeshMovementResponseSettings")
 
 
 def _p_jump_settings(data: dict):
