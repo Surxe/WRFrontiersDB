@@ -10,7 +10,11 @@ import {
   firstContact,
   overlapDepth,
 } from '../../../src/scripts/movement/ram/contact';
-import { Enemy, patrolAt } from '../../../src/scripts/movement/ram/enemy';
+import {
+  Enemy,
+  litShare,
+  patrolAt,
+} from '../../../src/scripts/movement/ram/enemy';
 import { size, size2D, sub, vec } from '../../../src/scripts/movement/math/vec';
 import { box, readTable, restingZ } from '../support/rules_fixture';
 import {
@@ -340,8 +344,8 @@ describe('the dummies', () => {
     const at = { point: vec(0, 0, 0), velocity: vec(0, 0, 0) };
     enemy.takeHit(40, { time: 1, ...at }, vec(0, 0, 0));
     expect(enemy.hp).toBe(60);
-    expect(enemy.litHp(1.5)).toBe(100);
-    expect(enemy.litHp(3)).toBe(60);
+    expect(litShare(enemy, 1.5)).toBe(1);
+    expect(litShare(enemy, 3)).toBe(0.6);
   });
 });
 

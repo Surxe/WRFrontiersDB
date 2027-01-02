@@ -308,6 +308,11 @@ export class MapViewer extends Stage {
           this.worldGrid.enabled = on;
           this.requestRender();
         },
+        setCinematic: (on) => {
+          this.pins.group.visible = !on;
+          this.container.parentElement?.classList.toggle('is-cinematic', on);
+          this.requestRender();
+        },
       },
       start
     );
@@ -322,6 +327,7 @@ export class MapViewer extends Stage {
     if (!this.drive) return;
     this.drive.dispose();
     this.drive = null;
+    this.pins.group.visible = true;
     this.worldGrid.enabled = false;
     this.controls.enabled = true;
     this.requestRender();

@@ -78,6 +78,19 @@ export function patrolAt(
   };
 }
 
+/** The share of full HP the bar still shows at `time`, the part just lost
+ * included: lit for a moment, then draining. */
+export function litShare(
+  enemy: Pick<Enemy, 'hp' | 'maxHp' | 'lastHit'>,
+  time: number
+): number {
+  const { hp, maxHp, lastHit } = enemy;
+  if (!lastHit) return hp / maxHp;
+  const t = (time - lastHit.time - BAR_LIT_SECONDS) / BAR_DRAIN_SECONDS;
+  const left = 1 - Math.min(1, Math.max(0, t));
+  return (hp + (lastHit.litFrom - hp) * left) / maxHp;
+}
+
 export class Enemy {
   hp: number;
   maxHp: number;
@@ -114,21 +127,12 @@ export class Enemy {
     this.grounded = true;
   }
 
-  /** HP the bar still shows as lit at `time`: the part just lost. */
-  litHp(time: number): number {
-    const hit = this.lastHit;
-    if (!hit) return this.hp;
-    const t = (time - hit.time - BAR_LIT_SECONDS) / BAR_DRAIN_SECONDS;
-    const left = 1 - Math.min(1, Math.max(0, t));
-    return this.hp + (hit.litFrom - this.hp) * left;
-  }
-
   takeHit(
     damage: number,
     hit: Pick<EnemyHit, 'time' | 'point' | 'velocity'>,
     thrown: Vec3
   ): EnemyHit {
-    const litFrom = this.litHp(hit.time);
+    const litFrom = litShare(this, hit.time) * this.maxHp;
     this.hp = Math.max(0, this.hp - damage);
     this.spent = true;
     const killed = this.hp === 0;

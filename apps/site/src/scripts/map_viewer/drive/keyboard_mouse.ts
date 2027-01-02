@@ -39,6 +39,8 @@ export const BINDINGS = {
   /** The gear's ability key (the game's default gear binding, Ethan
    * 2026-12-07); the Repulsor is always fitted in drive mode. */
   repulsor: ['KeyE'],
+  /** The ram bot prototype's ability (ram/); read only with `ram=1`. */
+  ram: ['KeyQ'],
   /** IA_SwitchViewShoulder's default: Z on QWERTY, and Y / W / ; on the
    * game's QWERTZ / AZERTY / Dvorak maps, all this physical key
    * (IMC_CharacterMovementControls). */
@@ -52,6 +54,7 @@ const LEFT = new Set<string>(BINDINGS.left);
 const JUMP = new Set<string>(BINDINGS.jump);
 const DASH = new Set<string>(BINDINGS.dash);
 const REPULSOR = new Set<string>(BINDINGS.repulsor);
+const RAM = new Set<string>(BINDINGS.ram);
 const SHOULDER = new Set<string>(BINDINGS.shoulder);
 
 export interface InputCallbacks {
@@ -135,6 +138,7 @@ export class KeyboardMouseInput {
       jump: [...JUMP].some((k) => this.held.has(k)),
       dash: [...DASH].some((k) => this.held.has(k)),
       repulsor: [...REPULSOR].some((k) => this.held.has(k)),
+      ram: [...RAM].some((k) => this.held.has(k)),
     };
   }
 
@@ -167,6 +171,7 @@ export class KeyboardMouseInput {
       JUMP.has(code) ||
       DASH.has(code) ||
       REPULSOR.has(code) ||
+      RAM.has(code) ||
       SHOULDER.has(code)
     ) {
       event.preventDefault();

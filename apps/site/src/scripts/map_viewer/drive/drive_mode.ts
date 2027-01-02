@@ -87,6 +87,8 @@ import type {
   DriveRecording,
   RecordedSetup,
 } from '../../movement/sim/drive_recording';
+import { RamDrive } from './ram/ram_drive';
+import type { RamHooks } from './ram/ram_hooks';
 
 export interface DriveContext {
   scene: THREE.Scene;
@@ -98,6 +100,8 @@ export interface DriveContext {
   requestFrame(): void;
   /** Draw the world-space floor grid on the map (render/world_grid.ts). */
   setGrid(on: boolean): void;
+  /** Hide the page's overlays and pins while a cinematic plays. */
+  setCinematic(on: boolean): void;
 }
 
 type Point = readonly [number, number, number];
@@ -187,6 +191,8 @@ export interface DriveHooks {
   record(on: boolean, download?: boolean): DriveRecording | null;
   /** The run being recorded, else the last one recorded (null: none). */
   recording(): DriveRecording | null;
+  /** The ram bot prototype's (null without `ram=1`, or while loading). */
+  ram(): RamHooks | null;
 }
 
 export interface StepBench {
@@ -268,6 +274,8 @@ export class DriveMode {
   private torsoId: string | null = null;
   /** The floor grid is drawn (`grid=`, key G). */
   private grid: boolean;
+  /** The ram bot prototype's layer (`ram=1`; ram/). */
+  private ram: RamDrive | null = null;
 
   private constructor(
     private readonly ctx: DriveContext,
@@ -294,7 +302,10 @@ export class DriveMode {
           this.respawn(
             (this.spawnIndex + 1) % Math.max(1, start.spawns.length)
           ),
-        onLockChange: () => this.wake(),
+        onLockChange: (locked) => {
+          if (locked && this.ram?.playing) document.exitPointerLock();
+          this.wake();
+        },
         onToggleDetails: start.options.details
           ? () => {
               this.overlay.toggleDetails();
@@ -322,7 +333,9 @@ export class DriveMode {
       benchSteps: (steps, seconds, yawPerStep) =>
         this.benchSteps(steps, seconds, yawPerStep),
       record: (on, download = true) => this.record(on, download),
-      recording: () => this.recorder?.finish() ?? this.lastRecording,
+      recording: () =>
+        this.recorder ? this.finishedRun(this.recorder) : this.lastRecording,
+      ram: () => this.ram?.hooks ?? null,
     };
   }
 
@@ -510,11 +523,39 @@ export class DriveMode {
       torsoId,
       cameraRig: options.camera,
     };
-    this.session = new MovementSession(this.sessionOptions);
+    if (options.ram) {
+      this.ram = await RamDrive.load(
+        {
+          ctx: this.ctx,
+          dataRoot,
+          mapId,
+          mode,
+          options: this.sessionOptions,
+          modules,
+          lane: {
+            spawn: this.startPoint(world, 0),
+            yaw: this.spawnYaw(0),
+          },
+          robotModel: () => this.robotModel,
+          legsFor: (s) => this.legsFor?.(s) ?? null,
+          stopRecording: () => this.record(false, false),
+          lastRun: () => this.lastRecording,
+          onPlaying: (on) => this.showCinematic(on),
+          wake: () => this.wake(),
+        },
+        chassisId
+      );
+      if (this.disposed) {
+        this.ram.dispose();
+        return;
+      }
+    }
+    this.session = this.newSession(this.sessionOptions);
     this.input.lookAt(this.spawnYaw(this.spawnIndex));
     if (model && this.session.robot.meshPose) {
       this.robotModel = new RobotModel(model, options.hitboxes);
       this.ctx.scene.add(this.robotModel.group);
+      this.ram?.dress(this.robotModel);
       if (legs)
         await this.loadLegs(
           this.robotModel,
@@ -527,6 +568,29 @@ export class DriveMode {
     this.capsuleMesh.group.visible = true;
     this.lastFrame = null;
     if (options.record) this.record(true);
+    if (options.cinematicDemo) await this.ram?.playDemo();
+    this.wake();
+  }
+
+  /** A session for these options; with `ram=1`, the ram layer's. */
+  private newSession(options: SessionOptions): MovementSession {
+    return this.ram?.begin(options) ?? new MovementSession(options);
+  }
+
+  /** The run as recorded so far, with the ram layer's part. */
+  private finishedRun(recorder: RunRecorder): DriveRecording {
+    return this.ram?.finish(recorder.finish()) ?? recorder.finish();
+  }
+
+  /** Hand the scene to the cinematic, or take it back. */
+  private showCinematic(on: boolean): void {
+    if (on && this.input.locked) document.exitPointerLock();
+    this.capsuleMesh.group.visible = !on;
+    this.aimMarker.group.visible = false;
+    this.ctx.setGrid(!on && this.grid);
+    this.ctx.setCinematic(on);
+    this.lastFrame = null;
+    this.ctx.camera.up.set(0, 1, 0);
     this.wake();
   }
 
@@ -544,7 +608,8 @@ export class DriveMode {
       const recorder = this.recorder;
       if (!recorder) return null;
       this.recorder = null;
-      const run = recorder.finish();
+      const run = this.finishedRun(recorder);
+      this.ram?.stopRecording();
       this.lastRecording = run;
       if (download) downloadRecording(run);
       this.wake();
@@ -553,13 +618,14 @@ export class DriveMode {
     if (this.recorder) return null;
     const index = this.spawnIndex;
     const yaw = this.spawnYaw(index);
-    const session = new MovementSession({
+    const session = this.newSession({
       ...base,
       spawn: this.startPoint(world, index),
       spawnYaw: yaw,
       tierOverride: old.tier,
       cameraRig: old.cameraRigKind,
     });
+    this.ram?.startRecording();
     this.session = session;
     if (this.legsFor) this.legs = this.legsFor(session);
     this.input.lookAt(yaw);
@@ -643,7 +709,8 @@ export class DriveMode {
     this.spawnIndex = index;
     const yaw = this.spawnYaw(index);
     const location = this.startPoint(world, index);
-    session.respawnAt(location, yaw);
+    if (this.ram) this.ram.respawnAt(location, yaw);
+    else session.respawnAt(location, yaw);
     this.legs?.reset();
     this.recorder?.event({ kind: 'respawn', location, yaw });
     this.input.lookAt(yaw);
@@ -691,7 +758,13 @@ export class DriveMode {
     }));
     this.legsFor = (s) => {
       if (!('feet' in ref))
-        return new RobotWheels({ robot: s.robot, program, bones });
+        return new RobotWheels({
+          robot: s.robot,
+          program,
+          bones,
+          // A ram run is drawn again by the cinematic: the same each time.
+          random: this.ram ? () => 0.25 : undefined,
+        });
       const pose = s.robot.meshPose;
       if (!(pose instanceof MeshPose))
         throw new Error('the legs need the mesh pose');
@@ -770,6 +843,7 @@ export class DriveMode {
   /** Step and draw; the viewer calls this on every 3D frame while driving
    * and asks for another frame when it returns true. */
   frame(now: number): boolean {
+    if (this.ram?.playing) return this.ram.playFrame(now);
     const frameSeconds =
       this.lastFrame === null ? 0 : (now - this.lastFrame) / 1000;
     const frameMs = this.lastFrame === null ? 0 : now - this.lastFrame;
@@ -788,6 +862,7 @@ export class DriveMode {
             jump: false,
             dash: false,
             repulsor: false,
+            ram: false,
           };
     // Z, as the game's player input: before the movement tick, once a frame.
     const shoulder = this.shoulderTrigger.tick(
@@ -800,7 +875,9 @@ export class DriveMode {
     } else if (shoulder === 'switchRig') this.toggleCameraRig();
     if (this.start.options.fullFuel)
       session.robot.fuel.value = session.robot.fuel.maxValue;
-    const result = session.update(frameSeconds, input);
+    const result = this.ram
+      ? this.ram.update(frameSeconds, input)
+      : session.update(frameSeconds, input);
     this.recorder?.frame(now, frameSeconds, input, session, result);
     if (result.fellOutOfWorld) this.fellOutOfWorld++;
     this.lastFrameStats = result;
@@ -829,8 +906,13 @@ export class DriveMode {
         // The legs' traces are not the movement's.
         this.world?.takeStats();
       }
-      this.robotModel.update(pose, sub(center, m.location));
+      this.robotModel.update(
+        pose,
+        sub(center, m.location),
+        this.ram?.bodySize(foot)
+      );
     }
+    this.ram?.draw(frameSeconds);
     this.capsuleMesh.update(
       center,
       m.isFalling(),
@@ -840,6 +922,7 @@ export class DriveMode {
     // The game's camera at the drawn location (between fixed steps it
     // differs from the one the aim was traced from).
     placeRigCamera(this.ctx.camera, session.view(center, input));
+    this.ram?.shake(this.ctx.camera);
     this.aimMarker.update(session.lastAim, center, this.overlay.detailsShown);
 
     const robot = session.robot;
@@ -982,6 +1065,8 @@ export class DriveMode {
     this.ctx.camera.updateProjectionMatrix();
     this.boundaryMesh?.dispose();
     this.boundaryMesh = null;
+    this.ram?.dispose();
+    this.ram = null;
     this.robotModel?.dispose();
     this.robotModel = null;
     this.legs = null;
