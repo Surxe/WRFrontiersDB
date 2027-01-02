@@ -8,9 +8,8 @@
  * No weapon is rotated by its mount, and no hardpoint needs a correction (see
  * docs/weapon_mount_findings.md and the model-correction skill).
  */
-import { Matrix4, Vector3 } from 'three';
+import { Matrix4 } from 'three';
 import { boneWorlds, multiply, rotatorMatrix, translationMatrix } from './math';
-import { meshBounds } from './mesh';
 import { kindOfModule } from '../build/classify';
 import { refToId } from '../../../utils/object_reference';
 import {
@@ -122,24 +121,6 @@ function renderModelId(
   return modelIdForModule(moduleId, tables, side);
 }
 
-/** World matrix of a mount bone in the parent's MESH (component) space. Some
- * exported skeletons bake the module's mount height into the root bone while
- * the mesh stays root-relative; using the baked (full) bone world for a child
- * mount then re-adds that height at every chain level (shoulders 2x, weapons
- * 3x). Pick whichever of the full or root-at-origin bone world lands inside
- * the parent mesh -- the space the child must align with. */
-function mountBoneFrame(model: ModuleModel, boneName: string): Matrix4 | null {
-  const index = model.bones.findIndex((bone) => bone.name === boneName);
-  if (index < 0) return null;
-  const full = boneWorlds(model.bones)[index];
-  const bounds = meshBounds(model);
-  if (bounds.isEmpty()) return full;
-  const atOrigin = boneWorlds(model.bones, true)[index];
-  const distance = (m: Matrix4): number =>
-    bounds.distanceToPoint(new Vector3().setFromMatrixPosition(m));
-  return distance(atOrigin) < distance(full) ? atOrigin : full;
-}
-
 /** Frame of the socket a child mounts into, in the parent model's space. */
 function socketFrame(model: ModuleModel, socketName: string): Matrix4 | null {
   // The torso mounts at the chassis's `Root` socket, but attaches to its
@@ -147,7 +128,8 @@ function socketFrame(model: ModuleModel, socketName: string): Matrix4 | null {
   const boneName = socketName === TORSO_SOCKET ? TORSO_MOUNT_BONE : socketName;
   const socket = model.sockets.find((s) => s.name === boneName);
   if (socket) return rotatorMatrix(socket.rot, socket.loc);
-  return mountBoneFrame(model, boneName);
+  const bone = model.bones.findIndex(({ name }) => name === boneName);
+  return boneWorlds(model.bones)[bone] ?? null;
 }
 
 /** The mount way of the socket `entry` sits in: the socket's own, with

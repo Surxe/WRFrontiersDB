@@ -23,7 +23,6 @@ import {
 } from '../../src/scripts/movement/math/transform';
 import { vec } from '../../src/scripts/movement/math/vec';
 import { hitboxPrimitives } from '../../src/scripts/robot/model/hitbox';
-import { boneWorlds } from '../../src/scripts/robot/model/math';
 import type { ModuleModel } from '../../src/types/model';
 import { legRig, modelOf, onePerRig, rigFrames } from './support/rig_frames';
 
@@ -80,6 +79,12 @@ describe.each(CHASSIS)('the drawn hitboxes of %s', (name) => {
   // Where they start, before they get bones: as on the robot pages.
   const rigid = drawnCentres(robot);
   robot.useBones(rig.referencePose);
+
+  it('stand on the reference pose, root and all, without bones', () => {
+    expect(furthest(rigid, bodies(model, rig.referencePose))).toBeLessThan(
+      1e-2
+    );
+  });
 
   it('stand as on the robot pages without bones', () => {
     const page = hitboxPrimitives(model, new Matrix4()).map(({ m }) =>
@@ -156,19 +161,6 @@ describe('the drawn hitboxes', () => {
 });
 
 describe('hitboxPrimitives', () => {
-  it('takes the reference pose with the root at the origin by default', () => {
-    // The robot pages': Artemis's root is 10 cm up, and is left out.
-    const model = modelOf(id('Artemis'));
-    const world = new Matrix4().makeTranslation(1, 2, 3);
-    const given = hitboxPrimitives(model, world);
-    expect(given).toEqual(
-      hitboxPrimitives(model, world, boneWorlds(model.bones, true))
-    );
-    expect(given).not.toEqual(
-      hitboxPrimitives(model, world, boneWorlds(model.bones))
-    );
-  });
-
   it('carries the posed bones with the mesh pose', () => {
     const { model, rig, poses } = setup('Kumo');
     const skeleton = new PosedSkeleton(rig.referencePose);

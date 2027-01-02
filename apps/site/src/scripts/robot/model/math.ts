@@ -53,26 +53,17 @@ function boneLocal(bone: Bone): Matrix4 {
 }
 
 /**
- * Reference-pose world matrix of every bone.
+ * Reference-pose matrix of every bone in the mesh's component space.
  *
- * With `rootAtOrigin`, root bones are forced to identity, giving the mesh's
- * component space. Some skeletons (e.g. the Alpha torso) bake the module's
- * mount height into the root bone while the mesh stays root-relative, so
- * hitboxes, which ride the mesh, must use this normalized frame or they get
- * lifted twice. Mount resolution (socket frames) must NOT normalize: it uses
- * the skeleton frame the child module attaches to.
+ * The root bone counts, offset and scale: UE puts each physics body at its
+ * bone's component-space transform (UpdateKinematicBonesToAnim), and some
+ * roots are not identity (Pulsar's is scaled 1.22, Anansi's chassis's 0.9).
  */
-export function boneWorlds(
-  bones: readonly Bone[],
-  rootAtOrigin = false
-): Matrix4[] {
+export function boneWorlds(bones: readonly Bone[]): Matrix4[] {
   const worlds: Matrix4[] = [];
   for (const bone of bones) {
-    if (bone.parent < 0) {
-      worlds.push(rootAtOrigin ? new Matrix4() : boneLocal(bone));
-    } else {
-      worlds.push(multiply(worlds[bone.parent], boneLocal(bone)));
-    }
+    const local = boneLocal(bone);
+    worlds.push(bone.parent < 0 ? local : multiply(worlds[bone.parent], local));
   }
   return worlds;
 }

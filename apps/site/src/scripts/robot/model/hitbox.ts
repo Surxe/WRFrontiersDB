@@ -31,12 +31,11 @@ export type HitboxPrimitive = PrimitiveBase &
   );
 
 /** `bones`: each bone's matrix in the mesh's component space. By default the
- * reference pose, with the root at the origin; drive mode passes the posed
- * bones. */
+ * reference pose; drive mode passes the posed bones. */
 export function hitboxPrimitives(
   model: ModuleModel,
   world: Matrix4,
-  bones: readonly Matrix4[] = boneWorlds(model.bones, true)
+  bones: readonly Matrix4[] = boneWorlds(model.bones)
 ): HitboxPrimitive[] {
   const boneWorld = (bone: number): Matrix4 =>
     multiply(world, bones[bone] ?? new Matrix4());
