@@ -123,7 +123,7 @@ The UE4SS log is `UE4SS.log` in `<game-dir>/13_2017027/WRFrontiers/Binaries/Win6
   `FText_Constructor.lua` signature in `src/wrfdb_mapper/ue4ss.py` needs
   re-deriving.
 - UE4SS log shows `Engine version is not supported` — the pinned UE4SS
-  `experimental-latest` build predates the game's engine version; update it.
+  release predates the game's engine version; raise the Exporter's `UE4SS_RELEASE`.
 
 ## Tests
 

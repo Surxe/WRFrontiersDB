@@ -277,6 +277,16 @@ OPTIONS_SCHEMA = {
         "links": {"Releases": "https://github.com/Surxe/WRFrontiersDB-CUE4Parse/releases"},
         "depends_on": ["SHOULD_EXPORT"],
     },
+    "UE4SS_RELEASE": {
+        "env": "UE4SS_RELEASE",
+        "arg": "--ue4ss-release",
+        "type": str,
+        "default": "v4.0.0",
+        "section": "Exporter",
+        "help": "Forwarded to the Exporter: RE-UE4SS release tag to install, for the mapper.",
+        "links": {"Releases": "https://github.com/UE4SS-RE/RE-UE4SS/releases"},
+        "depends_on": ["SHOULD_EXPORT"],
+    },
     "SHOULD_DOWNLOAD_STEAM_GAME": {
         "env": "SHOULD_DOWNLOAD_STEAM_GAME",
         "arg": "--should-download-steam-game",

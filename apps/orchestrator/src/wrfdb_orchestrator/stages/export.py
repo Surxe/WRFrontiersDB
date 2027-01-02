@@ -40,6 +40,8 @@ def run(options, repos: Repos, game_version: str, runlog: RunLogger) -> int:
         b(options.force_download_dependencies),
         "--batch-export-release",
         options.batch_export_release,
+        "--ue4ss-release",
+        options.ue4ss_release,
         "--batch-export-memory-max",
         options.batch_export_memory_max,
         "--force-steam-download",

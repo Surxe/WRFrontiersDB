@@ -30,6 +30,7 @@ def _options(**over):
         should_export_textures=False,
         force_download_dependencies=False,
         batch_export_release="latest",
+        ue4ss_release="v4.0.0",
         batch_export_memory_max="1536M",
         force_steam_download=False,
         force_get_mapper=False,
@@ -74,6 +75,7 @@ class StageCommandTests(unittest.TestCase):
     def test_export_forwards_release_and_memory_cap(self):
         cmd = self._cmd(export_stage, _options(batch_export_memory_max="2G"))
         self.assertEqual(_arg(cmd, "--batch-export-release"), "latest")
+        self.assertEqual(_arg(cmd, "--ue4ss-release"), "v4.0.0")
         self.assertEqual(_arg(cmd, "--batch-export-memory-max"), "2G")
         self.assertEqual(_arg(cmd, "--output-data-dir"), "/wrf/data/exports/2026-10-06")
         # The export writes the maps itself; no map or texture flags are forwarded.

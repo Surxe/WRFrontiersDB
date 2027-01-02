@@ -554,14 +554,13 @@ def install_depot_downloader(output_path: Optional[Union[str, Path]] = None, for
         dm.cleanup_temp_files()
 
 
-def install_ue4ss(output_path: Optional[Union[str, Path]] = None, force: bool = False) -> bool:
+def install_ue4ss(release: str, output_path: Optional[Union[str, Path]] = None, force: bool = False) -> bool:
     """
-    Install UE4SS (RE-UE4SS) dependency from the experimental-latest GitHub release.
+    Install UE4SS (RE-UE4SS) dependency from its GitHub release.
 
-    The experimental build supports UE5.4 while the stable v3.0.1 only goes up to
-    UE5.3 (WRFrontiers is UE5.4).
+    WRFrontiers is UE5.4, which needs v4.0.0 or later.
 
-    Zip layout: the experimental zip ships dwmapi.dll (the proxy loader) at its
+    Zip layout: the zip ships dwmapi.dll (the proxy loader) at its
     root plus a "ue4ss/" subdirectory containing UE4SS.dll, Mods/ and the
     settings ini.  We extract to a temp dir and assemble a flat staging dir at
     src/mapper/ue4ss/ containing everything deploy() needs:
@@ -570,6 +569,7 @@ def install_ue4ss(output_path: Optional[Union[str, Path]] = None, force: bool = 
         src/mapper/ue4ss/Mods/, UE4SS-settings.ini, ...
 
     Args:
+        release (str): Release tag to install.
         output_path (str, optional): Staging directory. Defaults to src/mapper/ue4ss/
         force (bool): Force download even if same version exists
     """
@@ -579,9 +579,12 @@ def install_ue4ss(output_path: Optional[Union[str, Path]] = None, force: bool = 
     output_path = Path(output_path)
 
     # Skip if already installed at the target version (unless forced)
-    version_file = output_path / "version.txt"
     dm = DependencyManager()
     try:
+        if not force and dm._get_installed_version(output_path) == release:
+            logger.info(f"UE4SS {release} already installed. Skipping download.")
+            return True
+
         # Extract into a temp dir, then assemble the staging dir from it
         stage_temp = dm.temp_dir / "ue4ss_stage"
         if stage_temp.exists():
@@ -595,7 +598,7 @@ def install_ue4ss(output_path: Optional[Union[str, Path]] = None, force: bool = 
             output_path=stage_temp,
             executable_name=None,
             force=force,
-            release_tag="experimental-latest",
+            release_tag=release,
         )
         if not result:
             return False
@@ -623,25 +626,21 @@ def install_ue4ss(output_path: Optional[Union[str, Path]] = None, force: bool = 
             return False
         shutil.move(str(proxy_src), str(output_path / "dwmapi.dll"))
 
-        # Record the installed version
-        try:
-            version = (stage_temp / "version.txt").read_text().strip()
-            if version:
-                version_file.write_text(version)
-        except Exception:
-            pass
+        # Last, so that an install that stopped halfway is not taken for a complete one
+        dm._write_version_file(output_path, release)
 
-        logger.info(f"UE4SS staged at {output_path}")
+        logger.info(f"UE4SS {release} staged at {output_path}")
         return True
     finally:
         dm.cleanup_temp_files()
 
 
-def main(force_download: bool = False, batch_export_release: str = "latest") -> bool:
+def main(ue4ss_release: str, force_download: bool = False, batch_export_release: str = "latest") -> bool:
     """
     Main function to install all dependencies.
 
     Args:
+        ue4ss_release (str): RE-UE4SS release tag to install.
         force_download (bool): Force download even if same version exists
         batch_export_release (str): WRFrontiersDB-CUE4Parse release tag to install ("latest" or a
             specific tag to pin).
@@ -659,7 +658,9 @@ def main(force_download: bool = False, batch_export_release: str = "latest") -> 
 
         # Install UE4SS
         logger.info("Installing UE4SS (mapper dependency)...")
-        install_ue4ss(force=force_download)
+        if not install_ue4ss(ue4ss_release, force=force_download):
+            logger.error("Failed to install UE4SS")
+            return False
 
         logger.success("All dependencies installed successfully!")
 
@@ -668,7 +669,3 @@ def main(force_download: bool = False, batch_export_release: str = "latest") -> 
         return False
 
     return True
-
-
-if __name__ == "__main__":
-    main()

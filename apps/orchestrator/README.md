@@ -477,6 +477,12 @@ so names it suggests aren't saved; persistent annotations need a Ghidra
   - Depends on: `SHOULD_EXPORT`
   - [Releases](https://github.com/Surxe/WRFrontiersDB-CUE4Parse/releases)
 
+* **UE4SS_RELEASE** - Forwarded to the Exporter: RE-UE4SS release tag to install, for the mapper.
+  - Default: `"v4.0.0"`
+  - Command line: `--ue4ss-release`
+  - Depends on: `SHOULD_EXPORT`
+  - [Releases](https://github.com/UE4SS-RE/RE-UE4SS/releases)
+
 * **SHOULD_DOWNLOAD_STEAM_GAME** - Forwarded to the Exporter: download/update the game via DepotDownloader.
   - Default: `"false"`
   - Command line: `--should-download-steam-game`
