@@ -27,6 +27,8 @@ interface Jump {
   grounded: boolean;
   /** `+0x148`: the mode it started in. */
   mode: LegMode;
+  /** `+0x13d`: its jets have burst. */
+  burst: boolean;
 }
 
 /** `+0x130`: the age over the duration. */
@@ -44,14 +46,30 @@ export class LegJumps {
   }
 
   start(settings: JumpSettings, mode: LegMode): void {
-    this.list.push({ settings, age: 0, grounded: mode !== 'air', mode });
+    this.list.push({
+      settings,
+      age: 0,
+      grounded: mode !== 'air',
+      mode,
+      burst: false,
+    });
   }
 
-  update(dt: number): void {
-    for (const jump of this.list) jump.age = f32(jump.age + dt);
+  /** Whether a jump's jets burst this update, and whether one ended. */
+  update(dt: number): { burst: boolean; ended: boolean } {
+    let burst = false;
+    for (const jump of this.list) {
+      jump.age = f32(jump.age + dt);
+      if (jump.burst || progress(jump) <= f32(jump.settings.burstRatio))
+        continue;
+      jump.burst = true;
+      burst = true;
+    }
+    const before = this.list.length;
     this.list = this.list.filter(
       (jump) => jump.age < f32(jump.settings.turnOffTime)
     );
+    return { burst, ended: this.list.length < before };
   }
 
   get active(): boolean {
@@ -60,13 +78,6 @@ export class LegJumps {
 
   private get newest(): Jump | undefined {
     return this.list[this.list.length - 1];
-  }
-
-  /** Time since the newest jump's burst, s; null before it. */
-  get sinceBurst(): number | null {
-    const jump = this.newest;
-    if (!jump || progress(jump) <= f32(jump.settings.burstRatio)) return null;
-    return jump.age - jump.settings.duration * jump.settings.burstRatio;
   }
 
   /** The newest jump's progress, its lift-off progress, and its ratio

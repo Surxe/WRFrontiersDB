@@ -63,12 +63,11 @@ const FAR_SPRING = {
 export class LegAir {
   constructor(private readonly body: LegBody) {}
 
-  /** `sinceJets`: s since the jets last fired. */
-  update(sinceJets: number): void {
+  update(): void {
     const { body } = this;
     for (const foot of [body.stepping, body.standing]) {
       this.aim(foot);
-      this.hang(foot, sinceJets);
+      this.hang(foot);
     }
     body.setPhase(fInterpTo(body.step.phase, 0, body.input.dt, 6), true);
   }
@@ -84,7 +83,7 @@ export class LegAir {
     const right = footSide(foot) > 0;
 
     // The sole faces the hip, or away from where the jets push.
-    const facing = body.jets
+    const facing = body.jets.on
       ? quatUnrotateVector(mesh.Rotation, neg(safeNormal(body.deceleration)))
       : safeNormal(sub(hip, foot.now.Translation));
     const yaw = body.limitYaw(f32(body.moveInput.y * 45), right);
@@ -173,7 +172,7 @@ export class LegAir {
   }
 
   /** `0x1453bb8b0`. */
-  private hang(foot: Foot, sinceJets: number): void {
+  private hang(foot: Foot): void {
     const { body } = this;
     const { legLength, dashProgress } = body;
     const { legs } = body.settings;
@@ -186,7 +185,7 @@ export class LegAir {
 
     const ratio = this.stretch(now, target, hip, axis, dashing);
     const far = footSide(foot) > 0 ? FAR_SPRING.right : FAR_SPRING.left;
-    let place = this.swingInWorld(foot, sinceJets, {
+    let place = this.swingInWorld(foot, {
       stiffness: f32(mix(f32(legs.airFootStiffness), far.stiffness, ratio)),
       damping: f32(mix(f32(legs.airFootDamping), far.damping, ratio)),
     });
@@ -274,12 +273,12 @@ export class LegAir {
    * it and the floor stops it. Returns the place in the mesh's space. */
   private swingInWorld(
     foot: Foot,
-    sinceJets: number,
     spring: { stiffness: number; damping: number }
   ): Vec3 {
     const { body } = this;
     const { legs } = body.settings;
     const power = f32(legs.jetPower);
+    const { sinceBurst } = body.jets;
     const goal = body.toWorld(foot.target.Translation);
     const hip = body.toWorld(body.hip(foot));
     let place = transformPosition(body.previousMesh, foot.now.Translation);
@@ -299,15 +298,16 @@ export class LegAir {
         1,
         1
       );
-      if (sinceJets < legs.jetBurstTime) {
-        const fade = 1 - clamp01(safeDivide(sinceJets, legs.jetBurstTime));
+      if (sinceBurst < legs.jetBurstTime) {
+        const fade = 1 - clamp01(safeDivide(sinceBurst, legs.jetBurstTime));
         place = addScaled(
           place,
           safeNormal(body.deceleration),
           -power * fade * fade * body.random() * 0.5 * dt
         );
       }
-      if (body.jets) place = addScaled(place, UP, body.random() * dt * power);
+      if (body.jets.on)
+        place = addScaled(place, UP, body.random() * dt * power);
       const hit = body.traceWorld(hip, place);
       if (hit)
         place = addScaled(hit.impactPoint, hit.impactNormal, body.footHeight);

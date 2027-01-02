@@ -39,10 +39,10 @@
  *   grid      0 hides the world-space floor grid (10 m lines, metre lines
  *             near; default on: the map is untextured, and a plain floor
  *             shows no motion). Key G toggles it live.
- *   legs      1 steps and poses the legs as the game does: its stepping
+ *   legs      0 draws the legs rigid, in the reference pose. Default: they
+ *             step and pose as in the game: its stepping
  *             (rules/mesh_pose/legs/; the monowheel's wheels:
- *             rules/mesh_pose/wheels/) and the chassis's Control Rig. Off by
- *             default until checked against the recordings.
+ *             rules/mesh_pose/wheels/) and the chassis's Control Rig.
  *   details   1 turns on key H, the developer details: every value with
  *             its source, and the aim marker. Off by default: H does
  *             nothing.
@@ -89,7 +89,7 @@ export interface DriveOptions {
   fullFuel: boolean;
   /** Draw the floor grid (`grid=0` hides it). */
   grid: boolean;
-  /** Step and pose the legs; off draws the reference pose. */
+  /** Step and pose the legs (`legs=0` draws the reference pose). */
   legs: boolean;
   /** Key H toggles the values, their sources and the aim marker. */
   details: boolean;
@@ -138,9 +138,14 @@ function wholeNumber(
   return Number(value);
 }
 
-function flag(params: URLSearchParams, name: string): boolean {
+function flag(
+  params: URLSearchParams,
+  name: string,
+  fallback = false
+): boolean {
   const value = raw(params, name);
-  if (value === null || value === '0') return false;
+  if (value === null) return fallback;
+  if (value === '0') return false;
   if (value === '1') return true;
   throw bad(name, value, 'expected 0 or 1');
 }
@@ -194,8 +199,8 @@ export function readDriveOptions(params: URLSearchParams): DriveOptions {
     boundary: flag(params, 'boundary'),
     sensitivity: positiveNumber(params, 'sens') ?? DEFAULT_SENSITIVITY,
     fullFuel: fuelOption(params),
-    grid: raw(params, 'grid') === null ? true : flag(params, 'grid'),
-    legs: flag(params, 'legs'),
+    grid: flag(params, 'grid', true),
+    legs: flag(params, 'legs', true),
     details: flag(params, 'details'),
     record: flag(params, 'record'),
   };
@@ -219,9 +224,9 @@ export function optionValues(options: DriveOptions): ValueProvenance[] {
       ? [
           {
             name: 'Legs',
-            value: 'legs=1: stepped and posed',
+            value: 'stepped and posed (legs=0: rigid)',
             source: 'finding' as const,
-            note: "the game's leg stepping (USMasterChassisAnimInstance, findings/leg-live-2026-12-12.md; four legs, findings/4l-5-legs-2026-12-31.md) and the chassis's own Control Rig (findings/leg-rigs-2026-12-12.md); on Helios, its wheels' suspension (USMonowheelChassisAnimInstance, findings/mw-4-wheel-anim-2027-01-01.md), without dust, trails and the torso's aim. Not yet checked against the recordings. The hoses are rigid (the game swings them; accepted, Ethan 2026-12-12), the hitboxes stay in the reference pose, the torso's turn against the legs is not passed to the rig, and every floor counts as a plain one (no surface types in the export). Angler, Artemis, Garuda, Heike, Hitcher, Mercury, Mesa and Wyrm draw their feet 9 to 41 cm off, Anansi, Nipper, Norna and Spire 27 to 100, and Alpha its pelvis 250 cm high: their own rigs do that",
+            note: "the game's leg stepping (USMasterChassisAnimInstance, findings/leg-live-2026-12-12.md; four legs, findings/4l-5-legs-2026-12-31.md) and the chassis's own Control Rig (findings/leg-rigs-2026-12-12.md); on Helios, its wheels' suspension (USMonowheelChassisAnimInstance, findings/mw-4-wheel-anim-2027-01-01.md), without dust, trails and the torso's aim. Compared with the recordings by eye; after a landing the feet hang until the robot walks, which the game's do not (findings/leg-live-checks-2026-12-14.md). The hoses are rigid (the game swings them; accepted, Ethan 2026-12-12), the hitboxes stay in the reference pose, the torso's turn against the legs is not passed to the rig, and every floor counts as a plain one (no surface types in the export). Angler, Artemis, Garuda, Heike, Hitcher, Mercury, Mesa and Wyrm draw their feet 9 to 41 cm off, Anansi, Nipper, Norna and Spire 27 to 100, and Alpha its pelvis 250 cm high: their own rigs do that",
           },
         ]
       : []),

@@ -49,13 +49,18 @@ export class RobotLegs {
     this.rig.setTrace((start, end, radius) =>
       this.stepping.body.touch(start, end, radius)
     );
-    const { jetpack, glide } = robot;
+    const { jetpack, glide, dash, vault } = robot;
+    const jetsOn = () => this.stepping.setJets(true);
+    const jetsOff = () => this.stepping.setJets(false);
     if (jetpack) {
       const before = jetpack.onJumpStarted;
       jetpack.onJumpStarted = () => {
         before?.();
         this.stepping.jumpStarted();
       };
+      jetpack.onJumpEnded = jetsOff;
+      jetpack.onFlyStarted = jetsOn;
+      jetpack.onFlyEnded = jetsOff;
     }
     if (glide) {
       const before = glide.onJumpStarted;
@@ -63,6 +68,12 @@ export class RobotLegs {
         before?.(inAir);
         this.stepping.jumpStarted();
       };
+      glide.onEnded = jetsOff;
+    }
+    for (const ability of [dash, vault]) {
+      if (!ability) continue;
+      ability.onStarted = jetsOn;
+      ability.onEnded = jetsOff;
     }
   }
 
@@ -104,7 +115,6 @@ export function legInput(robot: RobotCharacter, dt: number): LegInput {
     velocity: m.velocity,
     moveInput: m.consumedInput,
     walking: m.isMovingOnGround(),
-    thrusting: robot.jetpack?.state === 'fly' || !!robot.vault?.isActive,
     floorNormal: floor.hitResult.normal,
     floorImpactNormal: floor.hitResult.impactNormal,
     walkableFloorZ: m.params.walkableFloorZ,
