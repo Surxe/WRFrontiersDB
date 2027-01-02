@@ -86,19 +86,30 @@ class EmailAlerter:
 
     def send(self, report: RunReport) -> bool:
         """Send the report; return True only if the email was delivered."""
-        message = self._compose(report)
+        return self._send(self._compose(report), "Run-report email")
+
+    def send_text(self, subject: str, body: str) -> bool:
+        """Send a plain-text email; return True only if it was delivered."""
+        message = EmailMessage()
+        message["Subject"] = subject
+        message["From"] = self.config.user
+        message["To"] = self.config.to_addr
+        message.set_content(body)
+        return self._send(message, "Email")
+
+    def _send(self, message: EmailMessage, what: str) -> bool:
         try:
             self._deliver(message)
         except smtplib.SMTPAuthenticationError as exc:
             logger.error(
-                "Run-report email failed: SMTP authentication rejected. Check the "
+                f"{what} failed: SMTP authentication rejected. Check the "
                 f"App Password and 2-Step Verification for {self.config.user}. ({exc})"
             )
             return False
         except (smtplib.SMTPException, OSError) as exc:
-            logger.error(f"Run-report email failed: {exc}")
+            logger.error(f"{what} failed: {exc}")
             return False
-        logger.info(f"Run report emailed to {self.config.to_addr}.")
+        logger.info(f"{what} sent to {self.config.to_addr}.")
         return True
 
     def _compose(self, report: RunReport) -> EmailMessage:

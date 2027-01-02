@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from wrfdb_orchestrator import probe
+from wrfdb_orchestrator import probe, probe_alert
 from wrfdb_orchestrator.probe import ProbeError
 
 GID = "822505689140754553"
@@ -228,6 +228,30 @@ class MainTest(FakeDepotDownloaderMixin, unittest.TestCase):
         self.set_behaviour("fail")
         self.assertEqual(self.run_main(), probe.EXIT_ERROR)
         self.assertEqual(self.read_state()["last_gid"], OLD_GID)
+
+    def test_failures_are_emailed_and_so_is_the_recovery(self):
+        self.write_state(OLD_GID)
+        with mock.patch.object(probe_alert, "send_email", return_value=True) as mock_send:
+            self.set_behaviour("fail")
+            for _ in range(probe_alert.FAILURES_BEFORE_EMAIL - 1):
+                self.run_main()
+            mock_send.assert_not_called()
+            self.set_behaviour("ok")
+            self.run_main("--on-patch-cmd", "false")  # a failed hand-off counts too
+            mock_send.assert_called_once()
+            self.assertIn("starts the pipeline exited 1", mock_send.call_args.args[1])
+            self.assertEqual(self.run_main(), probe.EXIT_UPDATE)
+            self.assertIn("works again", mock_send.call_args.args[0])
+
+    def test_a_refused_password_is_emailed_at_once(self):
+        self.set_behaviour("login")
+        with (
+            mock.patch.dict(os.environ, {"STEAM_PASSWORD": "wrong one"}),
+            mock.patch.object(probe_alert, "send_email", return_value=True) as mock_send,
+        ):
+            self.assertEqual(self.run_main(), probe.EXIT_ERROR)
+        self.assertIn("by hand", mock_send.call_args.args[1])
+        self.assertNotIn("wrong one", mock_send.call_args.args[1])
 
 
 if __name__ == "__main__":

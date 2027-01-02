@@ -61,7 +61,7 @@ to publish.
   | A timer stops firing | no run, so no report |
   | The bot or the API crashes and does not restart | they have no "run" to report on |
   | The tunnel drops | same |
-  | The update probe is broken and sees no patches | a quiet probe and a broken probe look the same |
+  | The update probe is broken and sees no patches | a quiet probe and a broken probe look the same. *Since 2027-01-01 a probe that fails does send one (G-0024-1)* |
   | The news feed changes format so the discount post is not recognised | a quiet poll sends nothing by design (ADR-0017, G-0017-7). A change that breaks only the item list does report (seen 2026-11-06) |
   | Email sending itself fails | the report is the thing that failed |
   | A backup stops happening | ADR-0023, G-0023-3 |
@@ -87,6 +87,11 @@ call.
 **Defaulted 2026-12-08:** Add the staleness rule, not a daily email: the pipeline
 reports when no patch has been seen for longer than the longest gap on record, or no
 discount week for more than ten days.
+
+**Added 2027-01-01:** The update probe emails when it fails 6 times in a row (about 2 hours),
+or at once when only a login by hand can help. From 2026-12-15 to 2026-12-22 it had failed
+for a week without a word. The staleness rule is still to be built: it also covers a probe
+that does not run, or that succeeds and sees nothing.
 
 ### G-0024-2. What the new run report contains
 
