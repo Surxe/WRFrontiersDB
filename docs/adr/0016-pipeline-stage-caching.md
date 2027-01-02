@@ -233,6 +233,12 @@ plus the outputs named in the lockfiles uploaded next to the two most recent kep
 databases (ADR-0015). Whether `dvc gc` prunes the run cache is checked at
 implementation; if it does not, run-cache records older than 30 days are removed by age.
 
+*Implemented 2027-01-01* (`wrfdb_orchestrator.workspace clean`), with one change. `dvc gc` does
+not prune the run cache. Records are removed when their outputs are gone from the cache, not by
+age: an export can stay in use for longer than 30 days, and staging finds it through its record.
+What made a release is kept as `work/release-<id>`, a folder that DVC takes for a workspace, so
+`--projects` can name it. Promotion has to call `record_release`.
+
 ### G-0016-4. How fast the cache grows
 
 - **Kind:** verification
@@ -278,6 +284,19 @@ twice on the same inputs and comparing would settle it.
 build time, which is in `meta` and in the prediction.
 
 The image conversion too: two runs over all images gave the same bytes, with one Pillow version.
+
+*Measured 2027-01-01, the parse:* two runs on the 2026-11-05 export, the second with an empty map
+cook cache, gave the same bytes in all 1,119 files.
+
+The mapper gives the same bytes since its fix of 2027-01-01
+(`docs/research/2027-01-usmap-bytes.md`, pull request 95).
+
+*The export does not*, measured 2027-01-01 by comparing two whole exports of one build (63,692
+files): 37 differ. 25 are in `blueprint-decompiled/`, where the decompiler's threads share static
+fields; the parse stage does not depend on that folder. The other 12 are each map's
+`scene.json`, which holds the time of the export. So an export that is run again always re-runs
+the parse; the Parser ignores that time, so its output is the same and the later stages do not
+run. Both are in WRFrontiersDB-CUE4Parse. Leaving the time out there would save the parse.
 
 ### G-0016-6. Every dependency upgrade re-runs the export
 
@@ -327,6 +346,10 @@ folder has no output for it. That must never affect what production is serving: 
 live database has to be a separate promoted copy, not the stage's output path
 (ADR-0015, G-0015-7).
 
+**Resolved 2027-01-01:** confirmed, and a test holds it
+(`apps/orchestrator/tests/test_workspace.py`). The next run makes the output again. The copy is
+promotion's job (G-0015-7). A copy, not a hard link to the output, which is a link into the cache.
+
 ### G-0016-9. Tool housekeeping
 
 - **Kind:** action
@@ -349,6 +372,19 @@ and decide whether DVC's own lock is enough or the machine-wide pipeline lock
 - **Locking:** every DVC command that changes a workspace or the cache, `dvc gc`
   included, runs under the machine-wide pipeline lock (ADR-0008, decision 7). DVC's own
   lock is not relied on, because three workspaces share one cache.
+
+**Resolved 2027-01-01:** done, in `.dvc/config`, `dvc.yaml`, `params.yaml` and
+`wrfdb_orchestrator.workspace`, which takes the lock, `<WRF_ROOT>/pipeline.lock`. Found on the way:
+
+- The stages' options can also come from environment variables, which DVC does not see. A stage
+  therefore gets only a short list of the caller's.
+- Python's `__pycache__` folders count as a change of a code folder. The stages keep theirs
+  elsewhere, and the runner removes those it finds. An image should not have any.
+- DVC keeps its memory of file hashes in `/var/tmp`, which a container loses. It is on the volume.
+- The whole chain ran through it on the 2026-11-05 build, except the mapper: about 7 minutes, and
+  4 seconds when nothing had changed.
+- Left for the Dockerfiles (phase 3): the commands that start the Exporter's and the mapper's own
+  images, and the base image digests as parameters (ADR-0026, decision 5).
 
 ## References
 

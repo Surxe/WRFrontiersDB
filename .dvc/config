@@ -1,0 +1,10 @@
+# The settings of every workspace (ADR-0016, G-0016-9); the runner copies this file into each.
+[core]
+    no_scm = true
+    analytics = false
+    check_update = false
+[cache]
+    # From <WRF_ROOT>/work/<workspace>/.dvc to <WRF_ROOT>/dvc-cache.
+    dir = ../../../dvc-cache
+    type = "hardlink,copy"
+    shared = group

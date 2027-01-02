@@ -25,6 +25,7 @@ from pathlib import Path
 from optionsconfig import init_options, ArgumentWriter, Options
 import traceback
 from wrfdb_exporter.dependency_manager import main as dependency_main
+from wrfdb_exporter.options_schema import OPTIONS_SCHEMA
 from wrfdb_exporter.paths import LOGS_DIR, UE4SS_DIR
 
 
@@ -337,7 +338,7 @@ def main(args: Namespace, log_file: str | Path) -> bool:
         temp_logger.info("=" * 80)
 
         # Initialize options with provided arguments
-        options = init_options(args=args, log_file=log_file)
+        options = init_options(args=args, log_file=log_file, schema=OPTIONS_SCHEMA)
         global logger
         from optionsconfig import logger
 
@@ -458,7 +459,7 @@ Quick Examples:
         """,
     )
 
-    argument_writer = ArgumentWriter()
+    argument_writer = ArgumentWriter(schema=OPTIONS_SCHEMA)  # else only found from this app's folder
     argument_writer.add_arguments(parser)
     args = parser.parse_args()
     log_file = get_log_file_path(args)

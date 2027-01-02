@@ -1,0 +1,24 @@
+# What the stages in dvc.yaml are run with. A stage runs again when one of its own changes.
+
+# Exact tags: DVC cannot see what "latest" stands for.
+cue4parse_release: v2.1.0
+ue4ss_release: v4.0.0
+
+# Raise one to run a stage again although nothing it declares has changed, in every workspace.
+# It is the way out when an input turns out not to be declared.
+again:
+  mapper: 1
+  export: 1
+  parse: 1
+  images: 1
+  database: 1
+
+# Filled in for each run by wrfdb_orchestrator.workspace.
+run:
+  code_dir:
+  python:
+  manifest_id:
+  buildid:
+  patch_utc:
+  release:
+  code_version:

@@ -23,6 +23,7 @@ beside it; edit only the latter. Skills are in `.claude/skills/`, for every app.
 | `packages/common`      | Settings, secrets, log redaction, slugs, names, state, opening the database     |
 | `packages/models`      | Models of the Parser's objects, page routes, data release id                    |
 | `packages/types`       | TypeScript types and OpenAPI, generated from the models; not used yet           |
+| `dvc.yaml`, `params.yaml` | The stages of the new pipeline; not used yet (`apps/orchestrator/README.md`) |
 | `docs/`                | Decision records and the plan. What is being done now: `docs/migration-plan.md` |
 
 Only `apps/db-build` and `apps/textures` use the packages yet; the other apps switch during the migration.

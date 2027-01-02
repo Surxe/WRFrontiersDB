@@ -89,10 +89,10 @@ class PathFilterTests(unittest.TestCase):
             if app not in NO_PYTHON:
                 self.assertLessEqual(FILTERS["_python"], FILTERS[app])
 
-    def test_every_literal_path_exists(self):
+    def test_every_path_exists(self):
         """A renamed file would otherwise never match again."""
         for path in set().union(*FILTERS.values()):
-            self.assertTrue((ROOT / path.removesuffix("/**")).exists(), path)
+            self.assertTrue(any(ROOT.glob(path.removesuffix("/**"))), path)
 
     def test_a_hand_dispatch_runs_every_app(self):
         workflow = (ROOT / ".github/workflows/ci.yaml").read_text()

@@ -260,6 +260,22 @@ class TestDepotDownloader(unittest.TestCase):
                     mock_write.assert_called_once_with(new_manifest_id)
 
     @patch("os.path.exists")
+    def test_run_failed_download_leaves_no_marker(self, mock_exists):
+        """The game files are patched in place, so after a failure they are not the old version either."""
+        mock_exists.return_value = True
+        depot = DepotDownloader(
+            wrf_dir=self.wrf_dir, steam_username=self.steam_username, steam_password=self.steam_password, force=False
+        )
+        manifest_file = Path(depot.manifest_path)
+        manifest_file.write_text("123456789")
+
+        with patch.object(depot, "_download", side_effect=RuntimeError("stopped")):
+            with self.assertRaises(RuntimeError):
+                depot.run("987654321")
+
+        self.assertFalse(manifest_file.is_file())
+
+    @patch("os.path.exists")
     def test_run_with_no_manifest_id(self, mock_exists):
         """Test run method when no manifest ID is provided (should get latest)."""
         mock_exists.return_value = True

@@ -36,12 +36,17 @@ news-scraper:
   - *python
   - 'apps/news-scraper/**'
 
-# Its tests check the paths it starts the Exporter and Parser by.
+# Its tests check the paths it starts the Exporter and Parser by, and the pipeline's stages.
 orchestrator:
   - *python
   - 'apps/orchestrator/**'
   - 'apps/exporter/src/wrfdb_exporter/__main__.py'
   - 'apps/parser/src/wrfdb_parser/__main__.py'
+  - 'dvc.yaml'   # compared with the apps' dependencies
+  - 'params.yaml'
+  - '.dvc/**'
+  - 'apps/*/pyproject.toml'
+  - 'packages/*/pyproject.toml'
 
 parser:
   - *python
