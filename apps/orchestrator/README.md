@@ -43,17 +43,18 @@ set -a; . deploy/dev/settings.env; set +a   # where the outputs go
 .venv/bin/python -m wrfdb_orchestrator.workspace release --root "$WRF_ROOT" --profile dev \
     --game-version 2026-12-22 --manifest-id <id> --buildid <id> --patch-utc 2026-12-22T14:59:36Z \
     --code-version "$(git rev-parse HEAD)"
-# or its two steps, without a report: `run` with the same options (and --until <stage>), then:
+# or its steps, without a report: `run` with the same options (and --until <stage>), then:
 .venv/bin/python -m wrfdb_orchestrator.workspace gate --root "$WRF_ROOT" --profile dev
 .venv/bin/python -m wrfdb_orchestrator.workspace store-state --root "$WRF_ROOT" --profile dev
+.venv/bin/python -m wrfdb_orchestrator.workspace promote --root "$WRF_ROOT" --profile dev
 .venv/bin/python -m wrfdb_orchestrator.workspace clean --root "$WRF_ROOT"   # empties the cache of what nothing uses
 ```
 
-- **`release`** runs the stages and the gate, and emails a report whatever the outcome, also when it
-  crashes (ADR-0024, G-0024-2): which stages ran or were reused, the gate's result, the objects and
+- **`release`** runs the stages and the gate, stores the state and promotes, and emails a report
+  whatever the outcome, also when it crashes (ADR-0024, G-0024-2): which stages ran or were reused, the gate's result, the objects and
   the state that changed, and the parse's warnings, marked NEW when production's last parse did not
-  have them. Outside production the subject starts with `[staging]` or `[dev]`. The Site build,
-  `store-state` and the promotion are not part of it yet, so a release that passed is not live.
+  have them. Outside production the subject starts with `[staging]` or `[dev]`. The Site is not
+  part of it yet: it is neither built before the state is stored nor deployed, and the report says so.
 - The report and the logs are in `<WRF_ROOT>/ops/logs/<profile>/<time>/`, for 90 days. A parse's
   log is also kept in `ops/parse-logs/`, for the environments that reuse its output. The email needs
   the secrets of `RunReportSettings` (`packages/common`); without them the report is only written.
@@ -71,13 +72,23 @@ set -a; . deploy/dev/settings.env; set +a   # where the outputs go
   release. If nothing blocks, it stores the database and its `dvc.lock`.
   Otherwise it exits with 1 and prints the command with `--accept <check>`, which is for the
   maintainer only. A blocked run keeps its release id. The Site build is not part of it yet.
-- "Production's release" is its latest one whose state was stored. Before the first there is nothing
+- "Production's release" is the last one promoted, by the record. Before the first there is nothing
   to compare with. Staging and dev compare only the game version, since they count on their own.
 - `store-state` stores the snapshot that the last run made, in the environment's own storage. It is a
-  step of its own because it comes after the Site build. It refuses a candidate that the gate has not
+  step of its own because it comes after the Site build, and it commits the release. It refuses a candidate that the gate has not
   let through, and when production's latest snapshot is no longer the one the run started
   from: run again. Production's latest three are also kept in `<WRF_ROOT>/state-copies`.
-- The databases' store holds `state/` and `dbs/releases/`. It is a folder until there are buckets
+- **`promote`** makes the last committed release the live one, if it is not recorded as promoted yet
+  (`promotion.py`; ADR-0014, G-0014-2). Use it to finish a promotion that failed; the next `release`
+  or `run` does it first too. Every step can be repeated.
+  - Services read `<WRF_ROOT>/promoted/<profile>/current`, a link to the live database beside it.
+    The two before it stay there.
+  - The record is `<WRF_ROOT>/ops/promotions/<profile>.json`, with the accepted checks and by whom.
+  - To go back by hand, repoint the link; only the next release moves it again:
+    `ln -s wrfdb-<release>.sqlite new && mv -T new current`. First make sure that `promote` finds
+    nothing to do, or the retry of an unfinished promotion undoes it.
+- The databases' store holds `state/`, `dbs/releases/` and `dbs/patches/`, the last promoted database
+  of each game version. It is a folder until there are buckets
   (phase 3). To start, copy the state import's snapshot into `databases/production/state/`. Buckets
   need the secrets of `DatabaseStorageSettings` and `ProductionStateSettings` (`packages/common`).
 - `--force <stage>` runs a stage again although nothing changed. If that was needed because an

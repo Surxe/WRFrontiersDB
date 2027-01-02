@@ -129,6 +129,9 @@ of a patch is then always the one kept, with no dependence on a later event.
 **Defaulted 2026-12-08:** The proposed default is adopted: every promotion writes
 `patches/wrfdb-<game version>.sqlite`, overwriting the previous build of that patch.
 
+*Built 2027-01-02.* It is the one thing that storage overwrites (`Storage.replace`), and an upload, not
+a copy within storage as decision 5 says.
+
 ### G-0015-2. Where the counter `n` comes from
 
 - **Kind:** design
@@ -214,6 +217,10 @@ remove the file production is serving.
 DVC's project directory, which is a link to the current file in a `promoted/` folder
 holding the last three. Only promotion writes or deletes in that folder; DVC's clean-up
 touches only the cache and the stage outputs. This also answers G-0016-8.
+
+*Built 2027-01-02* (`wrfdb_orchestrator.promotion`): `<WRF_ROOT>/promoted/<environment>/`, with the
+databases and the link `current`. Services mount that folder. The three are the new one, the one it
+replaces, and the latest other. After a rollback, the one it replaces is the one that was set back to.
 
 ## References
 

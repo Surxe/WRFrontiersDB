@@ -299,6 +299,9 @@ idempotent and retried until it succeeds, and the pipeline records each promotio
 outcome outside git, so the next run knows whether the last committed release is live.
 Since 2026-12-09 "committed" means "whose snapshot was uploaded" (decision 6).
 
+*Built 2027-01-02:* `workspace release` and `workspace run` finish a pending promotion before they
+start; `workspace promote` does only that (ADR-0014, G-0014-2).
+
 ### G-0012-7. Reviewing what the pipeline commits
 
 - **Kind:** decision
