@@ -168,8 +168,8 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
       (ADR-0027). It gets its own image (G-0027-1). Until the cutover the Exporter still
       calls it, and still downloads UE4SS for it. Its DVC stage is in the item above.
 - [x] Exporter: stop passing the Steam password on a command line; decide where the
-      remembered login is kept (G-0022-2). Done 2027-01-01; a real login with it is still to
-      be seen.
+      remembered login is kept (G-0022-2). Done 2027-01-01, for the update probe
+      too (G-0022-11).
 - [ ] Orchestrator: profiles and configurable sinks (ADR-0008; G-0008-10); release ids
       (G-0015-2); the gate (ADR-0014; G-0014-4, G-0014-5, G-0014-6); promotion
       (G-0014-2); state snapshots: load, dump, copies and the empty-state guard (ADR-0012,
