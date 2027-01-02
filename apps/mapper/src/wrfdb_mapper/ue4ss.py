@@ -3,7 +3,7 @@ Deploy UE4SS into the game's Win64 directory so it loads automatically
 via the dwmapi.dll proxy when Wine starts Shipping.exe.
 
 This module:
-  - Copies UE4SS.dll + dwmapi.dll from the staged src/mapper/ue4ss/ dir
+  - Copies UE4SS.dll + dwmapi.dll from the folder they are staged in
     into <win64_dir>/
   - Writes a minimal UE4SS-settings.ini (no GUI, no hot-reload, no cache,
     so the dump fires cleanly before any anti-cheat has time to object)
@@ -19,13 +19,6 @@ from __future__ import annotations  # allow "str | Path" annotations on Python <
 import shutil
 from pathlib import Path
 from loguru import logger
-
-from wrfdb_exporter.paths import UE4SS_DIR
-
-# Staging root populated by dependency_manager.install_ue4ss().
-# install_ue4ss extracts to the *parent* of this dir so that the zip's
-# internal "ue4ss/" prefix lands here correctly.
-_STAGED_DIR = UE4SS_DIR
 
 # The proxy DLL (dwmapi.dll) is shipped separately from the main zip — it comes
 # from the v3.0.1 "legacy_proxy" sub-download.  UE4SS.dll is the main payload.
@@ -128,7 +121,7 @@ _MODS_TXT = "USMapAutoStart : 1\n"
 #
 # If the game is updated and this stops working, re-derive it by:
 #   1. Running the mapper, looking at UE4SS.log for the new base address.
-#   2. Re-running src/mapper/ue4ss_deployer.py --find-ftext (TODO: CLI helper).
+#   2. Searching the new binary for the constructor described above.
 _FTEXT_CONSTRUCTOR_LUA = """\
 -- UE4SS_Signatures/FText_Constructor.lua
 -- Custom AOB for FText::FText(FString&&) in WRFrontiers-Win64-Shipping.exe (UE 5.4).
@@ -173,39 +166,39 @@ end)
 """
 
 
-def _staged_file(name: str) -> Path:
-    return _STAGED_DIR / name
-
-
-def is_staged() -> bool:
+def is_staged(ue4ss_dir: Path) -> bool:
     """Return True if the staged UE4SS dir contains the required DLLs."""
-    return all(_staged_file(n).exists() for n in _REQUIRED_STAGED)
+    return all((ue4ss_dir / n).exists() for n in _REQUIRED_STAGED)
 
 
-def deploy(win64_dir: str | Path) -> None:
+def deploy(win64_dir: str | Path, ue4ss_dir: Path) -> None:
     """
     Deploy UE4SS into ``win64_dir`` (the game's Binaries/Win64 folder).
 
     Args:
         win64_dir: Absolute path to the game's Win64 directory, e.g.
             /srv/dev/wrf/data/steam-download/13_2017027/WRFrontiers/Binaries/Win64
+        ue4ss_dir: The staged UE4SS files, as the Exporter's install_ue4ss leaves them.
 
     Raises:
-        RuntimeError: If the staged UE4SS files are missing (run install_ue4ss first).
+        RuntimeError: If the staged UE4SS files are missing.
         FileNotFoundError: If win64_dir does not exist.
     """
     win64_dir = Path(win64_dir)
     if not win64_dir.is_dir():
         raise FileNotFoundError(f"Win64 dir not found: {win64_dir}")
 
-    if not is_staged():
-        raise RuntimeError(f"UE4SS not staged at {_STAGED_DIR}. Run: python src/dependency_manager.py --install-ue4ss")
+    if not is_staged(ue4ss_dir):
+        raise RuntimeError(
+            f"UE4SS not staged at {ue4ss_dir}. In apps/exporter, run: "
+            "python -m wrfdb_exporter --should-download-dependencies true"
+        )
 
     logger.info(f"Deploying UE4SS to: {win64_dir}")
 
     # Copy DLLs
     for dll_name in _REQUIRED_STAGED:
-        src = _staged_file(dll_name)
+        src = ue4ss_dir / dll_name
         dst = win64_dir / dll_name
         shutil.copy2(src, dst)
         logger.debug(f"Copied {dll_name} -> {dst}")

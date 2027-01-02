@@ -4,20 +4,13 @@ WRF-TLS custom Proton, waits for UE4SS to dump Mappings/*.usmap, then
 terminates the game process.
 
 UE4SS loads automatically via the dwmapi.dll proxy (deployed by
-ue4ss_deployer.deploy()).  Its USMapAutoStart Lua mod calls
+ue4ss.deploy()).  Its USMapAutoStart Lua mod calls
 GenerateMappings() after game-state init and then calls os.exit(0),
 which collapses the Wine process tree so umu-run exits cleanly.
 
 If umu-run does NOT exit on its own (e.g. the Lua mod doesn't reach
 os.exit), we kill the subprocess ourselves once the .usmap file appears
 or the timeout expires.
-
-Required env / options (see options_schema.py):
-  options.steam_game_download_dir  -- root of the DepotDownloader output
-  options.output_mapper_file       -- where to copy the final .usmap
-  options.wine_prefix              -- WINEPREFIX path
-  options.proton_path              -- PROTONPATH path
-  options.headless                 -- launch under gamescope's headless backend (no window)
 """
 
 import os
@@ -29,12 +22,10 @@ from pathlib import Path
 from typing import Optional
 
 from loguru import logger
-from optionsconfig import Options
 
-from wrfdb_exporter.mapper.ue4ss_deployer import deploy as deploy_ue4ss, get_mappings_dir
-from wrfdb_exporter.paths import LOGS_DIR
+from wrfdb_mapper.ue4ss import deploy as deploy_ue4ss, get_mappings_dir
 
-# Relative path from steam_game_download_dir to Win64 directory
+# Relative path from the game's folder to Win64 directory
 _WIN64_REL = os.path.join("13_2017027", "WRFrontiers", "Binaries", "Win64")
 
 # How often (seconds) to check for the .usmap output file
@@ -48,10 +39,6 @@ _DUMP_TIMEOUT = 120
 # sizes the offscreen surface the swapchain targets. Kept small to save VRAM.
 _GAMESCOPE_W = 1280
 _GAMESCOPE_H = 720
-
-
-def _get_win64_dir(options: Options) -> Path:
-    return Path(options.steam_game_download_dir) / _WIN64_REL
 
 
 def _build_launch_cmd(shipping_exe: Path, headless: bool) -> list:
@@ -102,7 +89,7 @@ def _find_usmap(mappings_dir: Path) -> Optional[Path]:
     return files[0] if files else None
 
 
-def _build_env(options: Options) -> dict:
+def _build_env(wine_prefix: Path, proton_dir: Path) -> dict:
     """Build the env-var dict for the launch.
 
     When headless, gamescope injects its own nested display into the child game,
@@ -110,9 +97,9 @@ def _build_env(options: Options) -> dict:
     headless backend). When not headless, the game inherits the ambient DISPLAY.
     """
     env = os.environ.copy()
-    env["WINEPREFIX"] = str(options.wine_prefix)
+    env["WINEPREFIX"] = str(wine_prefix)
     env["GAMEID"] = "0"
-    env["PROTONPATH"] = str(options.proton_path)
+    env["PROTONPATH"] = str(proton_dir)
     # Suppress the GCLay/D3D12 crash path (same as routeA-launch.sh).
     # dwmapi=n,b forces Wine to load our dwmapi.dll proxy (which loads UE4SS)
     # instead of Wine's own built-in dwmapi — without this Wine ignores the file.
@@ -122,57 +109,54 @@ def _build_env(options: Options) -> dict:
     return env
 
 
-def main(options: Options) -> str:
+def make_mapping_file(
+    *,
+    game_dir: Path,
+    output_file: Path,
+    ue4ss_dir: Path,
+    wine_prefix: Path,
+    proton_dir: Path,
+    log_file: Path,
+    headless: bool = True,
+) -> Path:
     """
-    Run the UE4SS mapper pipeline and return the path to the .usmap.
-
-    Does nothing if options.output_mapper_file exists already, unless
-    options.force_get_mapper is set.
+    Launch the game with UE4SS and write its mapping file to output_file, replacing any.
 
     Steps:
     1. Validate game directory exists.
     2. Deploy UE4SS (idempotent).
-    3. Clear any previous Mappings output so we detect a fresh dump.
+    3. Clear any previous dump so we detect a fresh one.
     4. Launch Shipping.exe under umu-run.
-    5. Poll for *.usmap in Mappings/ until it appears or timeout.
+    5. Poll for *.usmap until it appears or timeout.
     6. Kill umu-run (if still alive).
-    7. Copy .usmap to options.output_mapper_file.
+    7. Copy .usmap to output_file.
+
+    Args:
+        game_dir: The game, as DepotDownloader leaves it. UE4SS is deployed into it.
+        output_file: Where to copy the .usmap.
+        ue4ss_dir: The staged UE4SS files.
+        wine_prefix: WINEPREFIX.
+        proton_dir: PROTONPATH, the WRF-TLS custom build.
+        log_file: Gets the launcher's output.
+        headless: Launch under gamescope's headless backend (no window).
 
     Returns:
-        str: Path to the .usmap file at options.output_mapper_file.
+        Path: output_file.
 
     Raises:
         FileNotFoundError: If Shipping.exe or Win64 dir not found.
         TimeoutError: If the .usmap does not appear within _DUMP_TIMEOUT seconds.
         RuntimeError: On any other unrecoverable failure.
     """
-    if os.path.exists(options.output_mapper_file) and not options.force_get_mapper:
-        logger.info(
-            f"Mapper file already exists at {options.output_mapper_file} and FORCE_GET_MAPPER is False. Skipping mapper creation."
-        )
-        return options.output_mapper_file
-
-    # WINE_PREFIX / PROTON_PATH are optional in the schema, so enforce them here: a run
-    # that finds its mapper file needs neither.
-    missing = [
-        name for name, val in (("WINE_PREFIX", options.wine_prefix), ("PROTON_PATH", options.proton_path)) if not val
-    ]
-    if missing:
-        raise ValueError(
-            f"{', '.join(missing)} must be set for the mapper step. See the 'Linux setup' section of the README."
-        )
-
-    win64_dir = _get_win64_dir(options)
+    win64_dir = game_dir / _WIN64_REL
     shipping_exe = win64_dir / "WRFrontiers-Win64-Shipping.exe"
 
     if not shipping_exe.exists():
-        raise FileNotFoundError(
-            f"Shipping.exe not found at: {shipping_exe}\nIs the game downloaded to {options.steam_game_download_dir}?"
-        )
+        raise FileNotFoundError(f"Shipping.exe not found at: {shipping_exe}\nIs the game downloaded to {game_dir}?")
 
     # 1. Deploy UE4SS (copies DLLs + Lua mod, idempotent)
     logger.info("Deploying UE4SS into Win64 directory...")
-    deploy_ue4ss(win64_dir)
+    deploy_ue4ss(win64_dir, ue4ss_dir)
 
     mappings_dir = get_mappings_dir(win64_dir)
 
@@ -185,8 +169,8 @@ def main(options: Options) -> str:
 
     # 3. Build the launch command. When headless, this wraps umu-run in
     # gamescope's headless backend so no window reaches the real desktop.
-    cmd = _build_launch_cmd(shipping_exe, options.headless)
-    if options.headless:
+    cmd = _build_launch_cmd(shipping_exe, headless)
+    if headless:
         logger.info("HEADLESS enabled — launching under gamescope --backend headless.")
     else:
         logger.info("HEADLESS disabled — launching on the current DISPLAY.")
@@ -199,13 +183,12 @@ def main(options: Options) -> str:
         # could fill the ~64KB buffer and deadlock, and its output (gamescope/
         # Proton/Wine/vkd3d/Vulkan errors) is exactly what we need when the dump
         # fails.
-        env = _build_env(options)
-        umu_log_path = LOGS_DIR / "umu-run.log"
-        umu_log_path.parent.mkdir(parents=True, exist_ok=True)
-        umu_log = open(umu_log_path, "w")
+        env = _build_env(wine_prefix, proton_dir)
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        umu_log = open(log_file, "w")
 
         logger.info(f"Launching game: {' '.join(cmd)}")
-        logger.info(f"  launcher output -> {umu_log_path}")
+        logger.info(f"  launcher output -> {log_file}")
         logger.debug(f"  DISPLAY={env.get('DISPLAY', '(inherited/unset)')}")
         logger.debug(f"  WINEPREFIX={env['WINEPREFIX']}")
         logger.debug(f"  PROTONPATH={env['PROTONPATH']}")
@@ -261,12 +244,11 @@ def main(options: Options) -> str:
             )
 
         # 6. Copy to output location
-        out_path = Path(options.output_mapper_file)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(usmap_path, out_path)
-        logger.success(f"USMAP written to: {out_path}")
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(usmap_path, output_file)
+        logger.success(f"USMAP written to: {output_file}")
 
-        return str(out_path)
+        return output_file
     finally:
         # Flush/close the launcher log handle. The launch process itself
         # (gamescope, which owns the umu-run/Wine child tree) is terminated on

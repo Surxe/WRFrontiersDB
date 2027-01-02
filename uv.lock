@@ -9,6 +9,7 @@ members = [
     "wrfdb-common",
     "wrfdb-db-build",
     "wrfdb-exporter",
+    "wrfdb-mapper",
     "wrfdb-models",
     "wrfdb-orchestrator",
     "wrfdb-parser",
@@ -791,6 +792,7 @@ dependencies = [
     { name = "loguru" },
     { name = "optionsconfig" },
     { name = "python-dotenv" },
+    { name = "wrfdb-mapper" },
 ]
 
 [package.metadata]
@@ -798,7 +800,19 @@ requires-dist = [
     { name = "loguru", specifier = "==0.7.3" },
     { name = "optionsconfig", specifier = "==0.5.0" },
     { name = "python-dotenv", specifier = "==1.2.4" },
+    { name = "wrfdb-mapper", editable = "apps/mapper" },
 ]
+
+[[package]]
+name = "wrfdb-mapper"
+version = "0.1.0"
+source = { editable = "apps/mapper" }
+dependencies = [
+    { name = "loguru" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "loguru", specifier = "==0.7.3" }]
 
 [[package]]
 name = "wrfdb-models"

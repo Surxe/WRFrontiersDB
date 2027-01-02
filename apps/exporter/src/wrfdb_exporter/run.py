@@ -25,6 +25,7 @@ from pathlib import Path
 from optionsconfig import init_options, ArgumentWriter, Options
 import traceback
 from wrfdb_exporter.dependency_manager import main as dependency_main
+from wrfdb_exporter.paths import LOGS_DIR, UE4SS_DIR
 
 
 def run_dependency_manager(options: Options) -> bool:
@@ -146,6 +147,44 @@ def run_steam_download_update(options: Options) -> bool:
         return False
 
 
+def get_mapper_file(options: Options) -> str:
+    """
+    The mapping file's path, after making it (apps/mapper) if it is not there or
+    options.force_get_mapper is set.
+
+    Raises:
+        ValueError: If WINE_PREFIX or PROTON_PATH is needed and not set.
+    """
+    if os.path.exists(options.output_mapper_file) and not options.force_get_mapper:
+        logger.info(
+            f"Mapper file already exists at {options.output_mapper_file} and FORCE_GET_MAPPER is False. Skipping mapper creation."
+        )
+        return options.output_mapper_file
+
+    # WINE_PREFIX / PROTON_PATH are optional in the schema, so enforce them here: a run
+    # that finds its mapper file needs neither.
+    missing = [
+        name for name, val in (("WINE_PREFIX", options.wine_prefix), ("PROTON_PATH", options.proton_path)) if not val
+    ]
+    if missing:
+        raise ValueError(
+            f"{', '.join(missing)} must be set for the mapper step. See 'Linux setup' in apps/mapper/README.md."
+        )
+
+    from wrfdb_mapper.mapper import make_mapping_file
+
+    mapper_file = make_mapping_file(
+        game_dir=Path(options.steam_game_download_dir),
+        output_file=Path(options.output_mapper_file),
+        ue4ss_dir=UE4SS_DIR,
+        wine_prefix=options.wine_prefix,
+        proton_dir=options.proton_path,
+        log_file=LOGS_DIR / "umu-run.log",
+        headless=options.headless,
+    )
+    return str(mapper_file)
+
+
 def run_mapper_creation(options: Options) -> Optional[str]:
     """
     Launch the game with UE4SS to create the mapper file.
@@ -164,13 +203,11 @@ def run_mapper_creation(options: Options) -> Optional[str]:
         logger.info("STEP 3: MAPPER FILE")
         logger.info("=" * 60)
 
-        from wrfdb_exporter.mapper.linux_mapper import main as mapper_main
-
         logger.info("Running the game with UE4SS to create the mapper file...")
         logger.info(f"Steam game download path: {options.steam_game_download_dir}")
         logger.info(f"Output mapper file: {options.output_mapper_file}")
 
-        mapper_file_path = mapper_main(options)
+        mapper_file_path = get_mapper_file(options)
 
         end_time = time.time()
         elapsed_time = end_time - start_time
