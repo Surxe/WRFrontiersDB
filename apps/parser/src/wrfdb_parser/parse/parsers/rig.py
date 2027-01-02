@@ -80,7 +80,7 @@ FRigVMFunction_MathQuaternionFromRotatorV2 FRigVMFunction_MathQuaternionFromTwoV
 FRigVMFunction_MathQuaternionInverse FRigVMFunction_MathQuaternionMul FRigVMFunction_MathQuaternionRotateVector
 FRigVMFunction_MathQuaternionScaleV2 FRigVMFunction_MathQuaternionToEuler FRigVMFunction_MathTransformMake
 FRigVMFunction_MathTransformTransformVector FRigVMFunction_MathVectorAdd FRigVMFunction_MathVectorClampLength
-FRigVMFunction_MathVectorDistance FRigVMFunction_MathVectorFloor FRigVMFunction_MathVectorLength
+FRigVMFunction_MathVectorDistance FRigVMFunction_MathVectorDiv FRigVMFunction_MathVectorFloor FRigVMFunction_MathVectorLength
 FRigVMFunction_MathVectorLengthSquared FRigVMFunction_MathVectorMake FRigVMFunction_MathVectorMakeAbsolute
 FRigVMFunction_MathVectorScale FRigVMFunction_MathVectorSub FRigVMFunction_MathVectorUnit FRigVMFunction_Sequence
 FRigVMFunction_TimeOffsetFloat
@@ -100,8 +100,8 @@ ELEMENT_TYPE_NAMES = {
 }
 # State the VM fills itself, so only its type matters.
 STATE_STRUCTS = ("CachedRigElement", "RigVMInstructionSetExecuteState")
-# The struct type of the variable the native animation instance fills.
-INPUT_STRUCT = "SChassisAnimProperties"
+# The struct types of the variable the native animation instance fills: a legged chassis's, and the monowheel's.
+INPUT_STRUCTS = ("SChassisAnimProperties", "SMonowheelAnimProperties")
 
 # Prototypes without a torso, which the Site does not draw (its chassis_list.ts); their rigs use functions of their own.
 UNUSED_RIGS = frozenset({"CR_Spider_Chassis", "CR_Spider_Chassis_Big", "CR_Spider_Chassis_V2"})
@@ -115,7 +115,12 @@ class RigError(ValueError):
 
 def p_rig(animation_blueprint: dict):
     """A chassis animation class's "ABP" (the linked animation graph) to its Control Rig's id, e.g. "CR_Loki_Chassis"."""
-    defaults = asset_to_data(asset_to_data(animation_blueprint)["ClassDefaultObject"])
+    return rig_of(asset_to_data(animation_blueprint)["ClassDefaultObject"])
+
+
+def rig_of(class_default_object: dict):
+    """The id of the Control Rig an animation graph runs, from its class default object's reference."""
+    defaults = asset_to_data(class_default_object)
     rig_class = defaults["Properties"]["AnimGraphNode_ControlRig"]["ControlRigClass"]
     path = asset_to_asset_path(rig_class)
     rig_id = path_to_file_name(path)
@@ -256,9 +261,9 @@ def _variables(properties: list, defaults: dict) -> list:
 
 def _input_variable(variables: list) -> str:
     """The rigs spell it AnimProperties, Anim_Properties, AnimPropertis, ...; the type is always the same."""
-    names = [v["name"] for v in variables if v["type"] == INPUT_STRUCT and "delta" not in v["name"]]
+    names = [v["name"] for v in variables if v["type"] in INPUT_STRUCTS and "delta" not in v["name"]]
     if len(names) != 1:
-        raise RigError(f"expected one {INPUT_STRUCT} variable, got {names}")
+        raise RigError(f"expected one {' or '.join(INPUT_STRUCTS)} variable, got {names}")
     return names[0]
 
 
