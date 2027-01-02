@@ -39,8 +39,9 @@ class TestDownloadStage(unittest.TestCase):
         self.assertTrue(self._run("--steam-game-download-dir", str(self.temp_dir)))
 
     def test_missing_option_fails_the_run_with_its_name(self):
-        self.assertFalse(self._run())
-        self.assertIn("STEAM_GAME_DOWNLOAD_DIR is required", (self.temp_dir / "log").read_text())
+        with patch.object(run.logger, "error") as mock_error:
+            self.assertFalse(self._run())
+        self.assertIn("STEAM_GAME_DOWNLOAD_DIR is required", mock_error.call_args_list[0].args[0])
 
 
 if __name__ == "__main__":
