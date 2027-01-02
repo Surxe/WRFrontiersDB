@@ -46,7 +46,18 @@ if TYPE_CHECKING:
     from wrfdb_orchestrator.parse_warnings import ParseWarnings
 
 # Steps whose logs are loguru-formatted (level token leads the line).
-_LOGURU_STAGES = {"preflight", "download", "mapper", "export", "gate", "parse", "index", "site-ci", "visualizer"}
+_LOGURU_STAGES = {
+    "preflight",
+    "download",
+    "mapper",
+    "export",
+    "gate",
+    "promotion",
+    "parse",
+    "index",
+    "site-ci",
+    "visualizer",
+}
 
 # Loguru file lines look like: "WARNING | module:function:line - message". The mapper's start with
 # the time, as loguru's do by default. "ERROR: ..." is DVC's.

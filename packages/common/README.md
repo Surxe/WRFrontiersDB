@@ -8,7 +8,7 @@ pipeline use it yet; the others switch to it during the migration (`docs/migrati
 | `settings`          | One settings class per concern; secrets come from files, never from the environment |
 | `profiles`          | Where an environment's outputs go, and the check that they are its own              |
 | `state`             | Reads and writes the state snapshots                                                |
-| `storage`           | Files in a folder or a bucket, never overwritten (needs the extra `storage`)        |
+| `storage`           | Files in a folder or a bucket, overwritten only by `replace` (extra `storage`)      |
 | `database`          | Opens a release's database, and refuses an unfinished or mismatched one             |
 | `redaction`         | Masks every loaded secret in logs and reports                                       |
 | `slugs`             | The slug of each object's page                                                      |

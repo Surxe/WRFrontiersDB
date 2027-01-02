@@ -191,6 +191,21 @@ for it before promoting.
     leaves the bot and the API one release behind the Site until the retry. The run
     report says so prominently (ADR-0024).
 
+*Built 2027-01-02* without the Site and the reload calls (`wrfdb_orchestrator.promotion`), as the last
+part of `workspace release`, or on its own as `workspace promote`:
+
+- **Until there is a Site build, a release goes past it**, and its report says that the Site was
+  neither built nor deployed. To stop a release there, use `workspace run` and `workspace gate`.
+- **The order** is: copy the database to `promoted/<environment>/`, keep it as its game version's
+  (ADR-0015, G-0015-1), repoint `current`, record the promotion. The Site's deployment goes before
+  the third step, the reload calls after it.
+- **The record** is `ops/promotions/<environment>.json`: every promoted release, with the accepted
+  checks, who accepted them, and the hash of the database that passed. The gate takes production's
+  release from it, in every environment. If production's storage has a committed release and the
+  record is empty, the gate stops instead of comparing with nothing.
+- **Left open:** a rollback made by hand before the promotion was recorded is undone by the retry.
+  Nothing can tell it from a promotion that stopped before the switch.
+
 ### G-0014-3. Where the gate's code lives and what runs it
 
 - **Kind:** design
@@ -215,12 +230,11 @@ block. That is what lets a run with `--accept` use the same candidate again (G-0
 *Built 2027-01-01:* the Orchestrator's half, `wrfdb_orchestrator.gate`, run as `workspace gate`: it
 uploads the assets, reads `failed`, checks the assets in storage, object counts, the version, and
 that the grow-only state lost nothing (ADR-0012, decision 7), then stores the candidate. The Site
-build comes with promotion. Two things this record did not settle:
+build comes with the Site. Two things this record did not settle:
 
-- **What "production's" release is** until promotions are recorded (G-0014-2): the latest release
-  whose state snapshot was stored. A stored database alone can be one whose Site build failed.
-  When that release's database is no longer stored (ADR-0015, decision 5: 90 days), the count check
-  fails instead of being skipped. Promotion should keep one that can be found.
+- **What "production's" release is:** the last one recorded as promoted (G-0014-2; since 2027-01-02).
+  When its database has expired (ADR-0015, decision 5: 90 days), the gate reads the one kept of its
+  game version. When neither is there, the count check fails instead of being skipped.
 - **An accepted check must be one that failed.** `--accept` with another name is an error, which
   catches a typing mistake and a flag that is no longer needed.
 

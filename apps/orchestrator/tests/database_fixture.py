@@ -21,7 +21,12 @@ def write_database(file: Path, objects: dict[str, int], schema_version: int = SC
     with closing(sqlite3.connect(file)) as db:
         db.execute("CREATE TABLE meta (key, value)")
         db.executemany(
-            "INSERT INTO meta VALUES (?, ?)", {"schema_version": str(schema_version), "complete": "1"}.items()
+            "INSERT INTO meta VALUES (?, ?)",
+            {
+                "schema_version": str(schema_version),
+                "release": file.stem.removeprefix("wrfdb-"),
+                "complete": "1",
+            }.items(),
         )
         db.execute("CREATE TABLE objects (id, type, data)")
         db.executemany(

@@ -6,20 +6,22 @@
     python -m wrfdb_orchestrator.workspace run <the same> [--until <stage>]
     python -m wrfdb_orchestrator.workspace gate --root <WRF_ROOT> --profile production [--accept <check>]
     python -m wrfdb_orchestrator.workspace store-state --root <WRF_ROOT> --profile production
+    python -m wrfdb_orchestrator.workspace promote --root <WRF_ROOT> --profile production
     python -m wrfdb_orchestrator.workspace clean --root <WRF_ROOT>
 
 The profile is the environment. Every command that takes one stops at once when a destination in its
 settings, deploy/<profile>/settings.env, is not its own (ADR-0008, G-0008-10).
 
-`release` is `run` and then `gate`, and reports the outcome by email, whatever it is (ADR-0024). The
-Site build, `store-state` and the promotion are not part of it yet.
+`release` is `run`, `gate`, `store-state` and `promote`, and reports the outcome by email, whatever it
+is (ADR-0024). The Site is not part of it yet: it is neither built before `store-state` nor deployed.
 
 The stages are in dvc.yaml at the repository's root. `run` needs an environment with every app
 in it (`uv sync --all-packages --all-extras`). It starts from production's latest state snapshot
 and chooses the next release id. `gate` uploads the run's assets, checks its database (ADR-0014), and
-stores the database if nothing blocks it. `store-state` stores the snapshot the run made; it needs a
-passed gate, and is for after the Site build. The exit code is 1 when a stage or a command failed, or
-the gate blocked.
+stores the database if nothing blocks it. `store-state` stores the snapshot the run made, which needs
+a passed gate and commits the release. `promote` makes a committed release the live one, if it is not
+yet (`promotion.py`); `release` and `run` do that first. The exit code is 1 when a stage or a command
+failed, or the gate blocked.
 """
 
 from __future__ import annotations
@@ -36,7 +38,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable, Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -49,12 +51,13 @@ from wrfdb_common.profiles import Profile, ProfileError, load_profile
 from wrfdb_common.redaction import add_secret, redact
 from wrfdb_common.state import StateError, read_snapshot
 from wrfdb_common.storage import StorageError
-from wrfdb_models.release import ENVIRONMENTS, DataRelease
+from wrfdb_models.release import ENVIRONMENTS, DataRelease, Environment
 
 from wrfdb_orchestrator import parse_warnings
 from wrfdb_orchestrator.gate import Candidate, GateError, Result, require_passed, run_gate, store_candidate
 from wrfdb_orchestrator.logging_stream import RunLogger
 from wrfdb_orchestrator.paths import APPS_DIR
+from wrfdb_orchestrator.promotion import PromotionError, Record, live, pending, production_release, promote
 from wrfdb_orchestrator.release_state import fetch_latest, next_release, open_assets, open_stores, store_snapshot
 from wrfdb_orchestrator.release_report import RAN, ReleaseReport, StageOutput, deliver, load_email_settings
 
@@ -67,7 +70,7 @@ KEPT_LOGS = timedelta(days=90)  # ADR-0007, G-0007-8
 COMMAND = "python -m wrfdb_orchestrator.workspace"
 
 # What stops a command with a message. Anything else is a bug, and shows its traceback.
-STOPS = (DatabaseError, GateError, ProfileError, StateError, StorageError, ValidationError)
+STOPS = (DatabaseError, GateError, ProfileError, PromotionError, StateError, StorageError, ValidationError)
 
 SHOWN = 10
 """Lines logged for each check; gate.json has all."""
@@ -108,11 +111,19 @@ class Workspaces:
         self.cache_dir = self.root / "dvc-cache"
         self.lock_file = self.root / "pipeline.lock"
         self.state_copies_dir = self.root / "state-copies"
-        self.logs_dir = self.root / "ops" / "logs"
-        self.parse_logs_dir = self.root / "ops" / "parse-logs"
+        self.ops_dir = self.root / "ops"
+        self.logs_dir = self.ops_dir / "logs"
+        self.parse_logs_dir = self.ops_dir / "parse-logs"
 
     def workspace_dir(self, name: str) -> Path:
         return self.work_dir / name
+
+    def promoted_dir(self, name: str) -> Path:
+        """What services read: see `promotion.py`."""
+        return self.root / "promoted" / name
+
+    def record(self, environment: Environment) -> Record:
+        return Record(self.ops_dir, environment)
 
     @contextmanager
     def locked(self) -> Iterator[None]:
@@ -310,6 +321,8 @@ def _prepare(workspaces: Workspaces, profile: Profile, args: argparse.Namespace)
 
 
 def _run(workspaces: Workspaces, profile: Profile, args: argparse.Namespace) -> bool:
+    if not (args.state and args.release):  # a trial that needs no storage
+        _finish_promotion(workspaces, profile)
     _prepare(workspaces, profile, args)
     return workspaces.reproduce(profile.environment, force=args.force, until=args.until)
 
@@ -330,7 +343,8 @@ def _upload_assets(workspaces: Workspaces, profile: Profile) -> None:
 def _gate(workspaces: Workspaces, profile: Profile, candidate: Candidate, args: argparse.Namespace) -> Result:
     _upload_assets(workspaces, profile)
     stores = open_stores(profile)
-    result = run_gate(candidate, stores.production, open_assets(profile), args.accept)
+    current = production_release(workspaces.record("production"), stores.production)
+    result = run_gate(candidate, current, stores.production, open_assets(profile), args.accept)
     _log_result(result)
     if result.blocked_by:
         logger.error(
@@ -394,11 +408,13 @@ def _release(workspaces: Workspaces, args: argparse.Namespace) -> bool:
     deliver(report, email_settings)
     if crash is not None:
         raise crash
-    return report.gate is not None and not report.gate.blocked_by
+    return report.promoted
 
 
 def _make_release(workspaces: Workspaces, args: argparse.Namespace, runlog: RunLogger, report: ReleaseReport) -> None:
     profile = load_profile(args.profile, workspaces.root)
+    if finished := _finish_promotion(workspaces, profile, runlog):
+        report.known["First"] = f"finished the promotion of {finished}, which an earlier run had not"
     inputs = _prepare(workspaces, profile, args)
     report.release = report.known["Release"] = inputs.release
 
@@ -430,12 +446,27 @@ def _make_release(workspaces: Workspaces, args: argparse.Namespace, runlog: RunL
             "To let the failed checks through (the maintainer only):",
             _accepting(args.argv, result),
         ]
-    else:
-        report.finalize("PASSED the gate" + (f", accepted: {', '.join(result.accepted)}" if result.accepted else ""))
-        report.next_steps = [
-            "The database is stored, but it is not live: the Site build, storing the state and the promotion",
-            "are not part of the release yet.",
-        ]
+        return
+
+    # For any failure from here on, also one that no code expects.
+    report.next_steps = [
+        "It passed the gate, but the release is not finished. To finish it, as the next run will do first:",
+        _command("promote", workspaces, profile),
+        "If that finds nothing to promote, the state was not stored either: nothing has changed, so run the release again.",
+    ]
+    with runlog.stage_sink("promotion"):
+        report.known["Snapshot"] = _store_state(workspaces, profile)
+        again = candidate.release in workspaces.record(profile.environment).promoted()
+        if not again:
+            _promote(workspaces, profile, candidate.release)
+    report.promoted = True
+    accepted = f", accepted: {', '.join(result.accepted)}" if result.accepted else ""
+    report.finalize(("WAS PROMOTED BEFORE" if again else "PROMOTED") + accepted)
+    promoted_dir = workspaces.promoted_dir(profile.environment)
+    report.next_steps = [f"{promoted_dir / 'current'} is {live(promoted_dir)}."]
+    if again:
+        report.next_steps.append("This run did not move it: a release is promoted only once.")
+    report.next_steps.append("The Site was not built with it, and not deployed: that is not part of the release yet.")
 
 
 def _group_parse_warnings(
@@ -452,15 +483,40 @@ def _group_parse_warnings(
     return parse_warnings.group(tool, log, runlog.run_dir, {**os.environ, "WRF_ROOT": str(workspaces.root)})
 
 
-def _store_state(workspaces: Workspaces, profile: Profile) -> None:
+def _command(command: str, workspaces: Workspaces, profile: Profile) -> str:
+    return shlex.join([*COMMAND.split(), command, "--root", str(workspaces.root), "--profile", profile.environment])
+
+
+def _store_state(workspaces: Workspaces, profile: Profile) -> str:
+    """Commits the release: from here on, it is promoted until that is recorded."""
     environment = profile.environment
     candidate = workspaces.candidate(environment)
-    require_passed(candidate)
+    result = require_passed(candidate)
     stores = open_stores(profile)
+    # Both while the workspace still has this run; without the commit they mean nothing.
+    workspaces.record(environment).announce(result, candidate.database.name)
+    if environment == "production":  # the others' outputs stay for as long as their workspace has them
+        workspaces.record_release(environment, result.release)
     # The copies are for the guest's daily dump, which needs production's only.
     copies_dir = workspaces.state_copies_dir if environment == "production" else None
     name = store_snapshot(stores, candidate.snapshot, candidate.started_from, copies_dir)
     logger.info(f"{stores.own} holds {name}")
+    return name
+
+
+def _promote(workspaces: Workspaces, profile: Profile, release: DataRelease) -> None:
+    environment = profile.environment
+    promote(release, open_stores(profile).own, workspaces.record(environment), workspaces.promoted_dir(environment))
+
+
+def _finish_promotion(workspaces: Workspaces, profile: Profile, runlog: RunLogger | None = None) -> DataRelease | None:
+    """Promotes the last committed release if that is still to be done, and returns it."""
+    release = pending(workspaces.record(profile.environment), open_stores(profile).own)
+    if release is not None:
+        logger.warning(f"{release} is committed, but not recorded as promoted: promoting it first")
+        with runlog.stage_sink("promotion") if runlog else nullcontext():
+            _promote(workspaces, profile, release)
+    return release
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -468,7 +524,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="wrfdb_orchestrator.workspace", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    release = commands.add_parser("release", help="run the stages and the gate, and email a report")
+    release = commands.add_parser("release", help="run the stages and the gate, promote, and email a report")
     run = commands.add_parser("run", help="run the stages whose inputs changed")
     for command in (release, run):
         command.add_argument("--state", type=Path, help="a snapshot to start from, for a trial; not the latest stored")
@@ -491,10 +547,11 @@ def main(argv: list[str] | None = None) -> int:
             help="let this failed check through; for the maintainer only",
         )
     store = commands.add_parser("store-state", help="store the state snapshot that the last run made")
-    for command in (release, run, gate, store):
+    promotion = commands.add_parser("promote", help="make the last release live, if its promotion is not finished")
+    for command in (release, run, gate, store, promotion):
         command.add_argument("--profile", choices=ENVIRONMENTS, required=True, help="the environment")
     clean = commands.add_parser("clean", help="remove from the cache what nothing uses any more")
-    for command in (release, run, gate, store, clean):
+    for command in (release, run, gate, store, promotion, clean):
         command.add_argument("--root", type=Path, required=True, help="WRF_ROOT, the data volume")
     args = parser.parse_args(argv)
     args.argv = sys.argv[1:] if argv is None else argv
@@ -519,7 +576,11 @@ def main(argv: list[str] | None = None) -> int:
             if args.command == "gate":
                 candidate = workspaces.candidate(profile.environment)
                 return 1 if _gate(workspaces, profile, candidate, args).blocked_by else 0
-            _store_state(workspaces, profile)
+            if args.command == "store-state":
+                _store_state(workspaces, profile)
+            elif _finish_promotion(workspaces, profile) is None:
+                promoted_dir = workspaces.promoted_dir(profile.environment)
+                logger.info(f"Nothing to promote; {promoted_dir / 'current'} is {live(promoted_dir) or 'not there'}")
     except STOPS as e:
         logger.error(f"STOP: {redact(str(e))}")
         return 1

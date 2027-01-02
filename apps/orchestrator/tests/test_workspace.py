@@ -15,7 +15,7 @@ from unittest import mock
 import yaml
 
 from wrfdb_common.state import write_snapshot
-from wrfdb_common.storage import FolderStorage
+from wrfdb_common.storage import FolderStorage, StorageError
 
 from wrfdb_orchestrator import workspace
 from wrfdb_orchestrator.gate import Result
@@ -245,8 +245,10 @@ class TestStateOfARun(unittest.TestCase):
         options = f"--manifest-id {manifest_id} --buildid 2 --patch-utc x --game-version 2026-12-22 --code-version x"
         return self._main("run", name, *options.split())
 
-    def _release(self, name: str = "production", *options: str, manifest_id: str = "1") -> tuple[int, ReleaseReport]:
-        inputs = f"--manifest-id {manifest_id} --buildid 2 --patch-utc x --game-version 2026-12-22 --code-version x"
+    def _release(
+        self, name: str = "production", *options: str, manifest_id: str = "1", of: str = "--game-version 2026-12-22"
+    ) -> tuple[int, ReleaseReport]:
+        inputs = f"--manifest-id {manifest_id} --buildid 2 --patch-utc x {of} --code-version x"
         with (
             mock.patch.object(workspace, "load_email_settings", lambda: None),
             mock.patch.object(workspace, "deliver") as mock_deliver,
@@ -327,18 +329,16 @@ class TestStateOfARun(unittest.TestCase):
     def test_release_reports_what_ran_and_what_the_gate_said(self):
         write_snapshot(self.state_dir, "import", STATE, IMPORTED)
         code, report = self._release("staging")
-        self.assertEqual(
-            (code, report.subject()), (0, "[staging] WRFrontiersDB 2026-12-22.1-staging - PASSED the gate")
-        )
+        self.assertEqual((code, report.subject()), (0, "[staging] WRFrontiersDB 2026-12-22.1-staging - PROMOTED"))
         self.assertEqual({n: s.outcome for n, s in report.stages.items()}, {"parse": RAN, "database": RAN})
         self.assertEqual(
             [file.name for file in report.log_files()],
-            ["01-parse.log", "02-database.log", "03-gate.log", "run.log", "parse-warnings.md"],
+            ["01-parse.log", "02-database.log", "03-gate.log", "04-promotion.log", "run.log", "parse-warnings.md"],
         )
         self.assertEqual(report.run_dir.parent, self.root / "ops" / "logs" / "staging")
         # Parsed by staging just now, so production takes it from the cache.
         code, report = self._release()
-        self.assertEqual((code, report.subject()), (0, "WRFrontiersDB 2026-12-22.1 - PASSED the gate"))
+        self.assertEqual((code, report.subject()), (0, "WRFrontiersDB 2026-12-22.1 - PROMOTED"))
         self.assertEqual({n: s.outcome for n, s in report.stages.items()}, {"parse": CACHED, "database": RAN})
         self.assertIsNotNone(report.parse_warnings)  # of the log that staging's parse left
 
@@ -359,9 +359,73 @@ class TestStateOfARun(unittest.TestCase):
         self.assertTrue(report.next_steps[-1].startswith("python -m wrfdb_orchestrator.workspace release --root "))
         self.assertTrue(report.next_steps[-1].endswith(" --accept images"))
         code, report = self._release("production", "--accept", "images")
-        self.assertEqual((code, report.result), (0, "PASSED the gate, accepted: images"))
+        self.assertEqual((code, report.result), (0, "PROMOTED, accepted: images"))
         self.assertEqual(report.release, "2026-12-22.1")  # the same candidate
         self.assertEqual({s.outcome for s in report.stages.values()}, {UNCHANGED})
+
+    def _live(self, name: str = "production") -> str:
+        return (self.root / "promoted" / name / "current").readlink().name
+
+    def _recorded(self, name: str = "production") -> list[dict]:
+        return json.loads((self.root / "ops" / "promotions" / f"{name}.json").read_text())
+
+    def test_release_is_live_and_the_next_is_compared_with_it(self):
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        code, report = self._release()
+        self.assertEqual((code, report.gate.compared_with, self._live()), (0, None, "wrfdb-2026-12-22.1.sqlite"))
+        self.assertIn("current is wrfdb-2026-12-22.1.sqlite", report.next_steps[0])
+        self.assertTrue((self.root / "work" / "release-2026-12-22.1" / "dvc.lock").is_file())
+        code, report = self._release("staging")
+        self.assertEqual((code, report.gate.compared_with), (0, "2026-12-22.1"))
+        self.assertEqual(
+            (self._live("staging"), self._live()), ("wrfdb-2026-12-22.1-staging.sqlite", "wrfdb-2026-12-22.1.sqlite")
+        )
+        # Or staging would push production's outputs out of the cache.
+        self.assertEqual(len(list((self.root / "work").glob("release-*"))), 1)
+
+    def test_accepted_check_is_in_the_record(self):
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        (self.root / "bad-images").touch()
+        self._release()
+        self.assertFalse((self.root / "ops" / "promotions").exists())
+        self.assertFalse((self.root / "promoted").exists())
+        self._release("production", "--accept", "images")
+        (entry,) = self._recorded()
+        self.assertEqual((entry["release"], entry["accepted"]), ("2026-12-22.1", ["images"]))
+        self.assertTrue(entry["accepted_by"] and entry["promoted_at"])
+
+    def test_interrupted_promotion_is_finished_by_the_next_run(self):
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        (self.root / "bad-images").touch()
+        with mock.patch.object(FolderStorage, "replace", side_effect=StorageError("no space left")):
+            code, report = self._release("production", "--accept", "images")
+        self.assertEqual(code, 1)
+        self.assertIn("2026-12-22.1 is committed, but its promotion is not finished: no space", report.subject())
+        self.assertIn("workspace promote --root", report.body())
+        self.assertEqual(len(self._stored()), 2)
+        (self.root / "bad-images").unlink()
+        with mock.patch.object(workspace.logger, "warning"):
+            self.assertEqual(self._main("gate", "staging"), 1)  # not compared with nothing
+        code, report = self._release()
+        self.assertEqual((code, report.release, report.gate.compared_with), (0, "2026-12-22.2", "2026-12-22.1"))
+        self.assertIn("finished the promotion of 2026-12-22.1", report.body())
+        self.assertEqual([entry["accepted"] for entry in self._recorded()], [["images"], []])
+
+    def test_promote_leaves_a_manual_rollback_alone(self):
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        self.assertEqual(self._main("promote"), 0)  # nothing yet
+        self._release()
+        self._release()
+        current = self.root / "promoted" / "production" / "current"
+        current.unlink()
+        current.symlink_to("wrfdb-2026-12-22.1.sqlite")
+        self.assertEqual(self._main("promote"), 0)
+        self.assertEqual(self._run(), 0)
+        code, report = self._release(of="--release 2026-12-22.2")
+        self.assertEqual((code, report.result), (0, "WAS PROMOTED BEFORE"))
+        self.assertEqual(self._live(), "wrfdb-2026-12-22.1.sqlite")
+        self._release()
+        self.assertEqual(self._live(), "wrfdb-2026-12-22.3.sqlite")
 
     def test_failed_and_stopped_releases_are_reported(self):
         code, report = self._release()

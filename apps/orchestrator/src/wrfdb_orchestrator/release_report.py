@@ -1,4 +1,4 @@
-"""The report of a data release: what ran, what the gate said, what changes (ADR-0024, G-0024-2).
+"""The report of a data release: what ran, what the gate said, what changes, whether it is live (ADR-0024, G-0024-2).
 
 It is the patch-day report (`report.py`) with other contents: the counts of warnings, the logs and
 the email (`alerts.py`) are shared.
@@ -103,6 +103,7 @@ class ReleaseReport(RunReport):
         """Label to value, for the head of the report."""
         self.stages: dict[str, Stage] = {}
         self.gate: Result | None = None
+        self.promoted = False
         self.state_changes: dict[str, dict[str, int]] = {}
         """As `apps/db-build` reports them: table to how many entries were added and so on."""
         self.next_steps: list[str] = []

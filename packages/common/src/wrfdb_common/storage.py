@@ -1,4 +1,5 @@
-"""Files by name, in a folder or in a bucket (ADR-0012, ADR-0015). Nothing is ever overwritten.
+"""Files by name, in a folder or in a bucket (ADR-0012, ADR-0015). Nothing is overwritten,
+except with `replace`.
 
 Needs the extra `storage` (boto3).
 """
@@ -45,6 +46,11 @@ class Storage(ABC):
         if not self._create(name, file) and self.read(name) != file.read_bytes():
             raise StorageError(f"{self} holds another {name}, which is never overwritten")
 
+    @abstractmethod
+    def replace(self, name: str, file: Path) -> None:
+        """Overwrites what has the name. Only for the one database kept per game version, whose last
+        build counts (ADR-0015, G-0015-1)."""
+
 
 class FolderStorage(Storage):
     def __init__(self, root: Path) -> None:
@@ -82,6 +88,17 @@ class FolderStorage(Storage):
             finally:
                 unfinished.unlink(missing_ok=True)
         return True
+
+    def replace(self, name: str, file: Path) -> None:
+        target = self.root / name
+        unfinished = target.with_name(f".{target.name}.partial")
+        with self._errors():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                shutil.copyfile(file, unfinished)
+                unfinished.replace(target)
+            finally:
+                unfinished.unlink(missing_ok=True)
 
     @contextmanager
     def _errors(self) -> Iterator[None]:
@@ -124,6 +141,10 @@ class BucketStorage(Storage):
                     return False
                 raise
         return True
+
+    def replace(self, name: str, file: Path) -> None:
+        with self._errors(), file.open("rb") as body:
+            self.client.put_object(Bucket=self.bucket, Key=name, Body=body)
 
     @contextmanager
     def _errors(self) -> Iterator[None]:

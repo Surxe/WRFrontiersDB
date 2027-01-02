@@ -8,7 +8,7 @@ checks that compare the candidate with production or with storage (G-0014-3):
     version   it is not older than production's release
     state     nothing that only ever grows has lost an entry (ADR-0012, decision 7)
 
-The Site build, the last check, comes with promotion (G-0014-2). The result is written beside the
+The Site build, the last check, comes with the Site (G-0014-2). The result is written beside the
 candidate, and holds for that very candidate only.
 """
 
@@ -31,7 +31,7 @@ from wrfdb_common.storage import Storage
 from wrfdb_models.assets import file_name, texture_names
 from wrfdb_models.release import DataRelease
 
-from wrfdb_orchestrator.release_state import RELEASES, current_release
+from wrfdb_orchestrator.release_state import RELEASES, NoDatabaseError, fetch_database
 
 LOST_SHARE = 0.10
 LOST_OBJECTS = 5
@@ -93,10 +93,16 @@ class Result:
             to.setdefault(name, []).extend(lines)
 
 
-def run_gate(candidate: Candidate, production: Storage, assets: Storage, accept: Iterable[str] = ()) -> Result:
-    """Runs every check and writes the result. `accept`: failed checks that the maintainer lets through."""
+def run_gate(
+    candidate: Candidate,
+    current: DataRelease | None,
+    production: Storage,
+    assets: Storage,
+    accept: Iterable[str] = (),
+) -> Result:
+    """Runs every check and writes the result. `current`: production's release. `accept`: failed checks
+    that the maintainer lets through."""
     candidate.result_file.unlink(missing_ok=True)
-    current = current_release(production)
     result = Result(str(candidate.release), str(current) if current else None, candidate.hashes())
     for check, found in candidate.report["failed"].items():
         result.fail(check, found)
@@ -123,7 +129,7 @@ def run_gate(candidate: Candidate, production: Storage, assets: Storage, accept:
     return result
 
 
-def require_passed(candidate: Candidate) -> None:
+def require_passed(candidate: Candidate) -> Result:
     """Raises unless the gate has let exactly this candidate through."""
     try:
         result = Result(**json.loads(candidate.result_file.read_text(encoding="utf-8")))
@@ -135,6 +141,7 @@ def require_passed(candidate: Candidate) -> None:
         raise GateError(f"the gate's last result is of another candidate, {result.release}: run the gate again")
     if result.blocked_by:
         raise GateError(f"{candidate.release} is blocked by: {', '.join(result.blocked_by)}")
+    return result
 
 
 def store_candidate(candidate: Candidate, own: Storage) -> str:
@@ -165,14 +172,13 @@ def _older(candidate: DataRelease, current: DataRelease) -> list[str]:
 
 
 def _compare_objects(db: sqlite3.Connection, current: DataRelease, production: Storage, result: Result) -> None:
-    name = f"{RELEASES}/{current.file_name}"
-    if name not in production.names(RELEASES):
-        result.fail("objects", [f"cannot be compared: {production} does not hold {name}"])
-        return
     with tempfile.TemporaryDirectory() as temp:
         file = Path(temp) / current.file_name
-        file.write_bytes(production.read(name))
-        # Of any schema, or no release that changes the schema could pass.
+        try:
+            fetch_database(production, current, file)
+        except NoDatabaseError as e:
+            result.fail("objects", [f"cannot be compared: {e}"])
+            return
         with closing(open_database(file, any_schema=True)) as production_db:
             before = _objects(production_db)
     after = _objects(db)

@@ -237,7 +237,8 @@ implementation; if it does not, run-cache records older than 30 days are removed
 not prune the run cache. Records are removed when their outputs are gone from the cache, not by
 age: an export can stay in use for longer than 30 days, and staging finds it through its record.
 What made a release is kept as `work/release-<id>`, a folder that DVC takes for a workspace, so
-`--projects` can name it. Promotion has to call `record_release`.
+`--projects` can name it. `store-state` keeps it, in production only: staging's would push
+production's out of the two that are kept. Promotion does not start the clean-up yet.
 
 ### G-0016-4. How fast the cache grows
 
