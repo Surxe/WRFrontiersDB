@@ -54,6 +54,8 @@ import { storedTuning, TuningPanel } from './tuning_panel';
 
 /** The chassis that gets the larger ram body. */
 const RAM_BODY_CHASSIS = 'BP_Module_Helios_Chassis.0';
+/** Its chassis, dark under the painted body. */
+const CHASSIS_COLOR = 0x4a4f57;
 
 export interface RamHost {
   ctx: DriveContext;
@@ -177,6 +179,7 @@ export class RamDrive {
   /** Put the ram body on the larger chassis. */
   dress(model: RobotModel): void {
     if (this.bodyScale === 1) return;
+    model.tint(CHASSIS_COLOR);
     model.attach('Torso', this.visual.torso);
     for (const { bone, group } of this.visual.plates) model.attach(bone, group);
   }

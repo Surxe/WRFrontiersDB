@@ -10,3 +10,6 @@ packages/types/openapi.ts
 
 # Recorded UE fixtures (one-line JSON, as imported)
 apps/site/tests/movement/reference/
+
+# The ram bot prototype's recorded demo run (one-line JSON)
+apps/site/src/scripts/map_viewer/drive/ram/cinematic/demo_run.json

@@ -40,6 +40,10 @@ export class DriveOverlay {
     this.details = !this.details;
   }
 
+  setVisible(on: boolean): void {
+    this.node.hidden = !on;
+  }
+
   showStatus(text: string): void {
     this.node.classList.remove('is-error');
     this.node.textContent = `DRIVE MODE\n${text}`;

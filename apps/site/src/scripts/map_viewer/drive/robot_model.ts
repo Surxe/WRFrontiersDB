@@ -91,6 +91,16 @@ export class RobotModel {
       group.matrix.copy(transformMatrix(transforms[bone]));
   }
 
+  /** Draw the meshes in another color. */
+  tint(color: number): void {
+    for (const child of this.posed.children)
+      if (
+        child instanceof THREE.Mesh &&
+        child.material instanceof THREE.MeshStandardMaterial
+      )
+        child.material.color.setHex(color);
+  }
+
   /** Carry `group` on a bone, in the bone's space. */
   attach(name: string, group: THREE.Group): void {
     const bone = this.model.bones.findIndex((b) => b.name === name);

@@ -80,14 +80,16 @@ export function firstContact(
 export const along = (path: Path, t: number): Vec3 =>
   addScaled(path.from, sub(path.to, path.from), t);
 
-/** A point between the two bodies, at the height both share. */
+/** Where `a`'s front meets `b`'s drawn body, which is slimmer than its
+ * capsule, at the height both share. */
 export function contactPoint(
   a: Vec3,
   shapeA: Capsule,
   b: Vec3,
   shapeB: Capsule
 ): Vec3 {
-  const k = shapeA.radius / (shapeA.radius + shapeB.radius);
+  const apart = Math.hypot(b.x - a.x, b.y - a.y);
+  const k = apart > 0 ? Math.max(0, 1 - (shapeB.radius * 0.5) / apart) : 0;
   const low = Math.max(a.z - shapeA.halfHeight, b.z - shapeB.halfHeight);
   const high = Math.min(a.z + shapeA.halfHeight, b.z + shapeB.halfHeight);
   return vec(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, (low + high) / 2);

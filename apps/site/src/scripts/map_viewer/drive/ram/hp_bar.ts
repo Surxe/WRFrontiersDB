@@ -29,7 +29,6 @@ export class HpBar {
           color,
           opacity,
           transparent: true,
-          depthTest: false,
           depthWrite: false,
         })
       );

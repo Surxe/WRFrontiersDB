@@ -61,7 +61,7 @@ export class CinematicPlayer {
   constructor(private readonly setup: PlayerSetup) {
     this.timeline = readTimeline(setup.run);
     this.shots = shotList(this.timeline);
-    this.director = new CameraDirector(setup.world, this.timeline);
+    this.director = new CameraDirector(setup.world, this.timeline, this.shots);
     this.begin(this.start);
   }
 

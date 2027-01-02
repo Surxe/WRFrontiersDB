@@ -565,7 +565,7 @@ export class DriveMode {
         );
       if (this.disposed) return;
     }
-    this.capsuleMesh.group.visible = true;
+    this.showReadouts(true);
     this.lastFrame = null;
     if (options.record) this.record(true);
     if (options.cinematicDemo) await this.ram?.playDemo();
@@ -582,10 +582,18 @@ export class DriveMode {
     return this.ram?.finish(recorder.finish()) ?? recorder.finish();
   }
 
+  /** The capsule and the developer readout; the ram prototype leaves them
+   * out (they hide the robot), unless `details=1`. */
+  private showReadouts(on: boolean): void {
+    const shown = on && (!this.ram || this.start.options.details);
+    this.capsuleMesh.group.visible = shown;
+    this.overlay.setVisible(shown);
+  }
+
   /** Hand the scene to the cinematic, or take it back. */
   private showCinematic(on: boolean): void {
     if (on && this.input.locked) document.exitPointerLock();
-    this.capsuleMesh.group.visible = !on;
+    this.showReadouts(!on);
     this.aimMarker.group.visible = false;
     this.ctx.setGrid(!on && this.grid);
     this.ctx.setCinematic(on);

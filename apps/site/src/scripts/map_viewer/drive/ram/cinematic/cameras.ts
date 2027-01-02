@@ -8,15 +8,17 @@
 import type { CollisionWorld } from '../../../../movement/collision/world';
 import {
   addScaled,
+  dot,
   lerp,
   safeNormal,
+  scale,
   size,
   sub,
   vec,
   type Vec3,
 } from '../../../../movement/math/vec';
 import type { Shot } from './shot_list';
-import { offset, type Timeline } from './timeline';
+import { offset, rightOf, type Timeline } from './timeline';
 
 export interface CameraPose {
   location: Vec3;
@@ -33,8 +35,10 @@ const GROUND = -700;
 /** An impact's camera stands this far off, by the bodies' distance. */
 const SIDE_MIN = 3200;
 const SIDE_MAX = 5200;
-/** Spots closer to a dummy than this are blocked by it, cm. */
-const CLEAR_OF_ENEMY = 1300;
+/** At most this far ahead of the robot is an impact's camera aimed, cm. */
+const LEAD_ROOM = 1500;
+/** A dummy this close to the camera or its line of sight blocks it, cm. */
+const CLEAR_OF_ENEMY = 1100;
 
 /** The camera at `wanted`, or in front of what stands between it and its
  * subject. */
@@ -59,7 +63,8 @@ export class CameraDirector {
 
   constructor(
     private readonly world: CollisionWorld,
-    private readonly timeline: Timeline
+    private readonly timeline: Timeline,
+    private readonly shots: readonly Shot[]
   ) {}
 
   /** `robot`: where the robot is drawn now. */
@@ -75,33 +80,50 @@ export class CameraDirector {
     switch (shot.kind) {
       case 'cast': {
         // Low and close ahead, drifting around the prow.
-        const swing = 1500 - 900 * smooth(through);
+        const swing = this.sideBefore(shot) * (1900 - 900 * smooth(through));
         return moving(
-          offset(robot, way, 1900, swing, GROUND + 260),
-          offset(robot, way, 0, 0, 150),
-          48
+          offset(robot, way, 3100, swing, GROUND + 280),
+          offset(robot, way, 250, 0, 200),
+          46
         );
       }
       case 'chase':
         return moving(
-          offset(robot, way, -2500 + 300 * smooth(through), 420, GROUND + 520),
-          offset(robot, way, 2200, 0, -150),
-          64
+          offset(robot, way, -4300 + 500 * smooth(through), 700, GROUND + 650),
+          offset(robot, way, 900, 0, 180),
+          56
         );
-      case 'after':
-        // Ahead of it, looking back at it and what it leaves behind.
-        return moving(
-          offset(robot, way, 2700, -1250, GROUND + 420),
-          offset(robot, way, -200, 0, 0),
-          50
-        );
+      case 'after': {
+        const spots = this.afterSpots(time, robot);
+        let side = this.sides.get(shot);
+        if (side === undefined) {
+          side = this.best(
+            shot,
+            spots.length,
+            (i, t) => this.afterSpots(t, this.timeline.robotAt(t))[i]
+          );
+          this.sides.set(shot, side);
+        }
+        return moving(spots[side], offset(robot, way, 0, 0, 120), 48);
+      }
       case 'trackside': {
         const location = this.stand(shot, () => this.tracksideSpots(shot));
-        return { location, target: body, fov: 46 };
+        return { location, target: offset(body, way, 0, 0, 150), fov: 46 };
       }
       case 'impact':
         return this.impact(shot, time, robot);
     }
+  }
+
+  /** Ahead of it, looking back at it and what it leaves behind, or behind
+   * it and above. */
+  private afterSpots(time: number, robot: Vec3): Vec3[] {
+    const way = this.timeline.headingAt(time);
+    return [
+      offset(robot, way, 3600, -1900, GROUND + 520),
+      offset(robot, way, 3600, 1900, GROUND + 520),
+      offset(robot, way, -4200, -1500, 900),
+    ];
   }
 
   /** A side view with both bodies in frame, moving along with the hits. */
@@ -122,7 +144,8 @@ export class CameraDirector {
     const location = lerp(spot(from), spot(to), k);
     // Between the two before the hit; then a little after the robot.
     const enemy = this.timeline.enemyAt(to.enemy, Math.min(time, to.time));
-    const before = lerp(robot, enemy, 0.5);
+    const apart = Math.max(1, size(sub(enemy, robot)));
+    const before = lerp(robot, enemy, Math.min(0.5, LEAD_ROOM / apart));
     const after = lerp(to.point, robot, 0.45);
     const target = lerp(before, after, smooth((time - to.time + 0.15) / 0.5));
     return {
@@ -133,28 +156,52 @@ export class CameraDirector {
   }
 
   private impactSpot(shot: Shot, time: number, point: Vec3): Vec3 {
+    return this.sideSpot(shot, time, point, this.impactSide(shot));
+  }
+
+  private sideSpot(shot: Shot, time: number, point: Vec3, side: number): Vec3 {
     const way = this.timeline.headingAt(time - 0.3);
     const ground = this.timeline.robotAt(time).z + GROUND;
-    const spotOn = (side: number): Vec3 => {
-      const apart = size(sub(this.timeline.robotAt(shot.from), point));
-      const far = Math.min(SIDE_MAX, Math.max(SIDE_MIN, apart * 0.7));
-      const at = vec(point.x, point.y, ground);
-      return offset(at, way, 500, side * far, 620);
-    };
+    const apart = size(sub(this.timeline.robotAt(shot.from), point));
+    const far = Math.min(SIDE_MAX, Math.max(SIDE_MIN, apart * 0.7));
+    return offset(vec(point.x, point.y, ground), way, 500, side * far, 620);
+  }
+
+  /** Which side (+1 right, -1 left) an impact is seen from: across from
+   * where its dummy goes, if the view is clear. */
+  private impactSide(shot: Shot): number {
     let side = this.sides.get(shot);
     if (side === undefined) {
-      side = this.best(shot, [1, -1].map(spotOn)) === 0 ? 1 : -1;
+      const { enemy, time, point } = this.timeline.hits[shot.hits[0]];
+      const way = this.timeline.headingAt(time - 0.3);
+      const thrown = sub(this.timeline.enemyAt(enemy, time + 0.4), point);
+      const away = dot(thrown, rightOf(way)) > 0 ? -1 : 1;
+      const sides = [away, -away];
+      side =
+        sides[
+          this.best(shot, 2, (i) => this.sideSpot(shot, time, point, sides[i]))
+        ];
       this.sides.set(shot, side);
     }
-    return spotOn(side);
+    return side;
+  }
+
+  /** The side the next impact is seen from: the shots before it stay on it,
+   * so the robot keeps going the same way across the screen. */
+  private sideBefore(shot: Shot): number {
+    const next = this.shots.find(
+      (s) => s.kind === 'impact' && s.from >= shot.from
+    );
+    return next ? this.impactSide(next) : 1;
   }
 
   private tracksideSpots(shot: Shot): Vec3[] {
     const time = shot.from + (shot.to - shot.from) * 0.6;
     const at = this.timeline.robotAt(time);
     const way = this.timeline.headingAt(time);
-    return [1700, -1700, 2600, -2600].map((side) =>
-      offset(at, way, 0, side, GROUND + 330)
+    const first = this.sideBefore(shot);
+    return [3000, 2200, -3000, -2200].map((side) =>
+      offset(at, way, 300, first * side, GROUND + 330)
     );
   }
 
@@ -162,7 +209,7 @@ export class CameraDirector {
     let at = this.stands.get(shot);
     if (!at) {
       const choices = spots();
-      at = choices[this.best(shot, choices)];
+      at = choices[this.best(shot, choices.length, (i) => choices[i])];
       const mid = this.timeline.robotAt((shot.from + shot.to) / 2);
       at = clearCamera(this.world, mid, at);
       this.stands.set(shot, at);
@@ -171,15 +218,21 @@ export class CameraDirector {
   }
 
   /** The index of the spot that sees the robot for most of the shot, clear
-   * of the dummies; the first of equals. */
-  private best(shot: Shot, spots: readonly Vec3[]): number {
+   * of the map and the dummies; the first of equals. */
+  private best(
+    shot: Shot,
+    count: number,
+    spot: (index: number, time: number) => Vec3
+  ): number {
     const SAMPLES = 8;
-    const scores = spots.map((spot) => {
+    const scores = Array.from({ length: count }, (_, index) => {
       let score = 0;
       for (let i = 0; i <= SAMPLES; i++) {
         const time = shot.from + ((shot.to - shot.from) * i) / SAMPLES;
-        if (!this.world.lineTrace(this.timeline.robotAt(time), spot)) score++;
-        if (this.enemyNear(spot, time)) score--;
+        const robot = this.timeline.robotAt(time);
+        const at = spot(index, time);
+        if (!this.world.lineTrace(robot, at)) score++;
+        if (this.enemyBetween(robot, at, time)) score--;
       }
       return score;
     });
@@ -187,10 +240,16 @@ export class CameraDirector {
     return scores.indexOf(Math.max(...scores));
   }
 
-  private enemyNear(spot: Vec3, time: number): boolean {
-    for (let i = 0; i < this.timeline.enemies; i++)
-      if (size(sub(this.timeline.enemyAt(i, time), spot)) < CLEAR_OF_ENEMY)
-        return true;
+  /** A standing dummy near the line of sight, on the camera's half of it. */
+  private enemyBetween(robot: Vec3, camera: Vec3, time: number): boolean {
+    const middle = lerp(robot, camera, 0.4);
+    const line = sub(camera, middle);
+    for (let i = 0; i < this.timeline.enemies; i++) {
+      if (!this.timeline.aliveAt(i, time)) continue;
+      const to = sub(this.timeline.enemyAt(i, time), middle);
+      const k = Math.min(1, Math.max(0, dot(to, line) / dot(line, line)));
+      if (size(sub(to, scale(line, k))) < CLEAR_OF_ENEMY) return true;
+    }
     return false;
   }
 }

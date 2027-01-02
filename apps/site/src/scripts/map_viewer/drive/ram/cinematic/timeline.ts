@@ -35,6 +35,7 @@ export interface Timeline {
   /** Its level direction of travel, smoothed. */
   headingAt(time: number): Vec3;
   enemyAt(enemy: number, time: number): Vec3;
+  aliveAt(enemy: number, time: number): boolean;
 }
 
 /** The heading is the way covered from this long before to after, s. */
@@ -53,8 +54,8 @@ export function readTimeline(run: RamRun): Timeline {
       ? [times[i]]
       : []
   );
-  /** The value at `time` between the frames around it. */
-  const sample = (time: number, read: (frame: number) => Vec3): Vec3 => {
+  /** The first frame at or after `time`. */
+  const frameAt = (time: number): number => {
     let low = 0;
     let high = times.length - 1;
     while (low < high) {
@@ -62,6 +63,11 @@ export function readTimeline(run: RamRun): Timeline {
       if (times[mid] < time) low = mid + 1;
       else high = mid;
     }
+    return low;
+  };
+  /** The value at `time` between the frames around it. */
+  const sample = (time: number, read: (frame: number) => Vec3): Vec3 => {
+    const low = frameAt(time);
     const before = Math.max(0, low - 1);
     const span = times[low] - times[before];
     const k =
@@ -90,6 +96,7 @@ export function readTimeline(run: RamRun): Timeline {
       );
       return way === ZERO ? ahead : way;
     },
+    aliveAt: (enemy, time) => states[frameAt(time)].enemies[enemy].hp > 0,
     enemyAt: (enemy, time) =>
       sample(time, (i) => states[i].enemies[enemy].location),
   };

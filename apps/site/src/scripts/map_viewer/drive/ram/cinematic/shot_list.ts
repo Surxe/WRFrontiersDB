@@ -23,18 +23,18 @@ export interface RunEvents {
 }
 
 /** Before the cast, and how long its shot lasts from it, s. */
-const CAST_LEAD = 1;
-const CAST_HOLD = 1.5;
+const CAST_LEAD = 0.8;
+const CAST_HOLD = 1.2;
 /** An impact shot: before its first hit, and after its last. */
-const IMPACT_LEAD = 1;
+const IMPACT_LEAD = 0.8;
 const IMPACT_HOLD = 1.3;
 /** Hits no further apart than this share a shot. */
-const SHARED = 2;
+const SHARED = 0.7;
 const AFTER = 2;
 /** A shorter shot is not worth a cut: its neighbour takes its time. */
 const SHORTEST = 0.8;
 /** A run-up at least this long gets both of its shots. */
-const TWO_SHOTS = 2.6;
+const TWO_SHOTS = 2;
 /** Playback ends this long after the last event. */
 const TAIL = 4;
 
@@ -67,9 +67,12 @@ function impacts({ hits, duration }: RunEvents): Shot[] {
       group
     )
   );
-  // One's hold ends where the next begins.
+  // One is held through its slow motion, then the next may begin.
   shots.forEach((s, i) => {
-    if (shots[i + 1]) s.to = Math.min(s.to, shots[i + 1].from);
+    const next = shots[i + 1];
+    if (!next || next.from >= s.to) return;
+    next.from = Math.max(next.from, hits[s.hits.at(-1)!].time + SLOW_HOLD);
+    s.to = next.from;
   });
   return shots;
 }

@@ -16,7 +16,7 @@ import type { DrawnEnemy } from './drawn_frame';
 import type { EnemyModel } from './enemy_model';
 import { HpBar } from './hp_bar';
 
-const COLORS = { body: 0xa65a48, flash: 0xffc890 } as const;
+const COLORS = { body: 0x2f8a8c, flash: 0xffc890 } as const;
 const FLASH_SECONDS = 0.35;
 /** The bar's height over the capsule's centre, cm. */
 const BAR_HEIGHT = 950;
@@ -79,7 +79,7 @@ export class EnemyView {
     const hit = enemy.lastHit;
     const since = hit ? time - hit.time : Infinity;
     const flash = Math.max(0, 1 - since / FLASH_SECONDS);
-    this.material.emissiveIntensity = 1.6 * flash * flash;
+    this.material.emissiveIntensity = 0.55 * flash * flash;
     this.body.visible = enemy.alive;
     this.body.matrix.copy(this.standing(enemy, time));
     this.body.matrixWorldNeedsUpdate = true;

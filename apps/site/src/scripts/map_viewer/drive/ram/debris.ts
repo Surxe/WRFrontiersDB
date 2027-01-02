@@ -48,15 +48,15 @@ export function pieceMatrix(
   const near = Math.exp(-start.distanceTo(blow.point) / 700);
   const velocity = blow.velocity
     .clone()
-    .multiplyScalar(0.25 + 0.35 * r(1) + 0.45 * near)
+    .multiplyScalar(0.15 + 0.5 * r(1) + 0.3 * near)
     .add(
       start
         .clone()
         .sub(blow.centre)
         .normalize()
-        .multiplyScalar(500 + 1100 * r(2))
+        .multiplyScalar(600 + 1100 * r(2) + 0.12 * blow.velocity.length())
     );
-  velocity.z += 350 + 1100 * r(3);
+  velocity.z += 400 + 1400 * r(3);
   const floor = blow.ground + REST_HEIGHT;
   const drop = Math.max(0, start.z - floor);
   const landing =

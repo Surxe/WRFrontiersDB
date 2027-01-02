@@ -458,6 +458,10 @@ const legend: { color: number; label: LocalizationKey }[] = [
     pointer-events: none;
   }
 
+  :global(#map-canvas .drive-overlay[hidden]) {
+    display: none;
+  }
+
   :global(#map-canvas .drive-overlay.is-error) {
     color: var(--wrf-danger);
   }
@@ -551,6 +555,188 @@ const legend: { color: number; label: LocalizationKey }[] = [
 
   :global(#map-canvas .drive-hud-rec[hidden]) {
     display: none;
+  }
+
+  /* The ram bot prototype (map_viewer/drive/ram/): its HUD line above drive
+     mode's, its sliders on the right, and the cinematic's frame. */
+  :global(#map-canvas .ram-hud) {
+    position: absolute;
+    bottom: 11.25rem;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid var(--wrf-border);
+    border-radius: var(--wrf-radius-sm);
+    background: var(--wrf-overlay-bg);
+    color: var(--wrf-text);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  :global(#map-canvas .ram-hud.is-active) {
+    border-color: var(--wrf-warning);
+  }
+
+  :global(#map-canvas .ram-hud-state) {
+    min-width: 6.5rem;
+    font-weight: bold;
+  }
+
+  :global(#map-canvas .ram-hud-bar) {
+    width: 10rem;
+    height: 0.5rem;
+    overflow: hidden;
+    border: 1px solid var(--wrf-border);
+    border-radius: var(--wrf-radius-sm);
+  }
+
+  :global(#map-canvas .ram-hud-fill) {
+    height: 100%;
+    background: var(--wrf-text-muted);
+  }
+
+  :global(#map-canvas .is-active .ram-hud-fill) {
+    background: var(--wrf-warning);
+  }
+
+  :global(#map-canvas .ram-hud-held:empty) {
+    display: none;
+  }
+
+  :global(#map-canvas .ram-panel) {
+    position: absolute;
+    top: 3.25rem;
+    right: var(--viewer-inset-right, 0.5rem);
+    width: 19rem;
+    max-height: calc(100% - 6rem);
+    padding: 0.4rem 0.6rem;
+    overflow-y: auto;
+    border: 1px solid var(--wrf-border);
+    border-radius: var(--wrf-radius-sm);
+    background: var(--wrf-overlay-bg);
+    color: var(--wrf-text);
+    font-size: 0.75rem;
+  }
+
+  :global(#map-canvas .ram-panel summary) {
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  :global(#map-canvas .ram-panel-fields) {
+    margin: 0.4rem 0;
+    padding: 0;
+    border: none;
+  }
+
+  :global(#map-canvas .ram-panel-fields:disabled) {
+    opacity: 0.5;
+  }
+
+  :global(#map-canvas .ram-panel-row) {
+    display: grid;
+    grid-template-columns: 8.5rem 1fr 2.5rem;
+    align-items: center;
+    min-height: 0;
+    line-height: 1.5;
+    gap: 0.4rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(#map-canvas .ram-panel-row input[type='range']) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  :global(#map-canvas .ram-panel-row input[type='checkbox']) {
+    justify-self: start;
+  }
+
+  :global(#map-canvas .ram-panel-buttons) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.3rem;
+  }
+
+  :global(#map-canvas .ram-panel-message) {
+    margin: 0.4rem 0 0;
+    color: var(--wrf-warning);
+  }
+
+  :global(#map-canvas .ram-panel-message:empty) {
+    display: none;
+  }
+
+  :global(#map-canvas .ram-panel-keys) {
+    margin: 0.4rem 0 0;
+    color: var(--wrf-text-muted);
+  }
+
+  /* While the cinematic plays, nothing else lies over the canvas. */
+  :global(.is-cinematic .drive-overlay),
+  :global(.is-cinematic .drive-hud),
+  :global(.is-cinematic .ram-hud),
+  :global(.is-cinematic .ram-panel),
+  :global(.is-cinematic .map-pin-tags),
+  :global(.is-cinematic .map-crosshair),
+  :global(.is-cinematic .map-fly),
+  :global(.is-cinematic .map-overlay-start),
+  :global(.is-cinematic .viewer-bottom-bar) {
+    display: none !important;
+  }
+
+  :global(#map-canvas .ram-cinematic) {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  :global(#map-canvas .ram-letterbox) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 11%;
+    background: #000; /* wrf-allow-hex: a film's letterbox */
+  }
+
+  :global(#map-canvas .ram-letterbox.is-bottom) {
+    top: auto;
+    bottom: 0;
+  }
+
+  :global(#map-canvas .ram-cinematic-bar) {
+    position: absolute;
+    bottom: 1rem;
+    left: 50%;
+    display: flex;
+    gap: 0.4rem;
+    opacity: 0;
+    transform: translateX(-50%);
+    transition: opacity var(--wrf-transition);
+  }
+
+  :global(#map-canvas .ram-cinematic.is-peeked .ram-cinematic-bar),
+  :global(#map-canvas .ram-cinematic.is-held .ram-cinematic-bar),
+  :global(#map-canvas .ram-cinematic-bar:focus-within) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  :global(#map-canvas .ram-cinematic-warning) {
+    position: absolute;
+    top: 0.5rem;
+    left: 50%;
+    margin: 0;
+    color: var(--wrf-warning);
+    font-size: 0.8rem;
+    transform: translateX(-50%);
   }
 
   /* Pin labels (pins.ts), centered just above their pin. Cards take no
