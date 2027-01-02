@@ -183,7 +183,9 @@ the 2026-10-20 game files (`docs/research/2026-10-mapper-in-container.md`):
 3. The mapper took 14 to 20 s (14 to 46 s on the host). The mapping file is not
    byte-identical between runs, on the host either, because UE4SS writes records in the
    engine's order. Decoded and re-keyed by name, all of it (including UE4SS's
-   extensions) matched production.
+   extensions) matched production. *Since 2027-01-01 the same game gives the same
+   bytes:* the mapper sorts the file, and leaves out the Blueprint types, whose number
+   depended on the moment of the dump (`docs/research/2027-01-usmap-bytes.md`).
 4. Mesa is pinned to 26.1.6 from backports, the version the test ran on (the host has
    25.0.7 from main, which does not resolve with umu-launcher once gamescope comes
    from backports). Decided 2026-10-22.
@@ -481,7 +483,8 @@ cache, as measured before, and success under the 2 GiB limit with no swap.
 
 - `docs/research/2026-10-baseline.md`, sections 2.3 and 3.
 - `docs/research/2026-10-pipeline-memory.md` (G-0006-3).
-- `docs/research/2026-10-mapper-in-container.md` (G-0006-2).
+- `docs/research/2026-10-mapper-in-container.md` and `docs/research/2027-01-usmap-bytes.md`
+  (G-0006-2).
 - `docs/research/2026-10-volume-ownership.md` (G-0006-4).
 - `docs/research/2026-10-power-restart.md` (G-0006-7).
 - `docs/research/external-facts.md`, "Proxmox, LXC and Docker".

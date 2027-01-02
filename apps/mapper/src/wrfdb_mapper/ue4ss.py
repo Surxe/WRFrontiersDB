@@ -156,7 +156,10 @@ RegisterInitGameStatePostHook(function()
         -- DumpUSMAP() is UE4SS's built-in USMAP generator (registered in
         -- LuaMod.cpp -> OutTheShade::generate_usmap()).  It writes the
         -- .usmap into the Mappings/ subdir of the game's Win64 folder.
-        DumpUSMAP()
+        -- false: native types only. Blueprint types load on demand, so with them
+        -- the mappings would depend on how far the game got by now. The export
+        -- reads those types from the game's assets.
+        DumpUSMAP(false)
         print("[USMapAutoStart] DumpUSMAP() returned. Exiting process.")
         -- Exit cleanly so umu-run terminates and the Python poller can detect
         -- the output file and move on.
