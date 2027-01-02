@@ -1,0 +1,75 @@
+---
+// Throwaway turntable for the ram bot's model; goes with the prototype.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Ram bot preview</title>
+  </head>
+  <body>
+    <div id="ram-view"></div>
+    <form id="ram-controls">
+      <label><input type="checkbox" id="ram-active" /> active</label>
+      <label
+        >charge <input
+          type="range"
+          id="ram-charge"
+          min="0"
+          max="2"
+          step="0.01"
+          value="0"
+        /></label
+      >
+      <label
+        >cooldownLeft <input
+          type="range"
+          id="ram-cooldownLeft"
+          min="0"
+          max="1"
+          step="0.01"
+          value="0"
+        /></label
+      >
+      <label
+        >activeLeft <input
+          type="range"
+          id="ram-activeLeft"
+          min="0"
+          max="1"
+          step="0.01"
+          value="1"
+        /></label
+      >
+      <button type="button" id="ram-hit">hit</button>
+      <button type="button" id="ram-kill">kill</button>
+      <label><input type="checkbox" id="ram-stock" /> stock Helios</label>
+    </form>
+    <script>
+      import '../scripts/map_viewer/drive/ram/model/preview';
+    </script>
+  </body>
+</html>
+
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    font-family: sans-serif;
+  }
+  #ram-view {
+    width: 100vw;
+    height: 100vh;
+  }
+  #ram-controls {
+    position: fixed;
+    inset: auto 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    color: white;
+  }
+</style>
