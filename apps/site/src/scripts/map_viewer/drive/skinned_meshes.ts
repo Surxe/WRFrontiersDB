@@ -55,6 +55,8 @@ export const transformMatrix = (t: Transform): THREE.Matrix4 =>
   );
 
 export class PosedSkeleton {
+  /** The posed bones' matrices in the model's space. */
+  readonly worlds: readonly THREE.Matrix4[];
   private readonly bones: THREE.Bone[];
   private readonly inverses: THREE.Matrix4[];
   /** One for the meshes bound to the reference pose, and one for each that
@@ -65,6 +67,7 @@ export class PosedSkeleton {
    * but for the bones a skin has its own of. */
   constructor(reference: readonly Transform[]) {
     this.bones = reference.map(() => new THREE.Bone());
+    this.worlds = this.bones.map((bone) => bone.matrixWorld);
     this.inverses = reference.map((t) => transformMatrix(t).invert());
     this.skeletons.push(new THREE.Skeleton(this.bones, this.inverses));
     this.pose(reference);

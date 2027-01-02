@@ -4,7 +4,8 @@
  * session's mesh pose (movement/rules/mesh_pose/, the game's mesh transform
  * relative to the capsule) as a UE-space matrix, and the chassis's hitbox
  * primitives (robot/model/hitbox.ts, the same ones the robot pages draw
- * and measure) placed with it. Hitboxes follow the mesh, not the capsule.
+ * and measure) placed with it. Hitboxes follow the mesh, not the capsule,
+ * and its bones where they are posed.
  */
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import {
@@ -31,10 +32,12 @@ export function poseMatrix(pose: MeshTransform, shift?: Vec3): Matrix4 {
   );
 }
 
-/** The chassis's hitbox primitives in UE world space for a pose. */
+/** The chassis's hitbox primitives in UE world space for a pose, on the
+ * posed bones (PosedSkeleton.worlds) or else the reference pose's. */
 export function poseHitboxes(
   model: ModuleModel,
-  pose: MeshTransform
+  pose: MeshTransform,
+  bones?: readonly Matrix4[]
 ): HitboxPrimitive[] {
-  return hitboxPrimitives(model, poseMatrix(pose));
+  return hitboxPrimitives(model, poseMatrix(pose), bones);
 }
