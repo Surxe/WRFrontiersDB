@@ -296,7 +296,11 @@ files): 37 differ. 25 are in `blueprint-decompiled/`, where the decompiler's thr
 fields; the parse stage does not depend on that folder. The other 12 are each map's
 `scene.json`, which holds the time of the export. So an export that is run again always re-runs
 the parse; the Parser ignores that time, so its output is the same and the later stages do not
-run. Both are in WRFrontiersDB-CUE4Parse. Leaving the time out there would save the parse.
+run. Both are in WRFrontiersDB-CUE4Parse.
+
+Its v2.1.1 leaves the time out (2027-01-01): two exports of the maps and the config, 28,755
+files, gave the same bytes. What is left is `blueprint-decompiled/`, which no stage reads, so an
+export that is run again re-runs nothing after it.
 
 ### G-0016-6. Every dependency upgrade re-runs the export
 
