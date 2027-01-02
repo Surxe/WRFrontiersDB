@@ -51,6 +51,19 @@ class ReportCountTests(unittest.TestCase):
         (tmp / "run.log").write_text("", encoding="utf-8")
         return RunReport(_fake_runlog(tmp, stage_logs), game_version="2026-08-22")
 
+    def test_lines_that_start_with_the_time_are_counted_by_their_level(self):
+        rep = self._report(
+            {
+                "02-mapper.log": (
+                    "2027-01-02 00:00:39.807 | DEBUG    | a:b:46 - Added --log-level with choices ['WARNING', 'ERROR']\n"
+                    "2027-01-02 00:00:40.000 | WARNING  | wrfdb_mapper.mapper:f:1 - slow\n"
+                    "2027-01-02 00:00:41.000 | ERROR    | __main__:main:2 - STOP: no game\n"
+                )
+            }
+        )
+        (count,) = rep.counts()
+        self.assertEqual((count.warnings, count.errors, count.approx), (1, 1, False))
+
     def test_loguru_counts_are_exact(self):
         rep = self._report(
             {
