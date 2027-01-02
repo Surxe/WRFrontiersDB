@@ -1,9 +1,12 @@
 from dotenv import load_dotenv
 
 import platform
+import queue
 import subprocess
+import threading
+import time
 from loguru import logger
-from typing import Union, List, Optional
+from typing import Callable, Union, List, Optional
 
 load_dotenv()
 
@@ -36,33 +39,51 @@ class ProcessExitError(Exception):
         self.exit_code = exit_code
 
 
+def _stop(process: subprocess.Popen) -> None:
+    """Terminates the process, and kills it if it is still there after 5 seconds."""
+    process.terminate()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+
+
 def run_process(
     options: Union[List[str], str],
     name: str = "",
-    timeout: int = 60 * 60,
+    timeout: float = 60 * 60,
     background: bool = False,
     env: Optional[dict] = None,
+    stdin_line: Optional[str] = None,
+    stop_on: Optional[Callable[[str], bool]] = None,
 ) -> Optional[subprocess.Popen]:  # times out after 1hr
     """Runs a subprocess with the given options and logs its output line by line
 
     Args:
         options (list[str] | str): The command and arguments to execute
         name (str, optional): An optional name to identify the process in logs. Defaults to ''
-        timeout (int, optional): Maximum time to wait for process completion in seconds. Defaults to 3600 (1 hour)
+        timeout (float, optional): Maximum time to wait for process completion in seconds. Defaults to 3600 (1 hour)
         background (bool, optional): If True, starts the process in background and returns the process object. Defaults to False.
         env (dict, optional): Environment variables for the subprocess. If None, inherits the current environment.
+        stdin_line (str, optional): Written to the process's standard input, which is then closed. Never logged, so it
+            may be a secret. An empty string only closes the input. If None, inherits this process's input.
+        stop_on (callable, optional): Called with each line of output. When it returns True the process is stopped,
+            and ProcessExitError raised. Like stdin_line, not for background processes.
 
     Returns:
         subprocess.Popen: If background=True, returns the process object for later management
         None: If background=False (default), waits for completion and returns None
     """
-    import select
-    import time
-
     process = None
     try:
-        process = subprocess.Popen(  # noqa: F821
-            options, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env
+        process = subprocess.Popen(
+            options,
+            stdin=None if stdin_line is None else subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            env=env,
         )
 
         # If background mode, return the process object immediately
@@ -70,55 +91,58 @@ def run_process(
             logger.info(f"Started background process {name} with PID {process.pid}")
             return process
 
-        start_time = time.time()
+        deadline = time.monotonic() + timeout
 
-        # Read output line by line with timeout protection
+        if process.stdin is not None:
+            try:
+                with process.stdin as stdin:
+                    if stdin_line:
+                        stdin.write(stdin_line + "\n")
+            except BrokenPipeError:
+                pass  # it ended without reading its input; its exit code tells the rest
+
+        # A thread reads the output: a prompt without a line end would block a read here,
+        # and the timeout with it
         stdout = process.stdout
         assert stdout is not None  # it is a PIPE
-        with stdout:
-            while True:
-                # Check if process has finished
-                if process.poll() is not None:
-                    # Process finished, read any remaining output
-                    remaining_output = stdout.read()
-                    if remaining_output:
-                        for line in remaining_output.splitlines():
-                            logger.debug(f"[process: {name}] {line.strip()}")
-                    break
+        lines: queue.Queue[Optional[str]] = queue.Queue()
 
-                # Check timeout
-                if time.time() - start_time > timeout:
-                    process.terminate()
-                    try:
-                        process.wait(timeout=5)  # Give it 5 seconds to terminate gracefully
-                    except subprocess.TimeoutExpired:
-                        process.kill()  # Force kill if it doesn't terminate
-                    raise Exception(f"Process {name} timed out after {timeout} seconds")
+        def read_output() -> None:
+            try:
+                with stdout:
+                    for line in stdout:
+                        lines.put(line)
+            finally:
+                lines.put(None)
 
-                # Wait for output, but not for long, so the timeout is checked
-                ready, _, _ = select.select([stdout], [], [], 0.1)
-                if ready:
-                    line = stdout.readline()
-                    if line:
-                        logger.debug(f"[process: {name}] {line.strip()}")
-                    elif process.poll() is not None:
-                        # Process finished and no more output
-                        break
+        threading.Thread(target=read_output, name=f"output of {name}", daemon=True).start()
 
-    except Exception as e:
+        while True:
+            try:
+                line = lines.get(timeout=max(0, deadline - time.monotonic()))
+            except queue.Empty:
+                raise Exception(f"Process {name} timed out after {timeout} seconds") from None
+            if line is None:
+                break
+            logger.debug(f"[process: {name}] {line.strip()}")
+            if stop_on is not None and stop_on(line):
+                _stop(process)
+                raise ProcessExitError(name, process.returncode)
+
+        try:
+            exit_code = process.wait(timeout=max(0, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            raise Exception(f"Process {name} timed out after {timeout} seconds") from None
+
+    except ProcessExitError:
+        raise
+    except BaseException as e:
         # Clean up process if it's still running
         if process and process.poll() is None:
-            try:
-                process.terminate()
-                process.wait(timeout=5)
-            except Exception:
-                try:
-                    process.kill()
-                except Exception:
-                    pass
+            _stop(process)
+        if not isinstance(e, Exception):
+            raise
         raise Exception(f"Failed to run {name} process", e) from e
 
-    # Wait for process to complete and get exit code
-    exit_code = process.wait()
     if exit_code != 0:
         raise ProcessExitError(name, exit_code)

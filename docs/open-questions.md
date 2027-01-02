@@ -20,13 +20,13 @@ A gap is in one of three states:
   note);
 - **resolved**: settled by the maintainer.
 
-Open: 44. Defaulted: 84. Resolved: 90.
+Open: 45. Defaulted: 84. Resolved: 90.
 
 ## Counts
 
 | Kind | Open | Defaulted |
 |---|---|---|
-| decision | 3 | 31 |
+| decision | 4 | 31 |
 | verification | 25 | 0 |
 | design | 5 | 53 |
 | action | 11 | 0 |
@@ -166,6 +166,7 @@ Open: 44. Defaulted: 84. Resolved: 90.
 |---|---|---|---|
 | [G-0022-1](adr/0022-secrets-and-agent-access.md) | action | phase 0 | The guard does not exist yet |
 | [G-0022-10](adr/0022-secrets-and-agent-access.md) | verification | with G-0022-1 | A guard for the second agent harness |
+| [G-0022-11](adr/0022-secrets-and-agent-access.md) | decision | phase 3 | An expired Steam login stops the update probe |
 
 ### ADR-0023: Backups and recovery
 
