@@ -46,7 +46,7 @@ if TYPE_CHECKING:
     from wrfdb_orchestrator.parse_warnings import ParseWarnings
 
 # Steps whose logs are loguru-formatted (level token leads the line).
-_LOGURU_STAGES = {"preflight", "export", "parse", "index", "site-ci", "visualizer"}
+_LOGURU_STAGES = {"preflight", "download", "export", "gate", "parse", "index", "site-ci", "visualizer"}
 
 # Loguru file lines look like: "WARNING | module:function:line - message".
 _LOGURU_WARN = re.compile(r"^WARNING\b")
@@ -152,6 +152,10 @@ class RunReport:
         if self.parse_warnings is not None and self.parse_warnings.report_path:
             paths.append(self.parse_warnings.report_path)
         return [Path(p) for p in paths if Path(p).is_file()]
+
+    @property
+    def run_dir(self) -> Path:
+        return Path(self._runlog.run_dir)
 
     def run_dir_name(self) -> str:
         """The run dir's name (its timestamp), used to name the attachments."""

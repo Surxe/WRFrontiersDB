@@ -15,7 +15,7 @@ from wrfdb_common.database import SCHEMA_VERSION
 HASH = "0123456789abcdef"
 
 
-def write_database(file: Path, objects: dict[str, int], schema_version: int = SCHEMA_VERSION) -> None:
+def write_database(file: Path, objects: dict[str, int], schema_version: int = SCHEMA_VERSION, data: str = "{}") -> None:
     """`objects`: type to how many. It names one image, with one copy, and one model."""
     file.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(file)) as db:
@@ -23,9 +23,9 @@ def write_database(file: Path, objects: dict[str, int], schema_version: int = SC
         db.executemany(
             "INSERT INTO meta VALUES (?, ?)", {"schema_version": str(schema_version), "complete": "1"}.items()
         )
-        db.execute("CREATE TABLE objects (id, type)")
+        db.execute("CREATE TABLE objects (id, type, data)")
         db.executemany(
-            "INSERT INTO objects VALUES (?, ?)", ((f"{t}{i}", t) for t, n in objects.items() for i in range(n))
+            "INSERT INTO objects VALUES (?, ?, ?)", ((f"{t}{i}", t, data) for t, n in objects.items() for i in range(n))
         )
         db.execute("CREATE TABLE textures (path, hash, copy_128, copy_512)")
         db.execute("INSERT INTO textures VALUES ('/icon', ?, 1, 0)", (HASH,))
@@ -52,5 +52,15 @@ if __name__ == "__main__":
     (Path("database") / "state").mkdir()
     shutil.copyfile(state_file, Path("database") / "state" / state)
     failed = {"images": ["no file of /gone"]} if Path("../../bad-images").exists() else {}
-    report = {"release": release, "database": f"wrfdb-{release}.sqlite", "state": state, "failed": failed, "notes": {}}
+    report = {
+        "release": release,
+        "database": f"wrfdb-{release}.sqlite",
+        "state": state,
+        "failed": failed,
+        "notes": {"robots": ["VB_New is new"]},
+        "state_changes": {
+            "slug_history": {"entries": 9, "added": 2, "changed": 1, "removed": 0},
+            "news_posts": {"entries": 5, "added": 0, "changed": 0, "removed": 0},
+        },
+    }
     (Path("database") / "report.json").write_text(json.dumps(report))

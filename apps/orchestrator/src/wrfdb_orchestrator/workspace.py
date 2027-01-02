@@ -1,14 +1,18 @@
 """Runs the pipeline's stages with DVC, in a workspace on the data volume (ADR-0016, ADR-0026).
 
-    python -m wrfdb_orchestrator.workspace run --root <WRF_ROOT> --profile production --game-version 2026-12-22 \\
+    python -m wrfdb_orchestrator.workspace release --root <WRF_ROOT> --profile production --game-version 2026-12-22 \\
         --manifest-id <id> --buildid <id> --patch-utc 2026-12-22T14:59:36Z \\
-        --code-version <tag or commit> [--force <stage>] [--until <stage>]
+        --code-version <tag or commit> [--force <stage>] [--accept <check>]
+    python -m wrfdb_orchestrator.workspace run <the same> [--until <stage>]
     python -m wrfdb_orchestrator.workspace gate --root <WRF_ROOT> --profile production [--accept <check>]
     python -m wrfdb_orchestrator.workspace store-state --root <WRF_ROOT> --profile production
     python -m wrfdb_orchestrator.workspace clean --root <WRF_ROOT>
 
 The profile is the environment. Every command that takes one stops at once when a destination in its
 settings, deploy/<profile>/settings.env, is not its own (ADR-0008, G-0008-10).
+
+`release` is `run` and then `gate`, and reports the outcome by email, whatever it is (ADR-0024). The
+Site build, `store-state` and the promotion are not part of it yet.
 
 The stages are in dvc.yaml at the repository's root. `run` needs an environment with every app
 in it (`uv sync --all-packages --all-extras`). It starts from production's latest state snapshot
@@ -24,13 +28,16 @@ import argparse
 import fcntl
 import json
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import yaml
@@ -38,18 +45,28 @@ from loguru import logger
 from pydantic import ValidationError
 from wrfdb_common.database import DatabaseError
 from wrfdb_common.profiles import Profile, ProfileError, load_profile
-from wrfdb_common.redaction import redact
+from wrfdb_common.redaction import add_secret, redact
 from wrfdb_common.state import StateError, read_snapshot
 from wrfdb_common.storage import StorageError
 from wrfdb_models.release import ENVIRONMENTS, DataRelease
 
+from wrfdb_orchestrator import parse_warnings
 from wrfdb_orchestrator.gate import Candidate, GateError, Result, require_passed, run_gate, store_candidate
+from wrfdb_orchestrator.logging_stream import RunLogger
 from wrfdb_orchestrator.paths import APPS_DIR
 from wrfdb_orchestrator.release_state import fetch_latest, next_release, open_assets, open_stores, store_snapshot
+from wrfdb_orchestrator.release_report import ReleaseReport, StageOutput, deliver, load_email_settings
 
 CODE_DIR = APPS_DIR.parent
 
 KEPT_RELEASES = 2
+
+KEPT_LOGS = timedelta(days=90)  # ADR-0007, G-0007-8
+
+COMMAND = "python -m wrfdb_orchestrator.workspace"
+
+# What stops a command with a message. Anything else is a bug, and shows its traceback.
+STOPS = (DatabaseError, GateError, ProfileError, StateError, StorageError, ValidationError)
 
 SHOWN = 10
 """Lines logged for each check; gate.json has all."""
@@ -90,6 +107,7 @@ class Workspaces:
         self.cache_dir = self.root / "dvc-cache"
         self.lock_file = self.root / "pipeline.lock"
         self.state_copies_dir = self.root / "state-copies"
+        self.logs_dir = self.root / "ops" / "logs"
 
     def workspace_dir(self, name: str) -> Path:
         return self.work_dir / name
@@ -122,11 +140,19 @@ class Workspaces:
         shutil.copyfile(state_file, workspace_dir / "state.tar.gz")
         return workspace_dir
 
-    def reproduce(self, name: str, *, force: str | None = None, until: str | None = None) -> bool:
-        """Runs the stages whose inputs changed, `force` in any case. False when one failed."""
-        if force and self._dvc(name, "repro", "--single-item", "--force", force) != 0:
+    def reproduce(
+        self,
+        name: str,
+        *,
+        force: str | None = None,
+        until: str | None = None,
+        output: Callable[[str], None] | None = None,
+    ) -> bool:
+        """Runs the stages whose inputs changed, `force` in any case. False when one failed.
+        `output` takes each line that DVC and the stages write, in place of the console."""
+        if force and self._dvc(name, "repro", "--single-item", "--force", force, output=output) != 0:
             return False
-        return self._dvc(name, "repro", *([until] if until else [])) == 0
+        return self._dvc(name, "repro", *([until] if until else []), output=output) == 0
 
     def candidate(self, name: str) -> Candidate:
         """What the workspace's last run made, if that run was finished."""
@@ -184,9 +210,30 @@ class Workspaces:
     def _cached_file(self, md5: str) -> Path:
         return self.cache_dir / "files" / "md5" / md5[:2] / md5[2:]
 
-    def _dvc(self, name: str, *arguments: str) -> int:
+    def drop_old_logs(self, name: str) -> None:
+        oldest = f"{datetime.now() - KEPT_LOGS:%Y-%m-%d_%H%M%S}"
+        for run_dir in (self.logs_dir / name).glob("*"):
+            if re.fullmatch(r"\d{4}-\d\d-\d\d_\d{6}", run_dir.name) and run_dir.name < oldest:
+                shutil.rmtree(run_dir)
+
+    def _dvc(self, name: str, *arguments: str, output: Callable[[str], None] | None = None) -> int:
         command = [sys.executable, "-m", "dvc", *arguments]
-        return subprocess.run(command, cwd=self.workspace_dir(name), env=self._environment(os.environ)).returncode
+        workspace_dir, env = self.workspace_dir(name), self._environment(os.environ)
+        if output is None:
+            return subprocess.run(command, cwd=workspace_dir, env=env).returncode
+        with subprocess.Popen(
+            command,
+            cwd=workspace_dir,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            encoding="utf-8",
+            errors="replace",
+        ) as process:
+            assert process.stdout is not None
+            for line in process.stdout:
+                output(line)
+        return process.returncode
 
     def _environment(self, environ: Mapping[str, str]) -> dict[str, str]:
         return {name: environ[name] for name in PASSED_ON if name in environ} | {
@@ -218,7 +265,7 @@ def _game_version(text: str) -> str:
     return DataRelease(text, 1).game_version
 
 
-def _run(workspaces: Workspaces, profile: Profile, args: argparse.Namespace) -> bool:
+def _prepare(workspaces: Workspaces, profile: Profile, args: argparse.Namespace) -> RunInputs:
     environment = profile.environment
     with tempfile.TemporaryDirectory() as temp:
         # Before anything is written: without a good state there is no run (ADR-0012, decision 7).
@@ -233,7 +280,12 @@ def _run(workspaces: Workspaces, profile: Profile, args: argparse.Namespace) -> 
         logger.info(f"Release {release}, from the state {state_file.name}")
         inputs = RunInputs(args.manifest_id, args.buildid, args.patch_utc, str(release), args.code_version)
         workspaces.prepare(environment, inputs, state_file)
-    return workspaces.reproduce(environment, force=args.force, until=args.until)
+    return inputs
+
+
+def _run(workspaces: Workspaces, profile: Profile, args: argparse.Namespace) -> bool:
+    _prepare(workspaces, profile, args)
+    return workspaces.reproduce(profile.environment, force=args.force, until=args.until)
 
 
 def _upload_assets(workspaces: Workspaces, profile: Profile) -> None:
@@ -242,26 +294,36 @@ def _upload_assets(workspaces: Workspaces, profile: Profile) -> None:
     assets_dir = workspaces.workspace_dir(profile.environment) / "assets"
     command = [sys.executable, "-m", "wrfdb_textures", "upload", "--assets", str(assets_dir)]
     command += ["--root", str(workspaces.root), "--profile", profile.environment]
-    if subprocess.run(command).returncode != 0:
-        raise GateError("the assets could not be uploaded")
+    done = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8")
+    for line in done.stdout.splitlines():
+        logger.info(line)
+    if done.returncode != 0:
+        raise GateError(f"the assets could not be uploaded: {done.stdout.strip()[-300:]}")
 
 
-def _gate(workspaces: Workspaces, profile: Profile, accept: list[str]) -> bool:
-    candidate = workspaces.candidate(profile.environment)
+def _gate(workspaces: Workspaces, profile: Profile, candidate: Candidate, args: argparse.Namespace) -> Result:
     _upload_assets(workspaces, profile)
     stores = open_stores(profile)
-    result = run_gate(candidate, stores.production, open_assets(profile), accept)
+    result = run_gate(candidate, stores.production, open_assets(profile), args.accept)
     _log_result(result)
     if result.blocked_by:
-        flags = " ".join(f"--accept {check}" for check in result.failed)
         logger.error(
             f"{result.release} is BLOCKED by: {', '.join(result.blocked_by)}. Nothing was released. Only the "
-            f"maintainer may let it through (G-0014-7): python -m wrfdb_orchestrator.workspace gate "
-            f"--root {workspaces.root} --profile {profile.environment} {flags}"
+            f"maintainer may let it through (G-0014-7): {_accepting(args.argv, result)}"
         )
-        return False
-    logger.info(f"{result.release} passed the gate; {stores.own} holds {store_candidate(candidate, stores.own)}")
-    return True
+    else:
+        logger.info(f"{result.release} passed the gate; {stores.own} holds {store_candidate(candidate, stores.own)}")
+    return result
+
+
+def _accepting(argv: list[str], result: Result) -> str:
+    """The command given, with every failed check accepted."""
+    kept, skip = [], False
+    for argument in argv:
+        if not skip and argument != "--accept" and not argument.startswith("--accept="):
+            kept.append(argument)
+        skip = argument == "--accept"
+    return shlex.join([*COMMAND.split(), *kept, *(a for check in result.failed for a in ("--accept", check))])
 
 
 def _log_result(result: Result) -> None:
@@ -272,6 +334,88 @@ def _log_result(result: Result) -> None:
             logger.info(f"{title}: {name} ({len(found)}){accepted}")
             for line in found[:SHOWN]:
                 logger.info(f"    {line}")
+    for type_name, found in result.objects.items():
+        logger.info(f"{type_name}: " + ", ".join(f"{len(ids)} {kind}" for kind, ids in found.items()))
+
+
+def _release(workspaces: Workspaces, args: argparse.Namespace) -> bool:
+    with workspaces.locked():
+        workspaces.drop_old_logs(args.profile)
+        runlog = RunLogger(workspaces.logs_dir / args.profile, "INFO")
+        logger.configure(patcher=lambda record: record.update(message=redact(record["message"])))
+        for name in ("STEAM_PASSWORD", "STEAM_USERNAME"):
+            add_secret(os.environ.get(name, ""))
+        email_settings = load_email_settings()
+        report = ReleaseReport(
+            runlog,
+            args.profile,
+            {
+                "Release": str(args.release or args.game_version),
+                "Steam build": f"{args.manifest_id} (buildid {args.buildid}, {args.patch_utc})",
+                "Code": args.code_version,
+            },
+        )
+        crash = None
+        try:
+            _make_release(workspaces, args, runlog, report)
+        except STOPS as e:
+            logger.error(f"STOP: {e}")
+            report.finalize(f"STOPPED: {e}")
+        except BaseException as e:
+            logger.exception("The release crashed")
+            report.finalize(f"CRASHED: {type(e).__name__}: {e}")
+            crash = e
+    deliver(report, email_settings)
+    if crash is not None:
+        raise crash
+    return report.gate is not None and not report.gate.blocked_by
+
+
+def _make_release(workspaces: Workspaces, args: argparse.Namespace, runlog: RunLogger, report: ReleaseReport) -> None:
+    profile = load_profile(args.profile, workspaces.root)
+    inputs = _prepare(workspaces, profile, args)
+    report.release = report.known["Release"] = inputs.release
+
+    output = StageOutput(runlog)
+    report.stages = output.stages
+    try:
+        made = workspaces.reproduce(profile.environment, force=args.force, output=output)
+    finally:
+        output.close()
+    if any(stage == "parse" for stage, _ in runlog.stage_logs):  # also when it failed
+        report.parse_warnings = _group_parse_warnings(workspaces, profile, runlog, inputs)
+    if not made:
+        report.finalize(f"FAILED at {output.failed}")
+        return
+
+    with runlog.stage_sink("gate"):
+        candidate = workspaces.candidate(profile.environment)
+        report.state_changes = candidate.report["state_changes"]
+        report.gate = result = _gate(workspaces, profile, candidate, args)
+    if result.blocked_by:
+        report.finalize(f"BLOCKED by {', '.join(result.blocked_by)}")
+        report.next_steps = [
+            "Nothing was released: what was live stays live until the cause is fixed.",
+            "To let the failed checks through (the maintainer only):",
+            _accepting(args.argv, result),
+        ]
+    else:
+        report.finalize("PASSED the gate" + (f", accepted: {', '.join(result.accepted)}" if result.accepted else ""))
+        report.next_steps = [
+            "The database is stored, but it is not live: the Site build, storing the state and the promotion",
+            "are not part of the release yet.",
+        ]
+
+
+def _group_parse_warnings(
+    workspaces: Workspaces, profile: Profile, runlog: RunLogger, inputs: RunInputs
+) -> parse_warnings.ParseWarnings | None:
+    """New is what production's last parse did not say, in every environment."""
+    tool = [sys.executable, str(APPS_DIR / "parser" / "tools" / "warning_report.py")]
+    tool += ["--logs-root", str(workspaces.logs_dir / "production")]
+    tool += ["--export-dir", str(workspaces.workspace_dir(profile.environment) / "export")]
+    tool += ["--version", DataRelease.parse(inputs.release).game_version]
+    return parse_warnings.group(tool, runlog.run_dir, {**os.environ, "WRF_ROOT": str(workspaces.root)})
 
 
 def _store_state(workspaces: Workspaces, profile: Profile) -> None:
@@ -290,52 +434,59 @@ def main(argv: list[str] | None = None) -> int:
         prog="wrfdb_orchestrator.workspace", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    release = commands.add_parser("release", help="run the stages and the gate, and email a report")
     run = commands.add_parser("run", help="run the stages whose inputs changed")
-    run.add_argument("--state", type=Path, help="a snapshot to start from, for a trial; not the latest stored one")
-    run.add_argument("--manifest-id", required=True, help="of the Steam build; not 'latest'")
-    run.add_argument("--buildid", required=True, help="of the Steam build")
-    run.add_argument("--patch-utc", required=True, help="when the Steam build came out")
-    release = run.add_mutually_exclusive_group(required=True)
-    release.add_argument("--game-version", type=_game_version, help="of the build; the release gets its next number")
-    release.add_argument("--release", type=DataRelease.parse, help="<game version>.<n>[-staging|-dev], for a trial")
-    run.add_argument("--code-version", required=True, help="tag or commit")
-    run.add_argument("--force", metavar="STAGE", help="run this stage again although nothing changed")
+    for command in (release, run):
+        command.add_argument("--state", type=Path, help="a snapshot to start from, for a trial; not the latest stored")
+        command.add_argument("--manifest-id", required=True, help="of the Steam build; not 'latest'")
+        command.add_argument("--buildid", required=True, help="of the Steam build")
+        command.add_argument("--patch-utc", required=True, help="when the Steam build came out")
+        ids = command.add_mutually_exclusive_group(required=True)
+        ids.add_argument("--game-version", type=_game_version, help="of the build; the release gets its next number")
+        ids.add_argument("--release", type=DataRelease.parse, help="<game version>.<n>[-staging|-dev], for a trial")
+        command.add_argument("--code-version", required=True, help="tag or commit")
+        command.add_argument("--force", metavar="STAGE", help="run this stage again although nothing changed")
     run.add_argument("--until", metavar="STAGE", help="stop after this stage")
     gate = commands.add_parser("gate", help="check what the last run made, and store its database if it passes")
-    gate.add_argument(
-        "--accept",
-        metavar="CHECK",
-        action="append",
-        default=[],
-        help="let this failed check through; for the maintainer only",
-    )
+    for command in (release, gate):
+        command.add_argument(
+            "--accept",
+            metavar="CHECK",
+            action="append",
+            default=[],
+            help="let this failed check through; for the maintainer only",
+        )
     store = commands.add_parser("store-state", help="store the state snapshot that the last run made")
-    for command in (run, gate, store):
+    for command in (release, run, gate, store):
         command.add_argument("--profile", choices=ENVIRONMENTS, required=True, help="the environment")
     clean = commands.add_parser("clean", help="remove from the cache what nothing uses any more")
-    for command in (run, gate, store, clean):
+    for command in (release, run, gate, store, clean):
         command.add_argument("--root", type=Path, required=True, help="WRF_ROOT, the data volume")
     args = parser.parse_args(argv)
+    args.argv = sys.argv[1:] if argv is None else argv
 
     os.umask(0o002)  # the cache is shared through its group
     workspaces = Workspaces(args.root)
-    if args.command == "run" and not args.manifest_id.isdigit():
+    if args.command in ("release", "run") and not args.manifest_id.isdigit():
         parser.error("--manifest-id must be a number: DVC cannot see what 'latest' stands for")
-    if args.command == "run" and args.release and args.release.environment != args.profile:
+    if args.command in ("release", "run") and args.release and args.release.environment != args.profile:
         parser.error(f"--release {args.release} is an id of {args.release.environment}, not of {args.profile}")
     try:
         if args.command == "clean":
             with workspaces.locked():
                 workspaces.clean()
             return 0
+        if args.command == "release":
+            return 0 if _release(workspaces, args) else 1
         profile = load_profile(args.profile, workspaces.root)
         with workspaces.locked():
             if args.command == "run":
                 return 0 if _run(workspaces, profile, args) else 1
             if args.command == "gate":
-                return 0 if _gate(workspaces, profile, args.accept) else 1
+                candidate = workspaces.candidate(profile.environment)
+                return 1 if _gate(workspaces, profile, candidate, args).blocked_by else 0
             _store_state(workspaces, profile)
-    except (DatabaseError, GateError, ProfileError, StateError, StorageError, ValidationError) as e:
+    except STOPS as e:
         logger.error(f"STOP: {redact(str(e))}")
         return 1
     return 0

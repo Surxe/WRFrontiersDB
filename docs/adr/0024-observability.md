@@ -109,6 +109,14 @@ inside a guest.
 **Defaulted 2026-12-08:** The contents listed above are the specification. Log links
 point at paths under the operational state directory (G-0023-5), readable from the host.
 
+*Built 2027-01-01:* `wrfdb_orchestrator.release_report`, sent by `workspace release`, which runs the
+stages and the gate. Every outcome is reported: passed, blocked, a failed stage, stopped before or
+between the stages, and a crash. It also groups the parse's warnings as today's report does, and
+marks those that production's last parse did not have, in staging too. The logs are in
+`ops/logs/<environment>/` under `WRF_ROOT`, for 90 days (ADR-0007, G-0007-8). The outcome of the Site
+deployment and of the promotion is added with the promotion (ADR-0014, G-0014-2). A process that is
+killed sends nothing; whoever stops it has to report that (ADR-0008, G-0008-13).
+
 ### G-0024-3. Logs: where they go and how long they are kept
 
 - **Kind:** design

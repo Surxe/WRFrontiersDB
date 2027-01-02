@@ -40,14 +40,22 @@ one lock: a second run waits.
 ```bash
 uv sync --all-packages --all-extras   # once, at the root: the stages need every app
 set -a; . deploy/dev/settings.env; set +a   # where the outputs go
-.venv/bin/python -m wrfdb_orchestrator.workspace run --root "$WRF_ROOT" --profile dev \
+.venv/bin/python -m wrfdb_orchestrator.workspace release --root "$WRF_ROOT" --profile dev \
     --game-version 2026-12-22 --manifest-id <id> --buildid <id> --patch-utc 2026-12-22T14:59:36Z \
     --code-version "$(git rev-parse HEAD)"
+# or its two steps, without a report: `run` with the same options (and --until <stage>), then:
 .venv/bin/python -m wrfdb_orchestrator.workspace gate --root "$WRF_ROOT" --profile dev
 .venv/bin/python -m wrfdb_orchestrator.workspace store-state --root "$WRF_ROOT" --profile dev
 .venv/bin/python -m wrfdb_orchestrator.workspace clean --root "$WRF_ROOT"   # empties the cache of what nothing uses
 ```
 
+- **`release`** runs the stages and the gate, and emails a report whatever the outcome, also when it
+  crashes (ADR-0024, G-0024-2): which stages ran or were reused, the gate's result, the objects and
+  the state that changed, and the parse's warnings, marked NEW when production's last parse did not
+  have them. Outside production the subject starts with `[staging]` or `[dev]`. The Site build,
+  `store-state` and the promotion are not part of it yet, so a release that passed is not live.
+- The report and the logs are in `<WRF_ROOT>/ops/logs/<profile>/<time>/`, for 90 days. The email needs
+  the secrets of `RunReportSettings` (`packages/common`); without them the report is only written.
 - **Where the outputs go** is in `deploy/<profile>/settings.env`. Every command
   that takes a profile stops before it writes anything when one of those destinations is not the profile's own, by its name
   (ADR-0008, G-0008-10): a folder ends in `databases/<profile>` or `assets/<profile>`, a bucket is
@@ -58,7 +66,8 @@ set -a; . deploy/dev/settings.env; set +a   # where the outputs go
   For a trial, give it another snapshot with `--state`, or an id with `--release`.
 - **`gate`** decides whether the run's database may go live (ADR-0014). It uploads the run's images,
   models and maps, adds its own checks (`gate.py`) to those of `apps/db-build`, and writes the result
-  to `work/<profile>/gate.json`. If nothing blocks, it stores the database and its `dvc.lock`.
+  to `work/<profile>/gate.json`, with every object added, removed or changed since production's
+  release. If nothing blocks, it stores the database and its `dvc.lock`.
   Otherwise it exits with 1 and prints the command with `--accept <check>`, which is for the
   maintainer only. A blocked run keeps its release id. The Site build is not part of it yet.
 - "Production's release" is its latest one whose state was stored. Before the first there is nothing

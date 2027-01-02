@@ -25,7 +25,7 @@ Shared standards are in the root `AGENTS.md`.
 
 ## The gate
 
-- Never run `workspace gate` with `--accept`: only the maintainer applies an override (ADR-0014,
+- Never run `workspace release` or `workspace gate` with `--accept`: only the maintainer applies an override (ADR-0014,
   G-0014-7). Explain the failed check and hand over the command, which a blocked run prints.
 
 ## Logging

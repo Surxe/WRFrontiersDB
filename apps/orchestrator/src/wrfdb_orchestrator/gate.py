@@ -71,6 +71,8 @@ class Result:
     """The candidate's files, with their hashes."""
     failed: dict[str, list[str]] = field(default_factory=dict)
     """Check to what is wrong, also when it was accepted."""
+    objects: dict[str, dict[str, list[str]]] = field(default_factory=dict)
+    """Type to the ids `added`, `removed` and `changed` since production's release; only types with any."""
     accepted: list[str] = field(default_factory=list)
     accepted_by: str | None = None
     notes: dict[str, list[str]] = field(default_factory=dict)
@@ -172,23 +174,31 @@ def _compare_objects(db: sqlite3.Connection, current: DataRelease, production: S
         file.write_bytes(production.read(name))
         # Of any schema, or no release that changes the schema could pass.
         with closing(open_database(file, any_schema=True)) as production_db:
-            before = _ids(production_db)
-    after = _ids(db)
-    for type_name, ids in before.items():
-        now = len(after.get(type_name, ()))
-        lost = len(ids) - now
-        if now == 0 or (lost > LOST_OBJECTS and lost > len(ids) * LOST_SHARE):
-            result.fail("objects", [f"{type_name}: {now}, and {len(ids)} in production's {current}"])
+            before = _objects(production_db)
+    after = _objects(db)
+    for type_name, old in before.items():
+        now = len(after.get(type_name, {}))
+        lost = len(old) - now
+        if now == 0 or (lost > LOST_OBJECTS and lost > len(old) * LOST_SHARE):
+            result.fail("objects", [f"{type_name}: {now}, and {len(old)} in production's {current}"])
     result.note("new types", sorted(after.keys() - before.keys()))
-    for subject, these, others in (("objects added", after, before), ("objects removed", before, after)):
-        result.note(subject, (f"{t} {i}" for t, ids in these.items() for i in sorted(ids - others.get(t, set()))))
+    for type_name in sorted(before.keys() | after.keys()):
+        old, new = before.get(type_name, {}), after.get(type_name, {})
+        found = {
+            "added": sorted(new.keys() - old.keys()),
+            "removed": sorted(old.keys() - new.keys()),
+            "changed": sorted(i for i in old.keys() & new.keys() if old[i] != new[i]),
+        }
+        if any(found.values()):
+            result.objects[type_name] = found
 
 
-def _ids(db: sqlite3.Connection) -> dict[str, set[str]]:
-    found: dict[str, set[str]] = {}
+def _objects(db: sqlite3.Connection) -> dict[str, dict[str, str]]:
+    """Type to id to the object's JSON."""
+    found: dict[str, dict[str, str]] = {}
     try:
-        for type_name, object_id in db.execute("SELECT type, id FROM objects ORDER BY type"):
-            found.setdefault(type_name, set()).add(object_id)
+        for type_name, object_id, data in db.execute("SELECT type, id, data FROM objects"):
+            found.setdefault(type_name, {})[object_id] = data
     except sqlite3.Error as e:
         raise DatabaseError(f"objects cannot be read: {e}") from e
     return found

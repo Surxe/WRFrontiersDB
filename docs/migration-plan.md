@@ -180,7 +180,8 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
       and the check of their destinations, for databases, state and assets
       (`wrfdb_common.profiles`, `deploy/`); the gate, with the
       superset check of the grow-only tables (`gate.py`), without the Site build, which comes
-      with promotion. The copy to B2 waits for phase 3.
+      with promotion; the run report, sent by `workspace release` (`release_report.py`), without
+      the promotion's outcome. The copy to B2 waits for phase 3.
 - [ ] Fold the News-Scraper into the Orchestrator as its discount watch (ADR-0003): the
       code of its `scripts/`, not its post archive, which goes into the state snapshot
       (ADR-0012).
