@@ -7,7 +7,11 @@ dependencies = [
     "python-dotenv==1.2.4",
     "loguru==0.7.3",
     "optionsconfig==0.5.0",
+    "wrfdb-mapper",   # the mapper step, until it is a pipeline stage of its own
 ]
+
+[tool.uv.sources]
+wrfdb-mapper = { workspace = true }
 
 [build-system]
 requires = ["setuptools>=68"]

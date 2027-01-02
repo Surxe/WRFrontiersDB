@@ -26,6 +26,11 @@ db-build:
 exporter:
   - *python
   - 'apps/exporter/**'
+  - 'apps/mapper/**'
+
+mapper:
+  - *python
+  - 'apps/mapper/**'
 
 news-scraper:
   - *python
