@@ -86,9 +86,8 @@ OPTIONS_SCHEMA = {
         "arg": "--steam-username",
         "type": str,
         "default": None,
-        "help": "Steam username for authentication.",
+        "help": "Steam username for authentication. Required to download; checked when that starts, because a run that finds the game already downloaded does not need it.",
         "section": "Steam Download",
-        "depends_on": ["SHOULD_DOWNLOAD_STEAM_GAME"],
         "example": "example_user",
     },
     "STEAM_PASSWORD": {

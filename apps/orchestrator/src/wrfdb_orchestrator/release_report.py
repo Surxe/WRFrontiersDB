@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import time
+from collections import deque
 from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import partial
@@ -27,6 +28,8 @@ SHOWN = 10
 """Lines for each check or note; gate.json has all."""
 SHOWN_OBJECTS = 40
 SUBJECT_LENGTH = 150
+LAST_LINES = 25
+LINE_LENGTH = 300
 
 _STAGE = re.compile(r"Running stage '(?P<ran>[\w-]+)':|Stage '(?P<reused>[\w-]+)' (?P<how>didn't change|is cached)")
 _FAILED = re.compile(r"ERROR: failed to reproduce '(?P<stage>[\w-]+)'")
@@ -45,6 +48,8 @@ class StageOutput:
 
     def __init__(self, runlog: RunLogger) -> None:
         self.stages: dict[str, Stage] = {}
+        self.last_lines: deque[str] = deque(maxlen=LAST_LINES)
+        """Of the stage that runs, or ran last: why it failed."""
         self._runlog = runlog
         self._log: TextIO | None = None
         self._running: Stage | None = None
@@ -57,6 +62,7 @@ class StageOutput:
             if name := header["ran"]:
                 self._running = self.stages[name] = Stage(RAN)
                 self._started = time.monotonic()
+                self.last_lines.clear()
                 self._log = self._runlog.stage_log_path(name).open("w", encoding="utf-8")
             else:
                 # After a forced run, the stage comes by a second time as unchanged.
@@ -69,6 +75,8 @@ class StageOutput:
         else:
             print(line, flush=True)
             self._log.write(line + "\n")
+            if line.strip():
+                self.last_lines.append(line[:LINE_LENGTH])
             self._log.flush()
 
     def close(self) -> None:
@@ -98,6 +106,8 @@ class ReleaseReport(RunReport):
         self.state_changes: dict[str, dict[str, int]] = {}
         """As `apps/db-build` reports them: table to how many entries were added and so on."""
         self.next_steps: list[str] = []
+        self.last_lines: list[str] = []
+        """Of the stage that failed."""
 
     def subject(self) -> str:
         mark = "" if self.environment == "production" else f"[{self.environment}] "
@@ -116,6 +126,7 @@ class ReleaseReport(RunReport):
             ("What now", self.next_steps),
             ("Stages", _table([[n, s.outcome, _duration(s.seconds)] for n, s in self.stages.items()])),
         ]
+        sections.append(("The end of the failed stage's log", self.last_lines))
         if self.gate is not None:
             sections += [
                 ("Failed checks", self._failed_checks(self.gate)),

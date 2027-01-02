@@ -65,6 +65,7 @@ class TestStageOutput(ReportCase):
             {"download": UNCHANGED, "export": CACHED, "parse": RAN, "images": FAILED},
         )
         self.assertEqual(output.failed, "images")
+        self.assertEqual(len(output.last_lines), 2)  # not of the stage before
         self.assertEqual([stage for stage, _ in self.runlog.stage_logs], ["parse", "images"])
         self.assertIn(f"WARNING | a:b:1 - {MASK}", self.runlog.stage_logs[0][1].read_text())
 

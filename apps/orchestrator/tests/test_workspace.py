@@ -371,6 +371,7 @@ class TestStateOfARun(unittest.TestCase):
         code, report = self._release()
         self.assertEqual((code, report.result, report.stages["parse"].outcome), (1, "FAILED at parse", FAILED))
         self.assertIsNotNone(report.parse_warnings)
+        self.assertIn("exited with 1", report.body().split("The end of the failed stage's log:")[1])
         self.other_stores = {"DATABASES_STORE": "folder:elsewhere"}
         self.assertIn("STOPPED: DATABASES_STORE", self._release()[1].subject())
 

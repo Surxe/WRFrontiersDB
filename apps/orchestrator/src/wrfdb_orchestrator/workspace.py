@@ -386,6 +386,7 @@ def _make_release(workspaces: Workspaces, args: argparse.Namespace, runlog: RunL
         report.parse_warnings = _group_parse_warnings(workspaces, profile, runlog, inputs)
     if not made:
         report.finalize(f"FAILED at {output.failed}")
+        report.last_lines = list(output.last_lines)
         return
 
     with runlog.stage_sink("gate"):

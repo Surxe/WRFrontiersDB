@@ -65,6 +65,10 @@ class DepotDownloader:
             logger.info(f"Already downloaded manifest {manifest_id}")
             return True
 
+        # Before the marker goes: without a login not one file of the game is touched
+        if not self.steam_username:
+            raise SteamLoginError("STEAM_USERNAME is required to download from Steam")
+
         # It patches the files in place: stopped halfway, they are of neither version
         Path(self.manifest_path).unlink(missing_ok=True)
         self._download(manifest_id)

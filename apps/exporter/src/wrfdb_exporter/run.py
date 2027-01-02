@@ -22,6 +22,7 @@ from typing import Optional
 from argparse import Namespace
 from pathlib import Path
 
+from loguru import logger
 from optionsconfig import init_options, ArgumentWriter, Options
 import traceback
 from wrfdb_exporter.dependency_manager import main as dependency_main
@@ -326,21 +327,16 @@ def main(args: Namespace, log_file: str | Path) -> bool:
     """
     overall_start_time = time.time()
 
-    # Initialize basic loguru logger early for startup messages
-    from loguru import logger as temp_logger
-
-    temp_logger.info(
+    logger.info(
         f"WRFrontiers-Exporter overall timer started at {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(overall_start_time))}"
     )
 
     try:
-        temp_logger.info("Starting WRFrontiers-Exporter Complete Process")
-        temp_logger.info("=" * 80)
+        logger.info("Starting WRFrontiers-Exporter Complete Process")
+        logger.info("=" * 80)
 
         # Initialize options with provided arguments
         options = init_options(args=args, log_file=log_file, schema=OPTIONS_SCHEMA)
-        global logger
-        from optionsconfig import logger
 
         # Validate environment
         if not validate_environment(options):
