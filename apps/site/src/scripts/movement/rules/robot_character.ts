@@ -5,9 +5,11 @@
  * update at the end of PerformMovement with the update's whole time
  * (`0x14557a060`, findings step 5):
  *
- * 1. fuel regeneration (`0x14568de30`, called at `0x14557a1d3`);
- * 2. each module's tick (nothing movement-related in the MVP);
- * 3. every ability's tick (`+0x320`) in `ASCharacter::Abilities` order:
+ * 1. the buffs' tick (`0x145407960`; only Free acceleration's has one that
+ *    matters here, rules/pilot_talents.ts);
+ * 2. fuel regeneration (`0x14568de30`, called at `0x14557a1d3`);
+ * 3. each module's tick (nothing movement-related in the MVP);
+ * 4. every ability's tick (`+0x320`) in `ASCharacter::Abilities` order:
  *    the chassis module adds its `Abilities` array in index order
  *    (`0x145527370` -> `0x145578b10`), which the data keeps as the
  *    chassis's `abilities_refs` (data/chassis_abilities.ts). Every
@@ -26,6 +28,7 @@ import type { ChassisAbilityData } from '../data/chassis_abilities';
 import type { FuelResourceDefaults } from '../data/character';
 import type { ChassisLevel } from '../data/chassis_level';
 import type { ValueProvenance } from '../placeholders';
+import { BaseAbility } from './abilities/base_ability';
 import { Jetpack } from './abilities/jetpack';
 import { DashAbility } from './abilities/dash';
 import { GlideThrusters } from './abilities/multi_jump';
@@ -34,7 +37,8 @@ import { PneumaticVault } from './abilities/vault';
 import { RepulsorAbility } from './abilities/repulsor';
 import type { RepulsorData } from '../data/repulsor_ability';
 import { GameplayResource } from './fuel';
-import { PilotTalents } from './pilot_talents';
+import { PilotTalents, type TalentHost } from './pilot_talents';
+import { FloatChannel } from './stat_channel';
 import type { TalentData } from '../data/pilot_talent';
 import type { TunedCharacterMovement } from './tuned_movement';
 import { MeshPose } from './mesh_pose/mesh_pose';
@@ -79,8 +83,13 @@ export interface AbilityInput {
   repulsor?: boolean;
 }
 
-export class RobotCharacter {
+export class RobotCharacter implements TalentHost {
   readonly fuel: GameplayResource;
+  /** `DashCostChannel` (`+0xa58`): the fuel the dash, the Vault and the
+   * burst need and use. */
+  readonly dashCostChannel = new FloatChannel();
+  /** The abilities pilot talents act on, in tick order. */
+  readonly talentAbilities: readonly BaseAbility[];
   /** The chassis's ported abilities in tick order (`abilities_refs`). */
   readonly abilities: readonly ChassisAbility[];
   /** The chassis's Jump Jet (null: none, as on four legs). */
@@ -134,6 +143,7 @@ export class RobotCharacter {
       chassisFuel.fuelCapacity,
       fuelDefaults.RegenPerSecond
     );
+    const cost = this.dashCostChannel;
     const built: ChassisAbility[] = [];
     const unported: { id: string; name: string }[] = [];
     let jetpack: Jetpack | null = null;
@@ -145,13 +155,17 @@ export class RobotCharacter {
       if (a.kind === 'jetpack')
         built.push((jetpack = new Jetpack(movement, this.fuel, a.data)));
       else if (a.kind === 'dash')
-        built.push((dash = new DashAbility(movement, this.fuel, a.data)));
+        built.push((dash = new DashAbility(movement, this.fuel, a.data, cost)));
       else if (a.kind === 'glide')
         built.push((glide = new GlideThrusters(movement, this.fuel, a.data)));
       else if (a.kind === 'vault')
-        built.push((vault = new PneumaticVault(movement, this.fuel, a.data)));
+        built.push(
+          (vault = new PneumaticVault(movement, this.fuel, a.data, cost))
+        );
       else if (a.kind === 'burst')
-        built.push((burst = new ThrottleBurst(movement, this.fuel, a.data)));
+        built.push(
+          (burst = new ThrottleBurst(movement, this.fuel, a.data, cost))
+        );
       else unported.push({ id: a.id, name: a.name });
     }
     this.abilities = built;
@@ -163,9 +177,13 @@ export class RobotCharacter {
     if (vault) vault.glide = glide;
     this.unported = unported;
     this.repulsor = repulsor ? new RepulsorAbility(movement, repulsor) : null;
-    this.talents = new PilotTalents(movement, talents);
-    if (this.repulsor)
-      this.repulsor.onActivated = () => this.talents.gearActivated();
+    this.talentAbilities = [...built, this.repulsor].filter(
+      (a): a is Exclude<ChassisAbility, Jetpack> | RepulsorAbility =>
+        a instanceof BaseAbility
+    );
+    this.talents = new PilotTalents(this, talents);
+    for (const a of this.talentAbilities)
+      a.onActivated = () => this.talents.abilityActivated(a);
     movement.onMovementUpdated = (dt) => this.characterMovementUpdated(dt);
     this.meshPose = !meshPose
       ? null
@@ -202,6 +220,7 @@ export class RobotCharacter {
   update(deltaSeconds: number, inputVector: Vec3, input: AbilityInput): void {
     const locked = this.spawnLocked;
     this.setSpawnBlockers(locked);
+    if (!locked) this.talents.begin();
     if (this.jetpack) this.jetpack.activationHeld = input.jump;
     this.glide?.setInput(input.jump);
     this.dash?.setInput(input.dash);
@@ -214,9 +233,9 @@ export class RobotCharacter {
     // IsMoveInputIgnored: AddMovementInput is dropped (Pawn.cpp:817).
     this.movement.performMovement(deltaSeconds, locked ? ZERO : inputVector);
     this.meshPose?.afterMovement(dt);
-    // The world's timer manager, after the frame's movement (talents'
-    // lifetimes; rules/pilot_talents.ts).
-    this.talents.tickTimers(deltaSeconds);
+    // ASCharacter::Tick and the world's timer manager, after the frame's
+    // movement (rules/pilot_talents.ts).
+    this.talents.afterMovement(deltaSeconds);
     this.sinceSpawn += deltaSeconds;
   }
 
@@ -243,6 +262,7 @@ export class RobotCharacter {
   /** `ASCharacter::CharacterMovementUpdated` (`0x14557a060`). */
   characterMovementUpdated(deltaSeconds: number): void {
     this.onBeforeAbilities?.(deltaSeconds);
+    this.talents.tickBuffs(deltaSeconds);
     this.fuel.regenerate(deltaSeconds);
     for (const a of this.abilities) a.tick(deltaSeconds);
     if (this.repulsor) {
@@ -266,6 +286,7 @@ export class RobotCharacter {
     this.meshPose?.reset();
     this.sinceSpawn = 0;
     this.setSpawnBlockers(this.spawnLocked);
+    if (!this.spawnLocked) this.talents.begin();
   }
 
   provenance(): ValueProvenance[] {
@@ -304,7 +325,7 @@ export class RobotCharacter {
       this.gravityProvenance(),
       {
         name: 'Fuel',
-        value: `${this.fuel.value.toFixed(2)} / ${this.fuel.maxValue}, +${f.RegenPerSecond}/s${this.fuel.regenBlockers.active ? ` (blocked: ${this.fuel.regenBlockers.list().join(', ')})` : ''}`,
+        value: `${this.fuel.value.toFixed(2)} / ${this.fuel.maxValue}, +${this.fuel.regenChannel.apply(f.RegenPerSecond)}/s${this.fuel.regenBlockers.active ? ` (blocked: ${this.fuel.regenBlockers.list().join(', ')})` : ''}`,
         source: 'data',
         note: `Character.json ${f.id}.gameplay_resources[Fuel]; starts full, regenerates unless a blocker holds (step 5)`,
       },
@@ -522,7 +543,7 @@ export class RobotCharacter {
         name: 'Dash cooldown',
         value: `${dash.cooldown} s from activation${dash.cooldownRemaining > 0 ? ` (${dash.cooldownRemaining.toFixed(2)} s left)` : ''}`,
         source: 'finding',
-        note: `the HUD's 1.2 s (72 frames, Loki and Tyr, Gearhead on or off); Ability.json says ${d.cooldown} s, cause unknown (known gap). USAbility's CooldownPolicy default 0 starts it when the active state starts (0x1452cefe0)`,
+        note: `the HUD's 1.2 s (72 frames, Loki and Tyr, Gearhead on or off, so its channel is not applied); Ability.json says ${d.cooldown} s, cause unknown (known gap). USAbility's CooldownPolicy default 0 starts it when the active state starts (0x1452cefe0)`,
       },
       {
         name: 'Dash direction',

@@ -24,7 +24,6 @@ import {
 import {
   FRONTLINER,
   GEAR_HACKER,
-  GEARHEAD,
   IT_TAKES_TWO,
   PARASITE_PROTOCOL,
   parseTalent,
@@ -87,7 +86,7 @@ describe('talent data (PilotTalent.json, the Blueprints)', () => {
 
   it('Frontliner: Grow by SpeedBoostTalents (0.2) on MaxSpeed and MaxAcceleration, 10 s, Reactivate', () => {
     const t = parseTalent(table(), FRONTLINER);
-    if (!t.moves) throw new Error('Frontliner moves');
+    if (t.kind !== 'robot') throw new Error('Frontliner moves the robot');
     expect(t.name).toBe('Frontliner');
     expect(t.trigger).toBe('gear-activated');
     expect(t.lifetime).toBe(10);
@@ -100,7 +99,7 @@ describe('talent data (PilotTalent.json, the Blueprints)', () => {
 
   it('It Takes Two: Multiply by 1 + 0.15 on both, for the Duration stat (15 s), Ignore', () => {
     const t = parseTalent(table(), IT_TAKES_TWO);
-    if (!t.moves) throw new Error('It Takes Two moves');
+    if (t.kind !== 'robot') throw new Error('It Takes Two moves the robot');
     expect(t.trigger).toBe('assist');
     expect(t.lifetime).toBe(15);
     expect(t.reactivation).toBe('Ignore');
@@ -110,9 +109,9 @@ describe('talent data (PilotTalent.json, the Blueprints)', () => {
     ]);
   });
 
-  it('Gear Hacker, Gearhead and Parasite Protocol do not move the robot', () => {
-    for (const id of [GEAR_HACKER, GEARHEAD, PARASITE_PROTOCOL])
-      expect(parseTalent(table(), id).moves).toBe(false);
+  it('Gear Hacker and Parasite Protocol do not move the robot', () => {
+    for (const id of [GEAR_HACKER, PARASITE_PROTOCOL])
+      expect(parseTalent(table(), id).kind).toBe('none');
   });
 });
 
