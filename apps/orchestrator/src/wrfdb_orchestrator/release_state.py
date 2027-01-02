@@ -8,18 +8,23 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterator
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from wrfdb_common.database import DatabaseError, open_database
 from wrfdb_common.profiles import Destination, Folder, Profile
 from wrfdb_common.settings import AssetStorageSettings, DatabaseStorageSettings, ProductionStateSettings
 from wrfdb_common.state import NAME, StateError, read_snapshot
-from wrfdb_common.storage import BucketStorage, FolderStorage, Storage, connect
+from wrfdb_common.storage import BucketStorage, FolderStorage, Storage, StorageError, connect
 from wrfdb_models.release import DataRelease, Environment
 
 STATE = "state"
 RELEASES = "dbs/releases"
+"""Every release that passed the gate, for 90 days (ADR-0015, decision 5)."""
+PATCHES = "dbs/patches"
+"""The last promoted release of each game version, for good."""
 
 KEPT_COPIES = 3
 
@@ -110,12 +115,37 @@ def next_release(storage: Storage, game_version: str, environment: Environment) 
     return DataRelease(game_version, highest + 1, environment)
 
 
-def current_release(production: Storage) -> DataRelease | None:
-    """Production's latest release whose state was stored, or None before the first one.
+def last_committed(storage: Storage) -> DataRelease | None:
+    """The release whose state was stored last, or None before the first one.
 
-    A stored database alone does not count: its Site build can still have failed (ADR-0014).
+    A stored database alone does not count: its release can have ended there (ADR-0014).
     """
-    return max(_releases(production, STATE, _SNAPSHOT_OF), key=lambda release: release.order, default=None)
+    *_, last = None, *_releases(storage, STATE, _SNAPSHOT_OF)  # by time: that is how the names sort
+    return last
+
+
+def patch_name(release: DataRelease) -> str:
+    return f"{PATCHES}/wrfdb-{release.game_version}.sqlite"
+
+
+class NoDatabaseError(StorageError):
+    pass
+
+
+def fetch_database(storage: Storage, release: DataRelease, file: Path) -> None:
+    """Gets a release's database; when it has expired, from the one kept of its game version."""
+    name = f"{RELEASES}/{release.file_name}"
+    if name not in storage.names(RELEASES):
+        kept = patch_name(release)
+        if kept not in storage.names(PATCHES):
+            raise NoDatabaseError(f"{storage} holds neither {name} nor {kept}")
+        name = kept
+    file.write_bytes(storage.read(name))
+    # Of any schema: to compare with, or for a retry by newer code.
+    with closing(open_database(file, any_schema=True)) as db:
+        (held,) = db.execute("SELECT value FROM meta WHERE key = 'release'").fetchone() or (None,)
+    if held != str(release):
+        raise DatabaseError(f"{name} in {storage} is the database of {held}, not of {release}")
 
 
 def _releases(storage: Storage, folder: str, pattern: re.Pattern[str]) -> Iterator[DataRelease]:

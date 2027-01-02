@@ -1,10 +1,9 @@
 import json
 import tempfile
 import unittest
-from datetime import UTC, datetime
 from pathlib import Path
 
-from wrfdb_common.database import SCHEMA_VERSION
+from wrfdb_common.database import SCHEMA_VERSION, DatabaseError
 from wrfdb_common.state import write_snapshot
 from wrfdb_common.storage import FolderStorage, StorageError
 from wrfdb_models.release import DataRelease
@@ -26,11 +25,12 @@ class GateCase(unittest.TestCase):
         self.production = FolderStorage(self.temp_dir / "production")
         self.assets = FolderStorage(self.temp_dir / "assets")
         write_assets(self.assets.root)
+        self.current: DataRelease | None = None
 
     def release(self, release: str, objects: dict[str, int], schema_version: int = SCHEMA_VERSION) -> None:
         """Puts a release in production."""
         write_database(self.production.root / "dbs" / "releases" / f"wrfdb-{release}.sqlite", objects, schema_version)
-        write_snapshot(self.production.root / "state", release, empty_state(), datetime(2027, 1, 1, tzinfo=UTC))
+        self.current = DataRelease.parse(release)
 
     def candidate(
         self, objects: dict[str, int] = MANY, release: str = "2026-12-22.2", data: str = "{}", **report
@@ -50,7 +50,7 @@ class GateCase(unittest.TestCase):
         )
 
     def gate(self, candidate: Candidate, *accept: str) -> Result:
-        return run_gate(candidate, self.production, self.assets, accept)
+        return run_gate(candidate, self.current, self.production, self.assets, accept)
 
 
 class TestRunGate(GateCase):
@@ -111,15 +111,24 @@ class TestRunGate(GateCase):
         self.release("2026-12-22.1", MANY, SCHEMA_VERSION - 1)
         self.assertEqual(self.gate(self.candidate()).failed, {})
 
-    def test_run_gate_without_productions_database(self):
-        self.release("2026-12-22.1", MANY)
-        (self.production.root / "dbs" / "releases" / "wrfdb-2026-12-22.1.sqlite").unlink()
-        self.assertEqual(self.gate(self.candidate()).blocked_by, ["objects"])
+    def test_run_gate_takes_an_expired_database_from_those_kept_per_game_version(self):
+        self.release("2026-12-22.1", MANY | {"Robot": 40})
+        expired = self.production.root / "dbs" / "releases" / "wrfdb-2026-12-22.1.sqlite"
+        kept = self.production.root / "dbs" / "patches" / "wrfdb-2026-12-22.sqlite"
+        kept.parent.mkdir()
+        expired.rename(kept)
+        result = self.gate(self.candidate())
+        self.assertEqual(result.failed, {"objects": ["Robot: 20, and 40 in production's 2026-12-22.1"]})
+        kept.unlink()
+        self.assertIn("cannot be compared", self.gate(self.candidate()).failed["objects"][0])
 
-    def test_run_gate_ignores_a_database_whose_state_was_not_stored(self):
+    def test_run_gate_refuses_to_compare_with_another_release(self):
         self.release("2026-12-22.1", MANY)
-        write_database(self.production.root / "dbs" / "releases" / "wrfdb-2026-12-22.2.sqlite", {"Module": 1})
-        self.assertEqual(self.gate(self.candidate(release="2026-12-22.3")).compared_with, "2026-12-22.1")
+        self.release("2026-12-22.2", MANY)
+        releases_dir = self.production.root / "dbs" / "releases"
+        (releases_dir / "wrfdb-2026-12-22.1.sqlite").replace(releases_dir / "wrfdb-2026-12-22.2.sqlite")
+        with self.assertRaisesRegex(DatabaseError, "is the database of 2026-12-22.1, not of 2026-12-22.2"):
+            self.gate(self.candidate())
 
     def test_run_gate_refuses_an_older_release(self):
         self.release("2026-12-22.3", MANY)

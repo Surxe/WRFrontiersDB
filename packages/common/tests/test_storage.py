@@ -33,9 +33,9 @@ class FakeClient:
             )
         return {"Body": io.BytesIO(self.held[Key])}
 
-    def put_object(self, Bucket: str, Key: str, Body, IfNoneMatch: str):
-        assert IfNoneMatch == "*"
-        if Key in self.held:
+    def put_object(self, Bucket: str, Key: str, Body, IfNoneMatch: str | None = None):
+        assert IfNoneMatch in ("*", None)
+        if IfNoneMatch and Key in self.held:
             error = {"Error": {"Code": "PreconditionFailed"}, "ResponseMetadata": {"HTTPStatusCode": 412}}
             raise ClientError(error, "PutObject")
         self.held[Key] = Body.read()
@@ -66,6 +66,14 @@ class StorageTests:
         with self.assertRaisesRegex(StorageError, "never overwritten"):
             self._put("state/a", "two")
         self.assertEqual(self.storage.read("state/a"), b"one")
+
+    def test_replace_overwrites(self):
+        file = self.temp_dir / "file"
+        for text in ("one", "two"):
+            file.write_text(text)
+            self.storage.replace("dbs/patches/a", file)
+        self.assertEqual(self.storage.read("dbs/patches/a"), b"two")
+        self.assertEqual(self.storage.all_names(), ["dbs/patches/a"])
 
     def test_read_of_a_missing_name_is_an_error(self):
         with self.assertRaises(StorageError):
