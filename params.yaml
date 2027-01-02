@@ -1,7 +1,7 @@
 # What the stages in dvc.yaml are run with. A stage runs again when one of its own changes.
 
 # Exact tags: DVC cannot see what "latest" stands for.
-cue4parse_release: v2.1.0
+cue4parse_release: v2.1.1
 ue4ss_release: v4.0.0
 
 # Raise one to run a stage again although nothing it declares has changed, in every workspace.
