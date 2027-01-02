@@ -44,6 +44,16 @@ OPTIONS_SCHEMA = {
         "depends_on": ["SHOULD_DOWNLOAD_DEPENDENCIES"],
         "example": "v2.0.0-test.1",
     },
+    "UE4SS_RELEASE": {
+        "env": "UE4SS_RELEASE",
+        "arg": "--ue4ss-release",
+        "type": str,
+        "default": "v4.0.0",
+        "section": "Dependencies",
+        "help": "RE-UE4SS release tag to install, for the mapper. Pinned, so that the mapping file changes only with the game or with this option. Avoid 'experimental-latest': its files are replaced under the same tag, so a newer build is only fetched with FORCE_DOWNLOAD_DEPENDENCIES.",
+        "links": {"Releases": "https://github.com/UE4SS-RE/RE-UE4SS/releases"},
+        "depends_on": ["SHOULD_DOWNLOAD_DEPENDENCIES"],
+    },
     "SHOULD_DOWNLOAD_STEAM_GAME": {
         "env": "SHOULD_DOWNLOAD_STEAM_GAME",
         "arg": "--should-download-steam-game",

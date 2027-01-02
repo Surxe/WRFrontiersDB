@@ -52,6 +52,7 @@ def run_dependency_manager(options: Options) -> bool:
         result = dependency_main(
             force_download=options.force_download_dependencies,
             batch_export_release=options.batch_export_release,
+            ue4ss_release=options.ue4ss_release,
         )
 
         end_time = time.time()

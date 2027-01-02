@@ -94,7 +94,8 @@ python -m wrfdb_exporter --should-download-dependencies true
 
 The mapper step (3) needs umu-launcher, gamescope, a GPU and a custom Proton build: see
 [`apps/mapper`](../mapper/README.md#linux-setup). Set `WINE_PREFIX` and `PROTON_PATH` in `.env` to
-match. UE4SS, which it also needs, is downloaded by the dependency step.
+match. UE4SS, which it also needs, is downloaded by the dependency step, at the
+release `UE4SS_RELEASE` names.
 
 
 ## Options
@@ -137,6 +138,12 @@ Copy `.env.example` to `.env` and configure the following parameters, unless the
   - Command line: `--batch-export-release`
   - Depends on: `SHOULD_DOWNLOAD_DEPENDENCIES`
   - [Releases](https://github.com/Surxe/WRFrontiersDB-CUE4Parse/releases)
+
+* **UE4SS_RELEASE** - RE-UE4SS release tag to install, for the mapper. Pinned, so that the mapping file changes only with the game or with this option. Avoid 'experimental-latest': its files are replaced under the same tag, so a newer build is only fetched with FORCE_DOWNLOAD_DEPENDENCIES.
+  - Default: `"v4.0.0"`
+  - Command line: `--ue4ss-release`
+  - Depends on: `SHOULD_DOWNLOAD_DEPENDENCIES`
+  - [Releases](https://github.com/UE4SS-RE/RE-UE4SS/releases)
 
 
 #### Steam Download
