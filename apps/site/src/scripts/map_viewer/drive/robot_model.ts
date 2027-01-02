@@ -5,8 +5,9 @@
  * robot: the capsule alone collides, findings/robot-rotation-collision.md).
  * Both are built once in the model's space and carried by one group whose
  * matrix is the mesh pose (robot_pose.ts), so the hitboxes are always where
- * the model is. With a leg rig (setBones) the meshes follow its bones; the
- * hitboxes then still stand as in the reference pose.
+ * the model is. With a leg rig (setBones) the meshes and the hitboxes follow
+ * its bones: UE moves each physics body to its bone's component-space
+ * transform (USkeletalMeshComponent::UpdateKinematicBonesToAnim).
  */
 import * as THREE from 'three';
 import { toUeSpace } from '../../viewer3d/stage';
@@ -15,6 +16,7 @@ import type { MeshTransform } from '../../movement/rules/mesh_pose/mesh_pose';
 import type { Vec3 } from '../../movement/math/vec';
 import type { ModuleModel } from '../../../types/model';
 import type { Transform } from '../../movement/math/transform';
+import { hitboxPrimitives } from '../../robot/model/hitbox';
 import { isFxMesh } from '../../robot/model/mesh';
 import { poseMatrix } from './robot_pose';
 import { PosedSkeleton } from './skinned_meshes';
@@ -30,6 +32,8 @@ export class RobotModel {
   readonly group = new THREE.Group();
   private readonly posed = new THREE.Group();
   private readonly hitboxes = new THREE.Group();
+  /** Per hitbox: from where its geometry was built to its own frame. */
+  private readonly toHitbox: readonly THREE.Matrix4[];
   private skeleton: PosedSkeleton | null = null;
 
   constructor(
@@ -39,6 +43,7 @@ export class RobotModel {
     toUeSpace(this.group);
     this.posed.matrixAutoUpdate = false;
     const rest = new THREE.Matrix4();
+    this.toHitbox = hitboxPrimitives(model, rest).map(({ m }) => m.invert());
     addModel(this.posed, model, rest, () => COLORS.mesh, {
       mesh: true,
       hitbox: false,
@@ -49,7 +54,10 @@ export class RobotModel {
       hitbox: true,
       meshOpacity: 1,
     });
-    for (const child of this.hitboxes.children) child.renderOrder = 11;
+    for (const child of this.hitboxes.children) {
+      child.renderOrder = 11;
+      child.matrixAutoUpdate = false;
+    }
     this.hitboxes.visible = showHitboxes;
     this.posed.add(this.hitboxes);
     this.group.add(this.posed);
@@ -61,10 +69,11 @@ export class RobotModel {
 
   setHitboxes(show: boolean): void {
     this.hitboxes.visible = show;
+    this.placeHitboxes();
   }
 
-  /** Draw the meshes by their bones from now on; `reference` is the
-   * bones' transforms in the model's reference pose. */
+  /** Draw the meshes and hitboxes by their bones from now on; `reference` is
+   * the bones' transforms in the model's reference pose. */
   useBones(reference: readonly Transform[]): void {
     const skeleton = new PosedSkeleton(reference);
     // addModel's meshes, one per model mesh in order, then the hitboxes.
@@ -79,11 +88,26 @@ export class RobotModel {
         this.posed.add(skeleton.skin(drawn[i], skin));
       });
     this.skeleton = skeleton;
+    this.placeHitboxes();
   }
 
   /** The bones' transforms in the model's space (after useBones). */
   setBones(transforms: readonly Transform[]): void {
     this.skeleton?.pose(transforms);
+    this.placeHitboxes();
+  }
+
+  /** Move the hitboxes to the posed bones; while hidden they stay behind. */
+  private placeHitboxes(): void {
+    if (!this.skeleton || !this.hitboxes.visible) return;
+    const { worlds } = this.skeleton;
+    hitboxPrimitives(this.model, new THREE.Matrix4(), worlds).forEach(
+      ({ m }, i) => {
+        const drawn = this.hitboxes.children[i];
+        drawn.matrix.multiplyMatrices(m, this.toHitbox[i]);
+        drawn.matrixWorldNeedsUpdate = true;
+      }
+    );
   }
 
   /** Place the model; `shift` moves it with the drawn capsule (the fixed
