@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from wrfdb_common.storage import CONNECTIONS, FolderStorage
+from wrfdb_common.storage import CONNECTIONS, BucketStorage, FolderStorage
 
 CACHE_CONTROL = "public, max-age=31536000, immutable"
 CONTENT_TYPES = {
@@ -52,9 +52,7 @@ class AssetFolder(AssetStore):
         return str(self.storage)
 
     def held_names(self) -> set[str]:
-        root = self.storage.root
-        # A hidden file is what a stopped copy left.
-        return {f.relative_to(root).as_posix() for f in root.rglob("*") if f.is_file() and not f.name.startswith(".")}
+        return set(self.storage.all_names())
 
     def add(self, name: str, file: Path) -> None:
         self.storage.put(name, file)
@@ -69,8 +67,7 @@ class AssetBucket(AssetStore):
         return f"bucket {self.bucket}"
 
     def held_names(self) -> set[str]:
-        pages = self.client.get_paginator("list_objects_v2").paginate(Bucket=self.bucket)
-        return {held["Key"] for page in pages for held in page.get("Contents", [])}
+        return set(BucketStorage(self.client, self.bucket).all_names())
 
     def add(self, name: str, file: Path) -> None:
         with file.open("rb") as body:

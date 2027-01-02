@@ -30,6 +30,10 @@ class Storage(ABC):
         """The full names of what is in a folder, sorted. Empty when there is no such folder."""
 
     @abstractmethod
+    def all_names(self) -> list[str]:
+        """The full names of everything in storage, sorted."""
+
+    @abstractmethod
     def read(self, name: str) -> bytes: ...
 
     @abstractmethod
@@ -50,8 +54,15 @@ class FolderStorage(Storage):
         return str(self.root)
 
     def names(self, folder: str) -> list[str]:
+        return self._found(self.root / folder, "*")
+
+    def all_names(self) -> list[str]:
+        return self._found(self.root, "**/*")
+
+    def _found(self, folder: Path, pattern: str) -> list[str]:
         with self._errors():
-            found = [f for f in (self.root / folder).glob("*") if f.is_file() and not f.name.startswith(".")]
+            # A hidden file is an unfinished one.
+            found = [f for f in folder.glob(pattern) if f.is_file() and not f.name.startswith(".")]
         return sorted(f.relative_to(self.root).as_posix() for f in found)
 
     def read(self, name: str) -> bytes:
@@ -89,8 +100,14 @@ class BucketStorage(Storage):
         return f"bucket {self.bucket}"
 
     def names(self, folder: str) -> list[str]:
+        return self._found(Prefix=f"{folder}/")
+
+    def all_names(self) -> list[str]:
+        return self._found()
+
+    def _found(self, **options: str) -> list[str]:
         with self._errors():
-            pages = self.client.get_paginator("list_objects_v2").paginate(Bucket=self.bucket, Prefix=f"{folder}/")
+            pages = self.client.get_paginator("list_objects_v2").paginate(Bucket=self.bucket, **options)
             return sorted(held["Key"] for page in pages for held in page.get("Contents", []))
 
     def read(self, name: str) -> bytes:

@@ -3,16 +3,19 @@
     python -m wrfdb_orchestrator.workspace run --root <WRF_ROOT> --profile production --game-version 2026-12-22 \\
         --manifest-id <id> --buildid <id> --patch-utc 2026-12-22T14:59:36Z \\
         --code-version <tag or commit> [--force <stage>] [--until <stage>]
+    python -m wrfdb_orchestrator.workspace gate --root <WRF_ROOT> --profile production [--accept <check>]
     python -m wrfdb_orchestrator.workspace store-state --root <WRF_ROOT> --profile production
     python -m wrfdb_orchestrator.workspace clean --root <WRF_ROOT>
 
-The profile is the environment. `run` and `store-state` stop at once when a destination in its
+The profile is the environment. Every command that takes one stops at once when a destination in its
 settings, deploy/<profile>/settings.env, is not its own (ADR-0008, G-0008-10).
 
 The stages are in dvc.yaml at the repository's root. `run` needs an environment with every app
 in it (`uv sync --all-packages --all-extras`). It starts from production's latest state snapshot
-and chooses the next release id. `store-state` stores the snapshot the run made, and is for after
-the checks and the Site build (ADR-0014). The exit code is 1 when a stage or a command failed.
+and chooses the next release id. `gate` uploads the run's assets, checks its database (ADR-0014), and
+stores the database if nothing blocks it. `store-state` stores the snapshot the run made; it needs a
+passed gate, and is for after the Site build. The exit code is 1 when a stage or a command failed, or
+the gate blocked.
 """
 
 from __future__ import annotations
@@ -33,18 +36,23 @@ from pathlib import Path
 import yaml
 from loguru import logger
 from pydantic import ValidationError
+from wrfdb_common.database import DatabaseError
 from wrfdb_common.profiles import Profile, ProfileError, load_profile
 from wrfdb_common.redaction import redact
 from wrfdb_common.state import StateError, read_snapshot
 from wrfdb_common.storage import StorageError
 from wrfdb_models.release import ENVIRONMENTS, DataRelease
 
+from wrfdb_orchestrator.gate import Candidate, GateError, Result, require_passed, run_gate, store_candidate
 from wrfdb_orchestrator.paths import APPS_DIR
-from wrfdb_orchestrator.release_state import fetch_latest, next_release, open_stores, store_snapshot
+from wrfdb_orchestrator.release_state import fetch_latest, next_release, open_assets, open_stores, store_snapshot
 
 CODE_DIR = APPS_DIR.parent
 
 KEPT_RELEASES = 2
+
+SHOWN = 10
+"""Lines logged for each check; gate.json has all."""
 
 # The stages' options can also be set by environment variables, which DVC does not see. So a
 # stage gets only these: where to find programs, the GPU and Docker, and the secrets it needs.
@@ -120,8 +128,8 @@ class Workspaces:
             return False
         return self._dvc(name, "repro", *([until] if until else [])) == 0
 
-    def new_snapshot(self, name: str) -> Path:
-        """The snapshot that the workspace's last run made, if that run was finished."""
+    def candidate(self, name: str) -> Candidate:
+        """What the workspace's last run made, if that run was finished."""
         workspace_dir = self.workspace_dir(name)
         report_file = workspace_dir / "database" / "report.json"
         if not report_file.is_file():
@@ -132,7 +140,15 @@ class Workspaces:
         # A failed run can leave the database of the one before.
         if report["release"] != run["release"] or self._dvc(name, "status", "--quiet", "--with-deps", "database") != 0:
             raise StateError(f"the database in {workspace_dir} is not of its last run, {run['release']}: run it again")
-        return report_file.parent / "state" / report["state"]
+        return Candidate(
+            release=DataRelease.parse(report["release"]),
+            database=report_file.parent / report["database"],
+            snapshot=report_file.parent / "state" / report["state"],
+            started_from=workspace_dir / "state.tar.gz",
+            lock_file=workspace_dir / "dvc.lock",
+            result_file=workspace_dir / "gate.json",
+            report=report,
+        )
 
     def record_release(self, name: str, release: str) -> None:
         """Keeps what made a published release, so that `clean` leaves its outputs in the cache."""
@@ -220,13 +236,52 @@ def _run(workspaces: Workspaces, profile: Profile, args: argparse.Namespace) -> 
     return workspaces.reproduce(environment, force=args.force, until=args.until)
 
 
+def _upload_assets(workspaces: Workspaces, profile: Profile) -> None:
+    """Before the checks, which look for the files. A candidate that fails then leaves only files
+    that nothing names (G-0014-1)."""
+    assets_dir = workspaces.workspace_dir(profile.environment) / "assets"
+    command = [sys.executable, "-m", "wrfdb_textures", "upload", "--assets", str(assets_dir)]
+    command += ["--root", str(workspaces.root), "--profile", profile.environment]
+    if subprocess.run(command).returncode != 0:
+        raise GateError("the assets could not be uploaded")
+
+
+def _gate(workspaces: Workspaces, profile: Profile, accept: list[str]) -> bool:
+    candidate = workspaces.candidate(profile.environment)
+    _upload_assets(workspaces, profile)
+    stores = open_stores(profile)
+    result = run_gate(candidate, stores.production, open_assets(profile), accept)
+    _log_result(result)
+    if result.blocked_by:
+        flags = " ".join(f"--accept {check}" for check in result.failed)
+        logger.error(
+            f"{result.release} is BLOCKED by: {', '.join(result.blocked_by)}. Nothing was released. Only the "
+            f"maintainer may let it through (G-0014-7): python -m wrfdb_orchestrator.workspace gate "
+            f"--root {workspaces.root} --profile {profile.environment} {flags}"
+        )
+        return False
+    logger.info(f"{result.release} passed the gate; {stores.own} holds {store_candidate(candidate, stores.own)}")
+    return True
+
+
+def _log_result(result: Result) -> None:
+    logger.info(f"Gate of {result.release}, compared with production's {result.compared_with or 'nothing'}")
+    for title, groups in (("note", result.notes), ("FAILED", result.failed)):
+        for name, found in groups.items():
+            accepted = f", accepted by {result.accepted_by}" if title == "FAILED" and name in result.accepted else ""
+            logger.info(f"{title}: {name} ({len(found)}){accepted}")
+            for line in found[:SHOWN]:
+                logger.info(f"    {line}")
+
+
 def _store_state(workspaces: Workspaces, profile: Profile) -> None:
     environment = profile.environment
-    snapshot = workspaces.new_snapshot(environment)
+    candidate = workspaces.candidate(environment)
+    require_passed(candidate)
     stores = open_stores(profile)
     # The copies are for the guest's daily dump, which needs production's only.
     copies_dir = workspaces.state_copies_dir if environment == "production" else None
-    name = store_snapshot(stores, snapshot, workspaces.workspace_dir(environment) / "state.tar.gz", copies_dir)
+    name = store_snapshot(stores, candidate.snapshot, candidate.started_from, copies_dir)
     logger.info(f"{stores.own} holds {name}")
 
 
@@ -246,11 +301,19 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--code-version", required=True, help="tag or commit")
     run.add_argument("--force", metavar="STAGE", help="run this stage again although nothing changed")
     run.add_argument("--until", metavar="STAGE", help="stop after this stage")
+    gate = commands.add_parser("gate", help="check what the last run made, and store its database if it passes")
+    gate.add_argument(
+        "--accept",
+        metavar="CHECK",
+        action="append",
+        default=[],
+        help="let this failed check through; for the maintainer only",
+    )
     store = commands.add_parser("store-state", help="store the state snapshot that the last run made")
-    for command in (run, store):
+    for command in (run, gate, store):
         command.add_argument("--profile", choices=ENVIRONMENTS, required=True, help="the environment")
     clean = commands.add_parser("clean", help="remove from the cache what nothing uses any more")
-    for command in (run, store, clean):
+    for command in (run, gate, store, clean):
         command.add_argument("--root", type=Path, required=True, help="WRF_ROOT, the data volume")
     args = parser.parse_args(argv)
 
@@ -269,8 +332,10 @@ def main(argv: list[str] | None = None) -> int:
         with workspaces.locked():
             if args.command == "run":
                 return 0 if _run(workspaces, profile, args) else 1
+            if args.command == "gate":
+                return 0 if _gate(workspaces, profile, args.accept) else 1
             _store_state(workspaces, profile)
-    except (ProfileError, StateError, StorageError, ValidationError) as e:
+    except (DatabaseError, GateError, ProfileError, StateError, StorageError, ValidationError) as e:
         logger.error(f"STOP: {redact(str(e))}")
         return 1
     return 0

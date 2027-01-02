@@ -7,13 +7,13 @@ between reading what is stored and acting on it.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from wrfdb_common.profiles import Destination, Folder, Profile
-from wrfdb_common.settings import DatabaseStorageSettings, ProductionStateSettings
+from wrfdb_common.settings import AssetStorageSettings, DatabaseStorageSettings, ProductionStateSettings
 from wrfdb_common.state import NAME, StateError, read_snapshot
 from wrfdb_common.storage import BucketStorage, FolderStorage, Storage, connect
 from wrfdb_models.release import DataRelease, Environment
@@ -44,6 +44,10 @@ def open_stores(profile: Profile) -> Stores:
     return Stores(own, _open(profile.production_databases, _production_client))
 
 
+def open_assets(profile: Profile) -> Storage:
+    return _open(profile.assets, _assets_client)
+
+
 def _open(destination: Destination, client: Callable[[], Any]) -> Storage:
     if isinstance(destination, Folder):
         return FolderStorage(destination.path)
@@ -56,6 +60,15 @@ def _own_client() -> Any:
         settings.storage_endpoint,
         settings.databases_key_id.get_secret_value(),
         settings.databases_secret_key.get_secret_value(),
+    )
+
+
+def _assets_client() -> Any:
+    settings = AssetStorageSettings()  # pyright: ignore[reportCallIssue] - its fields come from files
+    return connect(
+        settings.storage_endpoint,
+        settings.assets_key_id.get_secret_value(),
+        settings.assets_secret_key.get_secret_value(),
     )
 
 
@@ -92,17 +105,26 @@ def next_release(storage: Storage, game_version: str, environment: Environment) 
     snapshots do not (in production).
     """
     first = DataRelease(game_version, 1, environment)
-    highest = 0
-    for folder, pattern in ((STATE, _SNAPSHOT_OF), (RELEASES, _DATABASE_OF)):
-        for name in storage.names(folder):
-            if match := pattern.fullmatch(Path(name).name):
-                try:
-                    release = DataRelease.parse(match[1])
-                except ValueError:
-                    continue  # of an import or a command, not of a release
-                if release.game_version == first.game_version:
-                    highest = max(highest, release.n)
+    stored = (*_releases(storage, STATE, _SNAPSHOT_OF), *_releases(storage, RELEASES, _DATABASE_OF))
+    highest = max((release.n for release in stored if release.game_version == first.game_version), default=0)
     return DataRelease(game_version, highest + 1, environment)
+
+
+def current_release(production: Storage) -> DataRelease | None:
+    """Production's latest release whose state was stored, or None before the first one.
+
+    A stored database alone does not count: its Site build can still have failed (ADR-0014).
+    """
+    return max(_releases(production, STATE, _SNAPSHOT_OF), key=lambda release: release.order, default=None)
+
+
+def _releases(storage: Storage, folder: str, pattern: re.Pattern[str]) -> Iterator[DataRelease]:
+    for name in storage.names(folder):
+        if match := pattern.fullmatch(Path(name).name):
+            try:
+                yield DataRelease.parse(match[1])
+            except ValueError:
+                continue  # of an import or a command, not of a release
 
 
 def store_snapshot(stores: Stores, snapshot: Path, started_from: Path, copies_dir: Path | None) -> str:

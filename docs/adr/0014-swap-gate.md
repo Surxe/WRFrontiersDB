@@ -212,6 +212,18 @@ since no sound database can be made. For the other checks it still writes the da
 0, and names them under `failed` in `report.json`; the Orchestrator's gate must read that and
 block. That is what lets a run with `--accept` use the same candidate again (G-0014-7).
 
+*Built 2027-01-01:* the Orchestrator's half, `wrfdb_orchestrator.gate`, run as `workspace gate`: it
+uploads the assets, reads `failed`, checks the assets in storage, object counts, the version, and
+that the grow-only state lost nothing (ADR-0012, decision 7), then stores the candidate. The Site
+build comes with promotion. Two things this record did not settle:
+
+- **What "production's" release is** until promotions are recorded (G-0014-2): the latest release
+  whose state snapshot was stored. A stored database alone can be one whose Site build failed.
+  When that release's database is no longer stored (ADR-0015, decision 5: 90 days), the count check
+  fails instead of being skipped. Promotion should keep one that can be found.
+- **An accepted check must be one that failed.** `--accept` with another name is an error, which
+  catches a typing mistake and a flag that is no longer needed.
+
 ### G-0014-4. The count threshold on small types
 
 - **Kind:** design
@@ -225,6 +237,8 @@ type that is new in the candidate or absent in production.
 **Defaulted 2026-12-08:** A type blocks only when it loses more than 10% and more than 5
 objects. A type new in the candidate is reported, not blocked. A type present in
 production and absent from the candidate blocks.
+
+*Built 2027-01-01* as written; objects added and removed are listed in the gate's notes.
 
 ### G-0014-5. Canaries that name game objects
 

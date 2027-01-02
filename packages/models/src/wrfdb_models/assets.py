@@ -49,6 +49,12 @@ def original_name(path: str, content_hash: str) -> str:
     return f"textures{path}.{content_hash}.png"
 
 
+def texture_names(path: str, content_hash: str, copies: list[int]) -> list[str]:
+    """Every file of an image in storage."""
+    sizes = [None, *copies]
+    return [original_name(path, content_hash), *(texture_name(path, content_hash, size) for size in sizes)]
+
+
 def file_name(path: str, content_hash: str) -> str:
     """The name in storage of another asset: `Models/BP_Weapon_Alpha.0.<hash>.json`."""
     file = PurePosixPath(path)

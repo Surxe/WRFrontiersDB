@@ -20,7 +20,7 @@ class FakeClient:
         assert operation == "list_objects_v2"
         return self
 
-    def paginate(self, Bucket: str, Prefix: str):
+    def paginate(self, Bucket: str, Prefix: str = ""):
         yield {}
         for name in reversed(self.held):
             if name.startswith(Prefix):
@@ -58,6 +58,7 @@ class StorageTests:
         self.assertEqual(self.storage.names("state"), ["state/a", "state/b"])
         self.assertEqual(self.storage.names("none"), [])
         self.assertEqual(self.storage.read("state/b"), b"state/b")
+        self.assertEqual(self.storage.all_names(), ["dbs/releases/c", "state-copies/d", "state/a", "state/b"])
 
     def test_put_never_overwrites(self):
         self._put("state/a", "one")
@@ -82,6 +83,7 @@ class TestFolderStorage(StorageTests, unittest.TestCase):
         (self.temp_dir / "storage" / "state").mkdir(parents=True)
         (self.temp_dir / "storage" / "state" / ".a.partial").touch()
         self.assertEqual(self.storage.names("state"), [])
+        self.assertEqual(self.storage.all_names(), [])
         self._put("state/a", "one")
         self.assertEqual([f.name for f in (self.temp_dir / "storage" / "state").iterdir()], ["a"])
 

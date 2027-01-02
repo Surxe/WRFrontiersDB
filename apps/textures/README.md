@@ -2,7 +2,7 @@
 
 Makes the game's images, models and maps ready for public storage, and uploads them (ADR-0020).
 No pipeline runs it yet: it is part of the migration (`docs/migration-plan.md`, phase 2), and there
-is no bucket until phase 3.
+is no bucket until phase 3. The Orchestrator's `workspace gate` runs the upload.
 
 ```bash
 uv sync --all-packages --all-extras   # once, at the root
