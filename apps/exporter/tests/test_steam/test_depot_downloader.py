@@ -251,6 +251,17 @@ class TestDepotDownloader(unittest.TestCase):
         self.assertFalse(manifest_file.is_file())
 
     @patch("os.path.exists")
+    def test_run_without_a_login_leaves_the_downloaded_game_alone(self, mock_exists):
+        """Staging shares production's game and has no Steam login (ADR-0008, decision 4)."""
+        mock_exists.return_value = True
+        depot = DepotDownloader(wrf_dir=self.wrf_dir, steam_username=None, steam_password=None, force=False)
+        manifest_file = Path(depot.manifest_path)
+        manifest_file.write_text("123456789")
+        with self.assertRaisesRegex(src_run_depot_downloader.SteamLoginError, "STEAM_USERNAME"):
+            depot.run("987654321")
+        self.assertEqual(manifest_file.read_text(), "123456789")
+
+    @patch("os.path.exists")
     def test_run_with_no_manifest_id(self, mock_exists):
         """Test run method when no manifest ID is provided (should get latest)."""
         mock_exists.return_value = True

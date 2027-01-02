@@ -32,10 +32,12 @@ class GateCase(unittest.TestCase):
         write_database(self.production.root / "dbs" / "releases" / f"wrfdb-{release}.sqlite", objects, schema_version)
         write_snapshot(self.production.root / "state", release, empty_state(), datetime(2027, 1, 1, tzinfo=UTC))
 
-    def candidate(self, objects: dict[str, int] = MANY, release: str = "2026-12-22.2", **report) -> Candidate:
+    def candidate(
+        self, objects: dict[str, int] = MANY, release: str = "2026-12-22.2", data: str = "{}", **report
+    ) -> Candidate:
         made_dir = Path(tempfile.mkdtemp(dir=self.temp_dir))
         database = made_dir / f"wrfdb-{release}.sqlite"
-        write_database(database, objects)
+        write_database(database, objects, data=data)
         (made_dir / "dvc.lock").write_text("lock")
         return Candidate(
             release=DataRelease.parse(release),
@@ -91,12 +93,19 @@ class TestRunGate(GateCase):
                 result = self.gate(self.candidate(MANY | {type_name: now}))
                 self.assertEqual(result.blocked_by, ["objects"] if blocked else [])
 
-    def test_run_gate_lists_added_and_removed_objects(self):
+    def test_run_gate_lists_what_differs_from_production(self):
         self.release("2026-12-22.1", {"Module": 3})
-        notes = self.gate(self.candidate({"Module": 2, "Pilot": 1})).notes
+        result = self.gate(self.candidate({"Module": 2, "Pilot": 1}))
+        self.assertEqual(result.notes, {"new types": ["Pilot"]})
         self.assertEqual(
-            notes, {"new types": ["Pilot"], "objects added": ["Pilot Pilot0"], "objects removed": ["Module Module2"]}
+            result.objects,
+            {
+                "Module": {"added": [], "removed": ["Module2"], "changed": []},
+                "Pilot": {"added": ["Pilot0"], "removed": [], "changed": []},
+            },
         )
+        result = self.gate(self.candidate({"Module": 3}, data='{"a":1}'))
+        self.assertEqual(result.objects["Module"]["changed"], ["Module0", "Module1", "Module2"])
 
     def test_run_gate_compares_with_a_database_of_another_schema(self):
         self.release("2026-12-22.1", MANY, SCHEMA_VERSION - 1)

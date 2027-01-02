@@ -1,5 +1,6 @@
 """Runs real DVC on small stages, with the repository's own .dvc/config."""
 
+import contextlib
 import fcntl
 import io
 import json
@@ -17,6 +18,8 @@ from wrfdb_common.state import write_snapshot
 from wrfdb_common.storage import FolderStorage
 
 from wrfdb_orchestrator import workspace
+from wrfdb_orchestrator.gate import Result
+from wrfdb_orchestrator.release_report import CACHED, FAILED, RAN, UNCHANGED, ReleaseReport
 from wrfdb_orchestrator.workspace import CODE_DIR, RunInputs, Workspaces
 
 import database_fixture
@@ -191,7 +194,7 @@ class TestWorkspaces(unittest.TestCase):
 DATABASE_STAGE = """
 stages:
   parse:
-    cmd: test ! -e ../../broken && echo ${run.manifest_id} > parsed
+    cmd: test ! -e ../../broken && (cat ../../warning || true) && echo "WRFrontiersDB-Parser@run.py finished" && echo ${run.manifest_id} > parsed
     params: [run.manifest_id]
     outs: [parsed]
   database:
@@ -241,6 +244,17 @@ class TestStateOfARun(unittest.TestCase):
     def _run(self, name: str = "production", manifest_id: str = "1") -> int:
         options = f"--manifest-id {manifest_id} --buildid 2 --patch-utc x --game-version 2026-12-22 --code-version x"
         return self._main("run", name, *options.split())
+
+    def _release(self, name: str = "production", *options: str, manifest_id: str = "1") -> tuple[int, ReleaseReport]:
+        inputs = f"--manifest-id {manifest_id} --buildid 2 --patch-utc x --game-version 2026-12-22 --code-version x"
+        with (
+            mock.patch.object(workspace, "load_email_settings", lambda: None),
+            mock.patch.object(workspace, "deliver") as mock_deliver,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            code = self._main("release", name, *inputs.split(), *options)
+        mock_deliver.assert_called_once()
+        return code, mock_deliver.call_args.args[0]
 
     def _stored(self, name: str = "production") -> list[str]:
         return [Path(n).name for n in FolderStorage(self.root / "databases" / name).names("state")]
@@ -309,6 +323,92 @@ class TestStateOfARun(unittest.TestCase):
         self.assertEqual(self._main("gate", "production", "--accept", "images"), 0)
         self.assertEqual(self._main("store-state"), 0)
         self.assertEqual(len(FolderStorage(self.root / "databases").names("production/dbs/releases")), 2)
+
+    def test_release_reports_what_ran_and_what_the_gate_said(self):
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        code, report = self._release("staging")
+        self.assertEqual(
+            (code, report.subject()), (0, "[staging] WRFrontiersDB 2026-12-22.1-staging - PASSED the gate")
+        )
+        self.assertEqual({n: s.outcome for n, s in report.stages.items()}, {"parse": RAN, "database": RAN})
+        self.assertEqual(
+            [file.name for file in report.log_files()],
+            ["01-parse.log", "02-database.log", "03-gate.log", "run.log", "parse-warnings.md"],
+        )
+        self.assertEqual(report.run_dir.parent, self.root / "ops" / "logs" / "staging")
+        # Parsed by staging just now, so production takes it from the cache.
+        code, report = self._release()
+        self.assertEqual((code, report.subject()), (0, "WRFrontiersDB 2026-12-22.1 - PASSED the gate"))
+        self.assertEqual({n: s.outcome for n, s in report.stages.items()}, {"parse": CACHED, "database": RAN})
+        self.assertIsNotNone(report.parse_warnings)  # of the log that staging's parse left
+
+    def test_release_marks_parse_warnings_that_production_did_not_have(self):
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        (self.root / "warning").write_text("WARNING | m:f:1 - old\n")
+        self._release("staging")
+        self._release()  # reuses the parse, as it does when a branch was tried in staging first
+        (self.root / "warning").write_text("WARNING | m:f:1 - old\nWARNING | m:f:2 - something else\n")
+        groups = self._release("dev", manifest_id="2")[1].parse_warnings.groups
+        self.assertEqual({group.title.split(" ")[-1]: group.new for group in groups}, {"old": False, "else": True})
+
+    def test_blocked_release_prints_the_command_that_lets_it_through(self):
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        (self.root / "bad-images").touch()
+        code, report = self._release()
+        self.assertEqual((code, report.result), (1, "BLOCKED by images"))
+        self.assertTrue(report.next_steps[-1].startswith("python -m wrfdb_orchestrator.workspace release --root "))
+        self.assertTrue(report.next_steps[-1].endswith(" --accept images"))
+        code, report = self._release("production", "--accept", "images")
+        self.assertEqual((code, report.result), (0, "PASSED the gate, accepted: images"))
+        self.assertEqual(report.release, "2026-12-22.1")  # the same candidate
+        self.assertEqual({s.outcome for s in report.stages.values()}, {UNCHANGED})
+
+    def test_failed_and_stopped_releases_are_reported(self):
+        code, report = self._release()
+        self.assertEqual(code, 1)
+        self.assertIn("STOPPED: no state snapshot", report.subject())
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        (self.root / "broken").touch()
+        code, report = self._release()
+        self.assertEqual((code, report.result, report.stages["parse"].outcome), (1, "FAILED at parse", FAILED))
+        self.assertIsNotNone(report.parse_warnings)
+        self.assertIn("exited with 1", report.body().split("The end of the failed stage's log:")[1])
+        self.other_stores = {"DATABASES_STORE": "folder:elsewhere"}
+        self.assertIn("STOPPED: DATABASES_STORE", self._release()[1].subject())
+
+    def test_crashed_release_is_reported_before_it_crashes(self):
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        with (
+            mock.patch.object(Workspaces, "reproduce", side_effect=ZeroDivisionError("x")),
+            mock.patch.object(workspace, "load_email_settings", lambda: None),
+            self.assertRaises(ZeroDivisionError),
+        ):
+            options = "--manifest-id 1 --buildid 2 --patch-utc x --game-version 2026-12-22 --code-version x"
+            self._main("release", "production", *options.split())
+        (report_file,) = (self.root / "ops" / "logs" / "production").glob("*/report.txt")
+        self.assertIn("CRASHED: ZeroDivisionError: x", report_file.read_text().splitlines()[0])
+
+    def test_old_logs_are_dropped(self):
+        logs_dir = self.root / "ops" / "logs" / "dev"
+        today = f"{datetime.now():%Y-%m-%d_%H%M%S}"
+        for name in ("2026-01-01_000000", today, "notes"):
+            (logs_dir / name).mkdir(parents=True)
+        parse_logs_dir = self.root / "ops" / "parse-logs"
+        for name in (f"a/{today}", "b/2026-01-01_000000"):
+            (parse_logs_dir / name).mkdir(parents=True)
+            (parse_logs_dir / name / "parse.log").touch()
+        Workspaces(self.root).drop_old_logs("dev")
+        self.assertEqual(sorted(d.name for d in logs_dir.iterdir()), [today, "notes"])
+        self.assertEqual([d.name for d in parse_logs_dir.iterdir()], ["a"])
+
+
+class TestAccepting(unittest.TestCase):
+    def test_accepting_replaces_earlier_flags(self):
+        result = Result("2026-12-22.1", None, {}, failed={"images": ["a"], "texts": ["b"]})
+        self.assertEqual(
+            workspace._accepting(["gate", "--accept", "texts", "--root", "/a b", "--accept=texts"], result),
+            "python -m wrfdb_orchestrator.workspace gate --root '/a b' --accept images --accept texts",
+        )
 
 
 class TestMain(unittest.TestCase):

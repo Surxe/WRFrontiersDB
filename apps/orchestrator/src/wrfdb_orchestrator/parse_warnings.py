@@ -57,11 +57,16 @@ def collect(repos: Repos, run_dir: Path, wrf_root: Path) -> ParseWarnings | None
     if not tool.is_file():
         logger.warning(f"Parse warning report: {tool} not found; skipped")
         return None
-    base = [str(repos.venv_python(repos.parser_dir)), str(tool), str(run_dir), "--no-decisions"]
     # The tool finds the baseline parse and the export tree under WRF_ROOT.
     env = {**os.environ, "WRF_ROOT": str(wrf_root)}
+    return group([str(repos.venv_python(repos.parser_dir)), str(tool)], run_dir, run_dir, env)
 
-    data = _run(base + ["--json"], repos.parser_dir, env)
+
+def group(tool: list[str], log: Path, run_dir: Path, env: dict[str, str]) -> ParseWarnings | None:
+    """`tool`: the command that runs warning_report.py, with options of the caller's own.
+    `log`: a parse log, or the run dir that holds it."""
+    base = [*tool, str(log), "--no-decisions"]
+    data = _run(base + ["--json"], run_dir, env)
     if data is None:
         return None
     try:
@@ -76,7 +81,7 @@ def collect(repos: Repos, run_dir: Path, wrf_root: Path) -> ParseWarnings | None
         return None
 
     report_path: Path | None = run_dir / REPORT_NAME
-    if _run(base + ["--out", str(report_path)], repos.parser_dir, env) is None:
+    if _run(base + ["--out", str(report_path)], run_dir, env) is None:
         report_path = None
     elif not report_path.is_file():
         report_path = None

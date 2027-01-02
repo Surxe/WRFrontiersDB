@@ -180,11 +180,10 @@ Copy `.env.example` to `.env` and configure the following parameters, unless the
   - Depends on: `SHOULD_DOWNLOAD_STEAM_GAME`
   - [SteamDB](https://steamdb.info/app/1491000/depot/1491005/manifests/)
 
-* **STEAM_USERNAME** - Steam username for authentication.
+* **STEAM_USERNAME** - Steam username for authentication. Required to download; checked when that starts, because a run that finds the game already downloaded does not need it.
   - Example: `"example_user"`
-  - Default: None - required when SHOULD_DOWNLOAD_STEAM_GAME is True
+  - Default: None
   - Command line: `--steam-username`
-  - Depends on: `SHOULD_DOWNLOAD_STEAM_GAME`
 
 * **STEAM_PASSWORD** - Steam password. Used when there is no saved login or Steam rejects it, so an unattended run needs it. Set it in the environment or .env: an argument is visible to every user of the machine.
   - Example: `"example_password"`

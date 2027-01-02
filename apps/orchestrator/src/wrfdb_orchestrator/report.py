@@ -46,11 +46,13 @@ if TYPE_CHECKING:
     from wrfdb_orchestrator.parse_warnings import ParseWarnings
 
 # Steps whose logs are loguru-formatted (level token leads the line).
-_LOGURU_STAGES = {"preflight", "export", "parse", "index", "site-ci", "visualizer"}
+_LOGURU_STAGES = {"preflight", "download", "mapper", "export", "gate", "parse", "index", "site-ci", "visualizer"}
 
-# Loguru file lines look like: "WARNING | module:function:line - message".
-_LOGURU_WARN = re.compile(r"^WARNING\b")
-_LOGURU_ERROR = re.compile(r"^(ERROR|CRITICAL)\b")
+# Loguru file lines look like: "WARNING | module:function:line - message". The mapper's start with
+# the time, as loguru's do by default. "ERROR: ..." is DVC's.
+_TIME = r"^(?:\d{4}-\d\d-\d\d [\d:.]+ \| )?"
+_LOGURU_WARN = re.compile(_TIME + r"WARNING\b")
+_LOGURU_ERROR = re.compile(_TIME + r"(ERROR|CRITICAL)\b")
 # Parser's custom level for unknown properties (apps/parser src/wrfdb_parser/utils.py).
 _LOGURU_UNKNOWN = re.compile(r"^UNKNOWN_PROPERTY\b")
 
@@ -153,6 +155,10 @@ class RunReport:
             paths.append(self.parse_warnings.report_path)
         return [Path(p) for p in paths if Path(p).is_file()]
 
+    @property
+    def run_dir(self) -> Path:
+        return Path(self._runlog.run_dir)
+
     def run_dir_name(self) -> str:
         """The run dir's name (its timestamp), used to name the attachments."""
         return Path(self._runlog.run_dir).name
@@ -185,7 +191,7 @@ class RunReport:
 
     def _parse_warning_details(self) -> list[tuple[str, list[str]]]:
         parsed = any(stage == "parse" for stage, _path in self._runlog.stage_logs)
-        if not parsed:
+        if not parsed and self.parse_warnings is None:
             return []
         pw = self.parse_warnings
         if pw is None:
