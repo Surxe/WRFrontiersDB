@@ -20,13 +20,14 @@ beside it; edit only the latter. Skills are in `.claude/skills/`, for every app.
 | `apps/bot`             | The Discord bot                                                                 |
 | `apps/news-scraper`    | Reads the game's news for the discount weeks; standard library only             |
 | `packages/build-codes` | Build codes, in Python and TypeScript                                           |
-| `packages/common`      | Settings, secrets, log redaction, slugs, names, state, opening the database     |
+| `packages/common`      | Settings, secrets, log redaction, slugs, names, state, storage, the database    |
 | `packages/models`      | Models of the Parser's objects, page routes, data release id                    |
 | `packages/types`       | TypeScript types and OpenAPI, generated from the models; not used yet           |
 | `dvc.yaml`, `params.yaml` | The stages of the new pipeline; not used yet (`apps/orchestrator/README.md`) |
 | `docs/`                | Decision records and the plan. What is being done now: `docs/migration-plan.md` |
 
-Only `apps/db-build` and `apps/textures` use the packages yet; the other apps switch during the migration.
+Only `apps/db-build`, `apps/textures` and the new pipeline in `apps/orchestrator` use the packages yet; the
+other apps switch during the migration.
 
 The published data is a repository of its own, WRFrontiersDB-Data, cloned beside this one
 (`$REPOS_DIR/WRFrontiersDB-Data`). Only the pipeline writes its `current/`.

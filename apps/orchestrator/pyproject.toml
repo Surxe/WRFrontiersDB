@@ -9,7 +9,13 @@ dependencies = [
     "optionsconfig==0.5.0",
     "dvc==3.67.1",     # always exact: unpinned, uv can fall back to DVC 2 (ADR-0003, G-0003-5)
     "PyYAML==6.0.3",
+    "wrfdb-common[storage]",
+    "wrfdb-models",
 ]
+
+[tool.uv.sources]
+wrfdb-common = { workspace = true }
+wrfdb-models = { workspace = true }
 
 [build-system]
 requires = ["setuptools>=68"]

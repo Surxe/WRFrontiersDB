@@ -47,6 +47,10 @@ class DataRelease:
         """The name of the release's database file."""
         return f"wrfdb-{self}.sqlite"
 
+    @property
+    def order(self) -> tuple[tuple[date, int], int]:
+        """To sort by: the game version decides, then `n`; staging or not makes no difference."""
+        return _game_version_key(self.game_version), self.n
+
     def is_older_than(self, other: "DataRelease") -> bool:
-        """The game version decides, then `n`; staging or not makes no difference."""
-        return (_game_version_key(self.game_version), self.n) < (_game_version_key(other.game_version), other.n)
+        return self.order < other.order

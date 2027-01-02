@@ -1,12 +1,13 @@
 # wrfdb-common
 
-What several apps share. Only `apps/db-build` and `apps/textures` use it yet; the others switch
-to it during the migration (`docs/migration-plan.md`).
+What several apps share. Only `apps/db-build`, `apps/textures` and the Orchestrator's new
+pipeline use it yet; the others switch to it during the migration (`docs/migration-plan.md`).
 
 | Module              | What it does                                                                        |
 | ------------------- | ----------------------------------------------------------------------------------- |
 | `settings`          | One settings class per concern; secrets come from files, never from the environment |
 | `state`             | Reads and writes the state snapshots                                                |
+| `storage`           | Files in a folder or a bucket, never overwritten (needs the extra `storage`)        |
 | `database`          | Opens a release's database, and refuses an unfinished or mismatched one             |
 | `redaction`         | Masks every loaded secret in logs and reports                                       |
 | `slugs`             | The slug of each object's page                                                      |
@@ -37,6 +38,10 @@ logger.add(RedactedStream(sys.stderr))
 | `/run/secrets/jev_api_key` | JevSettings: API key | pipeline |
 | `/run/secrets/assets_key_id` | AssetStorageSettings: Id of the token that may write to the bucket | pipeline |
 | `/run/secrets/assets_secret_key` | AssetStorageSettings: Its secret key | pipeline |
+| `/run/secrets/databases_key_id` | DatabaseStorageSettings: Id of the token that may write to the bucket | pipeline |
+| `/run/secrets/databases_secret_key` | DatabaseStorageSettings: Its secret key | pipeline |
+| `/run/secrets/production_databases_key_id` | ProductionStateSettings: Id of a token that may only read the bucket | pipeline |
+| `/run/secrets/production_databases_secret_key` | ProductionStateSettings: Its secret key | pipeline |
 
 | Variable | What it is | Default | Read by |
 | --- | --- | --- | --- |
@@ -45,6 +50,10 @@ logger.add(RedactedStream(sys.stderr))
 | `SMTP_PORT` | RunReportSettings: Its port (587 is STARTTLS) | `587` | pipeline |
 | `STORAGE_ENDPOINT` | AssetStorageSettings: S3 address of the storage account | required | pipeline |
 | `ASSETS_BUCKET` | AssetStorageSettings: The environment's bucket of public assets | required | pipeline |
+| `STORAGE_ENDPOINT` | DatabaseStorageSettings: S3 address of the storage account | required | pipeline |
+| `DATABASES_BUCKET` | DatabaseStorageSettings: The environment's private bucket | required | pipeline |
+| `STORAGE_ENDPOINT` | ProductionStateSettings: S3 address of the storage account | required | pipeline |
+| `PRODUCTION_DATABASES_BUCKET` | ProductionStateSettings: Production's private bucket | required | pipeline |
 
 <!-- /settings -->
 

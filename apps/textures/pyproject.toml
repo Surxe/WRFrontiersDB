@@ -4,9 +4,8 @@ version = "0.1.0"
 description = "Converts the game's images for the Site, names every asset by its content, and uploads them"
 requires-python = "==3.13.*"
 dependencies = [
-    "boto3==1.45.11",
     "pillow==13.0.0",
-    "wrfdb-common",
+    "wrfdb-common[storage]",
     "wrfdb-models",
 ]
 
