@@ -39,6 +39,7 @@ describe('drive mode URL options', () => {
       sensitivity: 31,
       fullFuel: false,
       grid: true,
+      legs: true,
       details: false,
       record: false,
     });
@@ -46,7 +47,7 @@ describe('drive mode URL options', () => {
 
   it('reads every option', () => {
     const o = q(
-      'chassis=Wyrm&level=3&lighting=CrashSite_Sunset_Light&spawn=4&boundary=1&hitboxes=1&tier=2&hz=120&capsule=500,800&sens=62&fuel=full&grid=0&details=1&record=1'
+      'chassis=Wyrm&level=3&lighting=CrashSite_Sunset_Light&spawn=4&boundary=1&hitboxes=1&tier=2&hz=120&capsule=500,800&sens=62&fuel=full&grid=0&legs=0&details=1&record=1'
     );
     expect(o).toMatchObject({
       chassis: 'Wyrm',
@@ -61,6 +62,7 @@ describe('drive mode URL options', () => {
       sensitivity: 62,
       fullFuel: true,
       grid: false,
+      legs: false,
       details: true,
       record: true,
     });
@@ -76,6 +78,7 @@ describe('drive mode URL options', () => {
     expect(() => q('fuel=1')).toThrow(/fuel=1: expected full/);
     expect(() => q('details=yes')).toThrow(/details=yes: expected 0 or 1/);
     expect(() => q('grid=yes')).toThrow(/grid=yes/);
+    expect(() => q('legs=yes')).toThrow(/legs=yes/);
     expect(() => q('capsule=700,600')).toThrow(/capsule=700,600/);
     expect(() => q('capsule=1,2,3')).toThrow(/capsule/);
   });

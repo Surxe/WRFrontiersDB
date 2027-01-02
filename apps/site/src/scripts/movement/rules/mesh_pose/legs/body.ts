@@ -55,6 +55,7 @@ import {
   RAD_TO_DEG,
   safeDivide,
 } from './leg_math';
+import { LegJets } from './jets';
 import type { LegJumps } from './jumps';
 
 /** The robot this update, as the animation reads it. */
@@ -71,9 +72,6 @@ export interface LegInput {
   moveInput: Vec3;
   /** Walking (else falling). */
   walking: boolean;
-  /** An ability runs the jets: the Jump Jet's flight (virtuals 134, 135),
-   * or the Vault while active (138, 139). */
-  thrusting: boolean;
   /** `CurrentFloor`'s Normal and ImpactNormal. */
   floorNormal: Vec3;
   floorImpactNormal: Vec3;
@@ -129,8 +127,7 @@ export class LegBody {
   /** `+0x2fa8`: the dash's progress; `+0x2f6c`. */
   dashProgress = 0;
   landingTime = 0;
-  /** `+0x2588`: the jets run. */
-  jets = false;
+  readonly jets = new LegJets();
   /** `+0x33ac`: this step's length, 0.95 to 1.05 at random. */
   strideVariation = 1;
   input!: LegInput;

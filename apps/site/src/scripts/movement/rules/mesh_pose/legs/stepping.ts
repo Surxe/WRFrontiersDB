@@ -82,7 +82,6 @@ export class LegStepping {
   private jolt: Jolt = NO_JOLT;
   /** `+0x2fb0`. */
   private forcedTurn = 0;
-  private sinceJets = Infinity;
   /** `+0xe38`. */
   private walkingSpread = 0;
 
@@ -127,12 +126,18 @@ export class LegStepping {
     this.anchorFeet();
     const { groundJump, inAirJump } = body.settings;
     body.jumps.start(body.mode === 'air' ? inAirJump : groundJump, body.mode);
-    this.sinceJets = Infinity;
+    body.jets.setLater(true);
+  }
+
+  /** An ability's broadcast turned the jets on or off. */
+  setJets(on: boolean): void {
+    this.body.jets.set(on);
   }
 
   /** A new robot: standing in the reference pose. */
   reset(): void {
     this.started = false;
+    this.body.jets.reset();
   }
 
   /** One frame; the rigs' input. */
@@ -146,7 +151,9 @@ export class LegStepping {
     body.mesh = input.mesh;
     if (dt > 1e-8) this.advance(dt);
     this.location = input.location;
-    return this.output.write(this.jolt, this.walkingSpread);
+    const properties = this.output.write(this.jolt, this.walkingSpread);
+    body.jets.applyQueued();
+    return properties;
   }
 
   private start(input: LegInput): void {
@@ -166,7 +173,6 @@ export class LegStepping {
     body.jumps.clear();
     this.jolt = NO_JOLT;
     this.forcedTurn = 0;
-    this.sinceJets = Infinity;
     this.walkingSpread = 0;
     this.sway.reset();
     this.drift.reset();
@@ -217,15 +223,16 @@ export class LegStepping {
     );
     step.travelled = f32(size(step.travel));
     if (body.mode === 'walk') {
-      this.shiftAnchors(dt);
-      const ended = this.walk.update();
+      this.walk.advance();
+      // Before the step can end and put the phase back to 0.
       if (body.current === 0)
         this.walkingSpread = evalCurve(
           body.settings.legs.spreadOverStep,
           step.phase
         );
-      if (ended) this.footfall();
-    } else if (body.mode === 'air') this.air.update(this.sinceJets);
+      this.shiftAnchors(dt);
+      if (this.walk.update()) this.footfall();
+    } else if (body.mode === 'air') this.air.update();
     else this.stand.update();
   }
 
@@ -250,20 +257,25 @@ export class LegStepping {
     body.updateSideways();
   }
 
-  /** The jets run from a jump's start until its entry ends, and while an
-   * ability thrusts; their burst starts at the jump's effect. */
+  /** `0x1453bf170`: the jumps' part in the jets. An entry's end puts them
+   * out whatever else runs them, flight included. */
   private updateJets(dt: number): void {
-    const { body } = this;
-    body.jumps.update(dt);
-    this.sinceJets = body.jumps.sinceBurst ?? this.sinceJets + dt;
-    body.jets = body.input.thrusting || body.jumps.active;
+    const { jets, jumps } = this.body;
+    jets.advance(dt);
+    const { burst, ended } = jumps.update(dt);
+    if (burst) jets.burst();
+    if (ended) jets.setLater(false);
   }
 
   /** `0x1453b2600`, after the fly blend. */
   private updateTimers(dt: number): void {
     const { body } = this;
     const { input, settings } = body;
+    const dashing = (progress: number) => Math.abs(progress) > 1e-8;
+    const dashed = dashing(body.dashProgress);
     body.dashProgress = f32(input.dashProgress);
+    // A dash keeps the burst at its start.
+    if (dashed && dashing(body.dashProgress)) body.jets.sinceBurst = 0;
     this.forcedTurn = input.forcedTurn
       ? f32(input.forcedTurnRatio)
       : fInterpTo(this.forcedTurn, 0, dt, 3);

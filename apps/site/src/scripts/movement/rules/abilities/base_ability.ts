@@ -60,6 +60,12 @@ export abstract class BaseAbility {
   /** The key's state at the last `setInput`. */
   private pressed = false;
   private readonly queue: number[] = [];
+  /** The ability's start and end broadcasts, which `DoActivate` and
+   * `DoDeactivate` make (`OnDashStarted` / `Ended`, `OnManeuverAbilityStart`
+   * / `End`, `OnMultiJumpStarted` / `Ended`). The legs listen
+   * (mesh_pose/legs/robot_legs.ts). */
+  onStarted: (() => void) | null = null;
+  onEnded: (() => void) | null = null;
 
   constructor(
     /** `InitialDuration` through `InitialDurationChannel` (pass-through). */
@@ -179,6 +185,7 @@ export abstract class BaseAbility {
       case 'active': // 0x1452f36a0 -> 0x1452cefe0
         this.beforeActiveEnter();
         this.doActivate();
+        this.onStarted?.();
         // 0x145300a80: the active time; 0 or less ends at once.
         this.remaining = f32(this.initialDuration);
         if (this.remaining <= 0) this.end();
@@ -195,6 +202,7 @@ export abstract class BaseAbility {
     if (state === 'active') {
       // 0x1452f4700 -> 0x1452dc3d0
       this.doDeactivate();
+      this.onEnded?.();
       this.onActiveStateEnded();
     }
   }

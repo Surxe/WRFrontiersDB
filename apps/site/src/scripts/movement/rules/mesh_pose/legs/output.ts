@@ -65,7 +65,7 @@ export class LegOutput {
       ImpactPower: 0,
       StepPhase: this.stepPhase,
       SpeedRatio: ratios.walkingSmooth,
-      Spread: f32((jolt.spread + (body.jets ? 1 : 0)) * SPREAD_SCALE),
+      Spread: f32((jolt.spread + (body.jets.on ? 1 : 0)) * SPREAD_SCALE),
       WalkingSpread: f32((jolt.spread + walkingSpread) * SPREAD_SCALE),
       FlyStateBlendAlpha: ratios.flyAlpha,
       RunningRatio: ratios.running,

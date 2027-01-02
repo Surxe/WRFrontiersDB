@@ -48,8 +48,8 @@ export class LegWalk {
     private readonly drift: LegDrift
   ) {}
 
-  /** Returns true when the step ended. */
-  update(): boolean {
+  /** The step's progress, before its feet move. */
+  advance(): void {
     this.updatePhase();
     // Once an update, with the front pair.
     if (this.body.current === 0)
@@ -58,6 +58,10 @@ export class LegWalk {
         share: this.body.runShare(),
         maxSpeed: this.body.input.maxSpeed,
       });
+  }
+
+  /** The feet; true when the step ended. */
+  update(): boolean {
     this.aimStep();
     this.moveStepping();
     this.movePlanted();

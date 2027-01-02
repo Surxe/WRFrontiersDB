@@ -58,6 +58,11 @@ export class Jetpack {
   /** The jump start's mesh reaction (`0x1455a5050` with key 0, called at
    * `0x14532c57d`): the mesh pose adds its jump dip (rules/mesh_pose/). */
   onJumpStarted: (() => void) | null = null;
+  /** The states' other broadcasts: `OnJumpEnded` (`+0x478`), `OnFlyStarted`
+   * (`+0x488`) and `OnFlyEnded` (`+0x498`). The legs listen. */
+  onJumpEnded: (() => void) | null = null;
+  onFlyStarted: (() => void) | null = null;
+  onFlyEnded: (() => void) | null = null;
   /** BP_Character's GravityScale, restored for a new robot. */
   private readonly initialGravityScale: number;
 
@@ -189,6 +194,7 @@ export class Jetpack {
   private exitJump(): void {
     this.movement.setMovementMode('falling');
     this.setGravityScale(1, 'Jump exit');
+    this.onJumpEnded?.();
   }
 
   // ---- Fly ----
@@ -197,6 +203,7 @@ export class Jetpack {
   private enterFly(): void {
     this.movement.setMovementMode('falling');
     this.setGravityScale(0, 'Fly enter');
+    this.onFlyStarted?.();
   }
 
   /** `0x145336570`. */
@@ -213,6 +220,7 @@ export class Jetpack {
   /** `0x14532cea0`. */
   private exitFly(): void {
     this.setGravityScale(1, 'Fly exit');
+    this.onFlyEnded?.();
   }
 
   // ---- Shared ----

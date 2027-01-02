@@ -161,7 +161,7 @@ export interface DriveReport {
   fellOutOfWorld: number;
   /** The load error, if it failed. */
   error: string | null;
-  /** The last frame's leg stepping and rig, ms (0 without `legs=1`). */
+  /** The last frame's leg stepping and rig, ms (0 with `legs=0`). */
   legsMs: number;
   /** The legs' mode, null without them. */
   legs: string | null;
@@ -227,7 +227,7 @@ export class DriveMode {
   /** The chassis model on the capsule (null until loaded, or without a
    * model). */
   private robotModel: RobotModel | null = null;
-  /** The stepped legs, or the monowheel's wheels, with `legs=1`. */
+  /** The stepped legs, or the monowheel's wheels (null with `legs=0`). */
   private legs: RobotLegs | RobotWheels | null = null;
   /** What makes them anew for a new session (a recording's attempt). */
   private legsFor:
@@ -471,7 +471,7 @@ export class DriveMode {
     });
     const legs = options.legs && !!meshPose;
     if (options.legs && !legs)
-      console.warn(`[movement] ${chassisId}: no legs, legs=1 ignored`);
+      console.warn(`[movement] ${chassisId}: no legs to step`);
     this.sessionOptions = {
       collision: world,
       movementTypes,
@@ -516,12 +516,17 @@ export class DriveMode {
       this.robotModel = new RobotModel(model, options.hitboxes);
       this.ctx.scene.add(this.robotModel.group);
       if (legs)
-        await this.loadLegs(
-          this.robotModel,
-          model,
-          meshPose.wheel ??
-            chassisRig(chassisId, characterModules, chassisAnimations)
-        );
+        try {
+          await this.loadLegs(
+            this.robotModel,
+            model,
+            meshPose.wheel ??
+              chassisRig(chassisId, characterModules, chassisAnimations)
+          );
+        } catch (e) {
+          // Display only: the robot still drives, with rigid legs.
+          console.error(`[movement] ${chassisId}: legs not loaded`, e);
+        }
       if (this.disposed) return;
     }
     this.capsuleMesh.group.visible = true;
@@ -672,7 +677,7 @@ export class DriveMode {
   }
 
   /** Step the model's legs and pose them with the chassis's Control Rig
-   * (`legs=1`). */
+   * (`legs=0` leaves them rigid). */
   private async loadLegs(
     drawn: RobotModel,
     model: ModuleModel,
@@ -689,7 +694,7 @@ export class DriveMode {
       ...b,
       scale: b.scale ?? [1, 1, 1],
     }));
-    this.legsFor = (s) => {
+    const legsFor = (s: MovementSession) => {
       if (!('feet' in ref))
         return new RobotWheels({ robot: s.robot, program, bones });
       const pose = s.robot.meshPose;
@@ -703,8 +708,10 @@ export class DriveMode {
         bones,
       });
     };
-    this.legs = this.legsFor(session);
-    drawn.useBones(this.legs.rig.referencePose);
+    const legs = legsFor(session);
+    drawn.useBones(legs.rig.referencePose);
+    this.legs = legs;
+    this.legsFor = legsFor;
   }
 
   /** The mesh pose's inputs: the chassis animation values and the

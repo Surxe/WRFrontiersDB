@@ -47,7 +47,6 @@ const INPUT: LegInput = {
   velocity: ZERO,
   moveInput: ZERO,
   walking: true,
-  thrusting: false,
   floorNormal: vec(0, 0, 1),
   floorImpactNormal: vec(0, 0, 1),
   walkableFloorZ: 0.7,
