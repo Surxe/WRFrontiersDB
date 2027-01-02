@@ -17,6 +17,7 @@ import {
   type Vec3,
 } from '../../../movement/math/vec';
 import type { MeshTransform } from '../../../movement/rules/mesh_pose/mesh_pose';
+import { normalizeAxis } from '../../../movement/rules/rotator';
 import type { EnemyHit } from '../../../movement/ram/enemy';
 import type { RamSession } from '../../../movement/ram/ram_session';
 import type { Thrust } from './fx/jets';
@@ -40,6 +41,8 @@ export interface DrawnFrame {
   pose: MeshTransform | null;
   bones: readonly Transform[] | null;
   velocity: Vec3;
+  /** Where the torso faces, UE degrees. */
+  torsoYaw: number;
   /** What its thrusters do, 0 to 1. */
   thrust: Thrust;
   enemies: DrawnEnemy[];
@@ -60,6 +63,7 @@ export function captureFrame(
     pose: robot.meshPose ? { ...robot.meshPose.pose } : null,
     bones,
     velocity: movement.velocity,
+    torsoYaw: ram.torsoYaw,
     thrust: {
       back: robot.dash?.isActive || robot.burst?.isActive ? 1 : 0,
       down: jet === 'jump' || jet === 'fly' ? 1 : 0,
@@ -114,6 +118,7 @@ export function blendFrames(
         ? a.bones.map((bone, i) => lerpTransform(bone, b.bones![i], k))
         : a.bones,
     velocity: lerp(a.velocity, b.velocity, k),
+    torsoYaw: a.torsoYaw + normalizeAxis(b.torsoYaw - a.torsoYaw) * k,
     thrust: a.thrust,
     enemies: a.enemies.map((enemy, i) => ({
       ...enemy,

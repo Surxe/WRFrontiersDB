@@ -29,6 +29,9 @@ interface Blast {
   time: number;
   at: THREE.Vector3;
   reach: number;
+  /** A pulse that travels, cm/s, and how long it lasts, s. */
+  velocity?: THREE.Vector3;
+  seconds?: number;
 }
 
 export class Shocks {
@@ -41,7 +44,7 @@ export class Shocks {
 
   constructor() {
     const geometry = new THREE.SphereGeometry(1, 48, 32);
-    this.shells = Array.from({ length: 4 }, () => {
+    this.shells = Array.from({ length: 10 }, () => {
       const shell = new THREE.Mesh(
         geometry,
         new THREE.ShaderMaterial({
@@ -72,10 +75,12 @@ export class Shocks {
   draw(now: number): void {
     this.shells.forEach((shell, i) => {
       const blast = this.blasts[i];
-      const k = blast ? (now - blast.time) / SECONDS : -1;
+      const since = blast ? now - blast.time : -1;
+      const k = since / (blast?.seconds ?? SECONDS);
       shell.visible = k > 0 && k < 1;
       if (!shell.visible) return;
       shell.position.copy(blast.at);
+      if (blast.velocity) shell.position.addScaledVector(blast.velocity, since);
       shell.scale.setScalar(blast.reach * (1 - (1 - k) ** 3) + 1);
       shell.material.uniforms.k.value = k;
     });

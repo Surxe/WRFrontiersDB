@@ -36,6 +36,10 @@ import {
 } from '../../../src/scripts/movement/math/vec';
 import { driveSessionOptions } from '../support/drive_session';
 import { recordingWorld } from '../support/drive_replay';
+import {
+  normalizeAxis,
+  yawOf,
+} from '../../../src/scripts/movement/rules/rotator';
 import { demoRun } from '../support/ram_demo';
 import { box, readTable } from '../support/rules_fixture';
 import {
@@ -94,6 +98,26 @@ describe('the demo run', () => {
     expect(kept.ram).toEqual(run.ram);
     expect(kept.frames).toEqual(run.frames);
     expect(kept.ram.hits.map((hit) => hit.killed)).toEqual([true]);
+  });
+
+  it('touches no wall, and looks back when it fires', () => {
+    const replay = replayOf(run);
+    const { movement } = replay.ram.session;
+    const walls: number[] = [];
+    movement.onBlocked = (hit) => {
+      if (Math.abs(hit.normal.z) < 0.5) walls.push(replay.next);
+    };
+    const [blast] = readTimeline(run).blasts;
+    while (!replay.done) {
+      replay.step();
+      if (Math.abs(replay.ram.time - blast) < 1 / 120) {
+        // Its torso has come all the way round before the push.
+        const way = yawOf(movement.velocity);
+        const off = Math.abs(normalizeAxis(replay.ram.torsoYaw - way));
+        expect(off).toBeGreaterThan(170);
+      }
+    }
+    expect(walls).toEqual([]);
   });
 
   it('is a repulsed ramp, a dive and a wave dash into one Fury', () => {

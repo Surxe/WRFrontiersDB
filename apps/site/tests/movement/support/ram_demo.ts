@@ -28,17 +28,19 @@ const FPS = 60;
 const MAP = 'Terminus';
 const MODE = 'Spearhead';
 /** In front of the ramp that tops out at x = 1572 m, looking at it. */
-const START = vec(165000, 128850, 12864);
+const START = vec(165700, 129900, 12864);
 const START_YAW = 180;
 /** Keys, s after the spawn lock. */
 const CAST = 0;
 const HOP = 0.35;
 const DASH_DOWN = 1.1;
-const PUSH = 1.65;
-const LOOK_BACK = 0.5;
-const LEAVE_RAMP = PUSH + 0.4;
-const DIVE = 3;
-const DIVE_PITCH = -80;
+const PUSH = 1.85;
+/** It turns round this long before the push, and looks back a moment more. */
+const LOOK_BACK = 0.7;
+const STAY = 0.3;
+const LEAVE_RAMP = PUSH + 0.41;
+const DIVE = 3.4;
+const DIVE_PITCH = -60;
 /** From the landing to the wave's dash, and what follows the impact. */
 const WAVE = 0.1;
 const TAIL = 2.6;
@@ -46,10 +48,10 @@ const LONGEST = 14;
 
 /** The lane it keeps to, and how hard it steers back to it: degrees per
  * metre off it and per m/s across it. */
-const LANE_Y = 128850;
+const LANE_Y = 129900;
 const STEER = { offset: 1.2, drift: 2.2, most: 25 };
 /** How fast the view turns, degrees per second. */
-const TURN_RATE = 1000;
+const TURN_RATE = 420;
 
 const clamp = (v: number, most: number): number =>
   Math.max(-most, Math.min(most, v));
@@ -78,7 +80,7 @@ class Player {
           (velocity.y / 100) * STEER.drift,
         STEER.most
       );
-    const back = within(PUSH - LOOK_BACK, LOOK_BACK + 0.1);
+    const back = within(PUSH - LOOK_BACK, LOOK_BACK + STAY);
     const diving = t >= DIVE - 0.25 && this.landed === null;
     const wantedPitch = within(DASH_DOWN - 0.25, 0.4)
       ? -35
@@ -147,7 +149,12 @@ export function demoRun(): RamRun {
     sensitivity: 31,
     degreesPerCount: 0.002368 * 31,
     meshPose: true,
-    spawn: { index: null, label: null, location: START, yaw: START_YAW },
+    spawn: {
+      index: null,
+      label: null,
+      location: START,
+      yaw: START_YAW,
+    },
     dataRoot: '/WRFrontiersDB-Data/current',
     dataVersion: null,
     url: 'scripts/movement/ram_demo.ts',

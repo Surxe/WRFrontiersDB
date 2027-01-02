@@ -11,7 +11,7 @@ import { ENEMY_CAPSULE, type EnemySpec } from './enemy';
 /** A map's own targets: about where, and the way they face, degrees. */
 const TARGETS: Readonly<Record<string, readonly { at: Vec3; yaw: number }[]>> =
   {
-    Terminus: [{ at: vec(124000, 130150, 14500), yaw: 0 }],
+    Terminus: [{ at: vec(124000, 129900, 14500), yaw: 0 }],
   };
 
 /** Metres ahead and to the right of the spawn point; `strafe`: metres to

@@ -37,8 +37,8 @@ export interface RunEvents {
 
 /** Seconds of a shot before and after its beat. */
 const AROUND = {
-  hero: [1.25, 0.72],
-  windup: [0.78, 0.36],
+  hero: [1.25, 0.9],
+  windup: [0.95, 0.36],
   launch: [0.05, 0.82],
 } as const;
 /** A launch worth a shot stays up this long. */
@@ -168,13 +168,11 @@ function slowdowns(run: RunEvents, shots: readonly Shot[]): Slow[] {
   const seen = (kind: ShotKind): number[] =>
     shots.filter((shot) => shot.kind === kind).map((shot) => shot.beat);
   return [
-    ...seen('windup').map((t) => ({
-      from: t - 0.03,
-      to: t + 0.13,
-      rate: 0.22,
-      into: 0.16,
-      out: 0.14,
-    })),
+    // The turn can be followed, then the blast almost stops.
+    ...seen('windup').flatMap((t) => [
+      { from: t - 0.75, to: t, rate: 0.5, into: 0.1, out: 0.2 },
+      { from: t, to: t + 0.11, rate: 0.13, into: 0.07, out: 0.16 },
+    ]),
     ...seen('launch').map((t) => ({
       from: t - 0.05,
       to: t + 0.34,

@@ -105,6 +105,9 @@ interface Stand {
 const STANDS: readonly Stand[] = [30, 52, 68, 8, -30].flatMap((angle) =>
   [3100, 2500].flatMap((far) => [1, -1].map((side) => ({ side, angle, far })))
 );
+/** The cosine of the angle two bodies need between them to be told apart:
+ * 15 degrees. */
+const APART = Math.cos(Math.PI / 12);
 /** It swings by this to each side of its stand, degrees. */
 const SWING = 13;
 
@@ -233,7 +236,7 @@ export class CameraDirector {
       travels: false,
       pose: (time, through) => {
         const robot = timeline.robotAt(time);
-        const ahead = mix(3000, 2250, smooth(through));
+        const ahead = mix(2900, 2950, smooth(through));
         const across = side * mix(1250, 800, through);
         return {
           location: withZ(
@@ -255,31 +258,36 @@ export class CameraDirector {
     };
   }
 
-  /** Beside the path, ahead of the blast: it is thrown past the lens. */
+  /** Behind it, a long lens: it turns round to face the camera, fires at
+   * it, and is thrown away backwards. */
   private windup(shot: Shot, wanted: number): Plan {
     const { timeline } = this;
-    const blast = timeline.robotAt(shot.beat);
     const way = timeline.headingAt(shot.beat + 0.1);
+    const start = timeline.robotAt(shot.from);
+    const blast = timeline.robotAt(shot.beat);
     const spot = (s: number): Vec3 =>
-      this.onGround(offset(blast, way, 1500, s * 1900, 0), 240);
+      this.onGround(offset(start, way, -900, s * 900, 0), 300);
     const location = spot(this.freeSide(shot, spot, wanted));
     return {
       settle: 0.1,
-      aim: 0.1,
+      aim: 0.12,
       travels: false,
-      pose: (time, through) => ({
-        location: addScaled(location, way, mix(-260, 120, through)),
-        target: offset(
-          timeline.robotAt(time),
-          way,
-          mix(250, 500, through),
-          0,
-          -60
-        ),
-        fov: mix(40, 47, smooth(through)),
-        roll: 0,
-        rush: 0.25 * smooth((time - shot.beat) / 0.2),
-      }),
+      pose: (time, through) => {
+        const after = smooth((time - shot.beat) / 0.3);
+        const robot = timeline.robotAt(time);
+        return {
+          location: addScaled(location, way, 260 * through),
+          // It leaves the frame's middle before the pan catches up.
+          target: addScaled(
+            lerp(robot, lerp(blast, robot, 0.75), after),
+            UP,
+            120
+          ),
+          fov: mix(mix(44, 25, smooth(through * 1.5)), 32, after),
+          roll: 0,
+          rush: 0,
+        };
+      },
     };
   }
 
@@ -436,6 +444,15 @@ export class CameraDirector {
           for (const up of [-450, 400])
             if (!world.lineTrace(at, addScaled(body, UP, up))) clear++;
         if (size(sub(robot, at)) < CLEAR_OF_PATH) clear -= 3;
+        // Coming in, they stand apart in the frame: one does not hide the
+        // other.
+        if (time < hit.time - 0.06) {
+          const between = dot(
+            safeNormal(sub(robot, at)),
+            safeNormal(sub(enemy, at))
+          );
+          if (between < APART) clear += 3;
+        }
       }
       return clear;
     };

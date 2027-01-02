@@ -29,6 +29,7 @@ import {
   type FrameStats,
   type SessionOptions,
 } from '../session';
+import { normalizeAxis } from '../rules/rotator';
 import {
   along,
   contactPoint,
@@ -51,6 +52,10 @@ const PUSH_SPEED = 2500;
 /** A survivor's throw: shares of the speed it was hit with, forwards and
  * to the side, between two speeds (cm/s), and upwards. */
 const THROW = { forward: 0.5, side: 0.6, min: 2000, max: 9000, up: 700 };
+
+/** How fast the torso turns after the view, degrees per second. Drawn only:
+ * the push goes by the aim, as in the game. */
+const TORSO_TURN_RATE = 420;
 
 /** What a run needs besides the movement's own setup. */
 export interface RamSetup {
@@ -80,6 +85,8 @@ export class RamSession {
   readonly charges: RepulsorCharges;
   /** Simulated time since the start, s. */
   time = 0;
+  /** Where the torso faces, UE degrees: it follows the view. */
+  torsoYaw: number;
   private readonly hold = new SpeedHold();
   private hitWall = false;
 
@@ -93,6 +100,7 @@ export class RamSession {
       ram: tuning,
     });
     this.charges = new RepulsorCharges(tuning);
+    this.torsoYaw = options.spawnYaw ?? 0;
     const { movement, robot } = this.session;
     if (robot.repulsor) robot.repulsor.limit = this.charges;
     movement.onBlocked = (hit) => {
@@ -152,6 +160,11 @@ export class RamSession {
     const dt = fixupDeltaSeconds(frameSeconds);
     this.time += dt;
     this.charges.tick(dt);
+    const most = TORSO_TURN_RATE * dt;
+    const turn = normalizeAxis(input.viewYaw - this.torsoYaw);
+    this.torsoYaw = normalizeAxis(
+      this.torsoYaw + Math.max(-most, Math.min(most, turn))
+    );
     const active = this.ability.isActive;
     if (stats.fellOutOfWorld || !active) this.hold.clear();
     if (active) {
@@ -176,6 +189,7 @@ export class RamSession {
   /** A new robot there; the dummies stay as they are. */
   respawnAt(location: Vec3, yaw: number): void {
     this.session.respawnAt(location, yaw);
+    this.torsoYaw = yaw;
     this.hold.clear();
   }
 

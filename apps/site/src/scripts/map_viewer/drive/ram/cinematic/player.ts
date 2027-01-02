@@ -42,8 +42,8 @@ export interface PlayerSetup {
   world: CollisionWorld;
   camera: THREE.PerspectiveCamera;
   look: CinematicLook;
-  /** Draw the robot itself. */
-  drawRobot(frame: DrawnFrame): void;
+  /** Draw the robot itself; the frame as the rest is to draw it. */
+  drawRobot(frame: DrawnFrame): DrawnFrame;
   onMismatch(frame: number, field: string): void;
 }
 
@@ -161,14 +161,11 @@ export class CinematicPlayer {
     this.advance();
     const span = this.current.time - this.previous.time;
     const k = span > 0 ? (this.time - this.previous.time) / span : 1;
-    const drawn = blendFrames(
-      this.previous,
-      this.current,
-      Math.min(1, Math.max(0, k))
+    const drawn = this.setup.drawRobot(
+      blendFrames(this.previous, this.current, Math.min(1, Math.max(0, k)))
     );
     const landed = this.waiting.filter((w) => w.time <= this.time);
     this.waiting = this.waiting.filter((w) => w.time > this.time);
-    this.setup.drawRobot(drawn);
     this.pose = this.director.pose(this.shotIndex, this.played);
     this.placeCamera(this.pose);
     this.stage.scene.draw(

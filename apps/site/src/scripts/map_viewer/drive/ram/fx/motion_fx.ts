@@ -93,7 +93,10 @@ export class MotionFx {
     const falling = movement.isFalling();
 
     const fired = robot.repulsor?.fired ?? 0;
-    if (fired > this.fired) this.blast(now, location, way);
+    if (fired > this.fired) {
+      const aim = (ram.torsoYaw * Math.PI) / 180;
+      this.blast(now, location, vec(Math.cos(aim), Math.sin(aim), 0));
+    }
     this.fired = fired;
 
     if (this.falling && !falling) this.landing(now, foot, velocity);
@@ -219,13 +222,23 @@ export class MotionFx {
     this.sparks(now, foot, scale(velocity, 0.35), Math.round(70 * force), 1500);
   }
 
-  private blast(now: number, at: Vec3, way: Vec3): void {
-    const behind = addScaled(at, way, -700);
-    this.shocks.add({ time: now, at: three(behind), reach: 2600 });
-    this.flash(now, behind, 700, 0.12);
-    const ground = this.groundUnder(addScaled(behind, UP, -700));
-    if (ground) this.ring(now, ground, scale(way, -900), 70, 3600);
-    this.sparks(now, behind, scale(way, -2800), 90, 2200);
+  /** The Repulsor: a pulse thrown from its front along `aim`, and what the
+   * push does where it stands. */
+  private blast(now: number, at: Vec3, aim: Vec3): void {
+    const muzzle = addScaled(at, aim, 800);
+    for (let i = 0; i < 5; i++)
+      this.shocks.add({
+        time: now + 0.035 * i,
+        at: three(muzzle),
+        reach: 650 + 260 * i,
+        velocity: three(scale(aim, 7500 - 900 * i)),
+        seconds: 0.5,
+      });
+    this.shocks.add({ time: now, at: three(muzzle), reach: 1700 });
+    this.flash(now, muzzle, 800, 0.13);
+    const ground = this.groundUnder(addScaled(muzzle, UP, -700));
+    if (ground) this.ring(now, ground, scale(aim, 1900), 90, 3000);
+    this.sparks(now, muzzle, scale(aim, 5200), 130, 1500);
   }
 
   private flash(now: number, at: Vec3, radius: number, life: number): void {

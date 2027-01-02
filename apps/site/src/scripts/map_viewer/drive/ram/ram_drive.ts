@@ -47,6 +47,7 @@ import type { RamHooks } from './ram_hooks';
 import { RamHud } from './ram_hud';
 import { RamScene } from './ram_scene';
 import type { RamVisual } from './ram_visual';
+import { TorsoMount } from './torso_mount';
 import { storedTuning, TuningPanel } from './tuning_panel';
 
 /** The chassis's own meshes, dark under the painted armour. */
@@ -87,6 +88,7 @@ export class RamDrive {
   private readonly tuning: RamTuning;
   private readonly visual: RamVisual = createRamVisual();
   private readonly fx: MotionFx;
+  private readonly torso = new TorsoMount();
   private readonly hud: RamHud;
   private readonly panel: TuningPanel;
   private readonly abort = new AbortController();
@@ -181,12 +183,14 @@ export class RamDrive {
       if (mesh.material instanceof THREE.MeshStandardMaterial)
         mesh.material.color.setHex(CHASSIS_COLOR);
     }
-    model.attach('Torso', this.visual.torso);
+    this.torso.turning.add(this.visual.torso);
+    model.attach('Torso', this.torso.bone);
     for (const { bone, group } of [
       ...this.visual.plates,
       ...this.fx.jets.parts,
     ])
-      model.attach(bone, group);
+      if (bone === 'Torso') this.torso.turning.add(group);
+      else model.attach(bone, group);
   }
 
   update(frameSeconds: number, input: InputState): FrameStats {
@@ -198,9 +202,18 @@ export class RamDrive {
   }
 
   draw(frameSeconds: number): void {
-    this.scene?.draw(captureFrame(this.live, null), this.hits, frameSeconds);
+    const frame = this.turned(captureFrame(this.live, null));
+    this.scene?.draw(frame, this.hits, frameSeconds);
     this.hits = [];
     this.hud.update(this.live);
+  }
+
+  /** Turn the torso for a frame whose body is posed. */
+  private turned(frame: DrawnFrame): DrawnFrame {
+    this.torso.update(frame);
+    return this.torso.facesForward
+      ? frame
+      : { ...frame, thrust: { ...frame.thrust, back: 0 } };
   }
 
   shake(camera: THREE.Camera): void {
@@ -362,11 +375,12 @@ export class RamDrive {
     };
   }
 
-  private drawRobot(frame: DrawnFrame): void {
+  private drawRobot(frame: DrawnFrame): DrawnFrame {
     const model = this.host.robotModel();
-    if (!model || !frame.pose) return;
+    if (!model || !frame.pose) return frame;
     if (frame.bones) model.setBones(frame.bones);
     model.update(frame.pose);
+    return this.turned(frame);
   }
 
   /** Draws one frame of the cinematic; false once it stands still. */
