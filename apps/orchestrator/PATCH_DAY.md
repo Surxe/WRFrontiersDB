@@ -22,6 +22,9 @@ probe (every 20 min) -> wrf-orchestrator@<version> -> EXPORT -> PARSE+PUSH -> IN
 - `hs-wrf-update-probe.timer` spots a new Steam manifest and starts
   `wrf-orchestrator@<version>.service`, which runs `python -m wrfdb_orchestrator --patch-day`
   (see [README](README.md#pipeline) for the stages).
+- **A probe that keeps failing sends an email**, since no patch is seen while it does: after
+  6 failures in a row (about 2 hours), or at once when Steam refuses the password or asks for
+  Steam Guard. It repeats once a day, and a last email says when the probe works again.
 - **Warnings never block publishing.** A parse that completes is pushed to
   WRFrontiersDB-Data even with thousands of warnings, and so is one with
   `logger.error` lines. Only an exception (a stage exiting non-zero) stops the

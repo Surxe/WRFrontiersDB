@@ -59,7 +59,7 @@ sudo systemd-run --quiet --wait --pipe --collect --uid="$USR" --gid="$GRP" \
 
 ## 3. Report
 
-- `Run report emailed to ...` and exit 0 -> sent. Tell the user which run dir it
+- `Run-report email sent to ...` and exit 0 -> sent. Tell the user which run dir it
   was built from and what to expect: the subject `WRFrontiersDB TEST - TEST (from
   <run-dir>): ...`, and the attachments (each log as text; one `<run-dir>-logs.zip`
   if the logs total over 10 MB raw; none if over 15 MB zipped).

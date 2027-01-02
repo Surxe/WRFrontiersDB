@@ -49,6 +49,8 @@ Exit codes (the machine-readable signal alongside the log):
         failed hand-off. State is left UNTOUCHED and no update is committed, so the
         next run re-checks. "Probe failed" is deliberately never "patch detected".
 
+A probe that keeps failing sends an email (probe_alert.py).
+
 The systemd unit sets SuccessExitStatus=10 so a detected patch is not a "failed"
 unit; only exit 1 (a real probe error) marks the unit failed.
 """
@@ -70,6 +72,7 @@ from pathlib import Path
 from loguru import logger
 
 from wrfdb_orchestrator.paths import DEPOT_DOWNLOADER, STATE_DIR
+from wrfdb_orchestrator.probe_alert import FailureLog
 from wrfdb_orchestrator.versioning import derive_version
 
 # --- War Robots: Frontiers on Steam -----------------------------------------
@@ -91,6 +94,10 @@ def registry_path(state_path: Path) -> Path:
 
 class ProbeError(RuntimeError):
     """A probe attempt failed in a way that must be treated as 'no change'."""
+
+
+class LoginNeededError(ProbeError):
+    """Only a person can end this: Steam refused the password or wants Steam Guard."""
 
 
 def _configure_logging() -> None:
@@ -236,7 +243,7 @@ def query_manifest(
             if hold_file is not None:
                 hold_file.parent.mkdir(parents=True, exist_ok=True)
                 hold_file.touch()
-            raise ProbeError(
+            raise LoginNeededError(
                 "Steam refused the login with the password, or asks for Steam Guard. Log in once by hand: "
                 f"see 'Steam login' in apps/exporter/README.md ({last_err})"
             )
@@ -335,6 +342,15 @@ def main(argv: list[str] | None = None) -> int:
 
     _configure_logging()
 
+    failures = FailureLog(args.state.parent / "update_probe_failures.json")
+    exit_code = _check(args, failures)
+    if exit_code != EXIT_ERROR:
+        failures.worked()
+    return exit_code
+
+
+def _check(args: argparse.Namespace, failures: FailureLog) -> int:
+    """One check. Returns the exit code; a failure is also recorded in `failures`."""
     try:
         current = query_manifest(
             args.steam_username,
@@ -347,6 +363,7 @@ def main(argv: list[str] | None = None) -> int:
     except ProbeError as exc:
         logger.error("probe failed, treating as no change (state untouched): {}", exc)
         emit({"event": "probe-error", "error": str(exc)})
+        failures.failed(str(exc), urgent=isinstance(exc, LoginNeededError))
         return EXIT_ERROR
 
     gid = current["gid"]
@@ -392,10 +409,12 @@ def main(argv: list[str] | None = None) -> int:
         except OSError as exc:
             logger.error("hand-off failed to launch ({}); state untouched, will retry", exc)
             emit({"event": "trigger-error", "new_gid": gid, "version": version, "error": str(exc)})
+            failures.failed(f"Patch {version} was found, but starting the pipeline failed: {exc}")
             return EXIT_ERROR
         if rc != 0:
             logger.error("hand-off exited {}; state untouched, will retry", rc)
             emit({"event": "trigger-error", "new_gid": gid, "version": version, "returncode": rc})
+            failures.failed(f"Patch {version} was found, but the command that starts the pipeline exited {rc}")
             return EXIT_ERROR
         logger.info("hand-off launched ok")
 
