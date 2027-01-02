@@ -22,6 +22,38 @@ preflight ──▶ EXPORT ──▶ PARSE ──▶ (PUSH) ──▶ INDEX ─�
 | SITE | `apps/site` | `npm run sync:slugs` + `npm run build` against the updated data repo |
 | SITE-DEPLOY | `apps/site` | Dispatch the Site's workflow (`site.yaml`) (builds + publishes GitHub Pages) and wait for it |
 
+### The new pipeline: stages in DVC
+
+No pipeline runs it yet: it is part of the migration (`docs/migration-plan.md`, phase 2). DVC
+decides which stages run, from the content of what each depends on (ADR-0016, ADR-0026). The
+stages are in [`dvc.yaml`](../../dvc.yaml), their parameters in [`params.yaml`](../../params.yaml):
+
+```
+download ──▶ mapper ──▶ export ──▶ parse ──▶ images ──▶ database
+```
+
+They run in a **workspace**, a folder without code: `<WRF_ROOT>/work/production`, `staging` or
+`dev`. The workspaces share `<WRF_ROOT>/dvc-cache`, so staging takes production's output of every
+stage its branch did not change. They also share the game (`<WRF_ROOT>/data/steam-download`) and
+one lock: a second run waits.
+
+```bash
+uv sync --all-packages --all-extras   # once, at the root: the stages need every app
+.venv/bin/python -m wrfdb_orchestrator.workspace run --root "$WRF_ROOT" --name dev \
+    --state <snapshot>.tar.gz --manifest-id <id> --buildid <id> --patch-utc 2026-12-22T14:59:36Z \
+    --release 2026-12-22.1 --code-version "$(git rev-parse HEAD)"
+.venv/bin/python -m wrfdb_orchestrator.workspace clean --root "$WRF_ROOT"   # empties the cache of what nothing uses
+```
+
+- `--force <stage>` runs a stage again although nothing changed. If that was needed because an
+  input is not declared, declare it, and raise the stage's number under `again` in `params.yaml`.
+- A stage gets none of the caller's environment variables except those in `PASSED_ON`
+  (`workspace.py`): options set there would be inputs that DVC does not see. An app's `.env` is
+  one too, so set every option that matters on the command line in `dvc.yaml`.
+- A new tool release (`cue4parse_release`, `ue4ss_release`) is a change of `params.yaml`.
+- A failed stage leaves its output missing. Serve a copy of the database, never the workspace's.
+- Outputs are read-only links into the cache: do not edit them.
+
 ### INDEX: the data repo's derived files
 
 The data repo owns the logic (`tools/wrfdb_data`, standard library only, with its

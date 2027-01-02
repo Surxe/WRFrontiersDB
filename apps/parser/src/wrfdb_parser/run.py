@@ -5,6 +5,7 @@ import argparse
 from argparse import Namespace
 from optionsconfig import init_options, ArgumentWriter
 from wrfdb_parser.options import set_options
+from wrfdb_parser.options_schema import OPTIONS_SCHEMA
 from wrfdb_parser.parse.parse import main as parse_main
 from wrfdb_parser.push.push import main as push_main, ensure_parser_tree_clean
 from wrfdb_parser.parse.process_parsed_images import main as process_images_main
@@ -44,13 +45,13 @@ def main():
     python -m wrfdb_parser
             """,
     )
-    argument_writer = ArgumentWriter()
+    argument_writer = ArgumentWriter(schema=OPTIONS_SCHEMA)  # else only found from this app's folder
     argument_writer.add_arguments(parser)
     args = parser.parse_args()
 
     log_file_path = get_log_file_path(args)
 
-    options = init_options(args, log_file=log_file_path)
+    options = init_options(args, log_file=log_file_path, schema=OPTIONS_SCHEMA)
     set_options(options)
 
     from optionsconfig import logger

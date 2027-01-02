@@ -1,0 +1,134 @@
+# The pipeline's stages (ADR-0016). Not run here: wrfdb_orchestrator.workspace copies this file,
+# params.yaml and .dvc/config into a workspace, <WRF_ROOT>/work/<name>, and runs them there.
+# Paths are relative to the workspace.
+#
+# - Everything that can change an output is declared: a stage with an undeclared input reuses a
+#   stale output without a word. That is why every option that matters is on the command line.
+# - Outputs are read-only links into the cache. A stage never edits what another one wrote, and a
+#   copy it wants to edit has to be made writable.
+# - tests/test_dvc_stages.py (apps/orchestrator) compares the code folders with the apps' dependencies.
+
+stages:
+  # The game is 15 GB, patched in place, and one copy for all workspaces: only its marker is
+  # tracked. No code here, so that it runs only for another manifest.
+  download:
+    cmd: >-
+      ${run.python} -m wrfdb_exporter --log-level INFO
+      --should-download-dependencies true
+      --batch-export-release ${cue4parse_release} --ue4ss-release ${ue4ss_release}
+      --should-download-steam-game true --manifest-id ${run.manifest_id}
+      --steam-game-download-dir ../../data/steam-download
+    params:
+      - run.manifest_id
+    outs:
+      - ../../data/steam-download/manifest.txt:
+          cache: false
+          persist: true
+
+  # Launches the game. The Exporter only fetches UE4SS, at the release named here, so its code is
+  # not an input.
+  mapper:
+    cmd:
+      - >-
+        ${run.python} -m wrfdb_exporter --log-level INFO
+        --should-download-dependencies true
+        --batch-export-release ${cue4parse_release} --ue4ss-release ${ue4ss_release}
+      - >-
+        ${run.python} -m wrfdb_mapper
+        --game-dir ../../data/steam-download
+        --ue4ss-dir ${run.code_dir}/apps/exporter/src/mapper/ue4ss
+        --wine-prefix "$PWD/../../prefix"
+        --proton-dir "$PWD/../../proton/GE-Proton10-34-WRF-TLS"
+        --out mapper/mapping.usmap
+    deps:
+      - ../../data/steam-download/manifest.txt
+      - ${run.code_dir}/apps/mapper/src/wrfdb_mapper
+      - ${run.code_dir}/uv.lock
+    params:
+      - ue4ss_release
+      - again.mapper
+    outs:
+      - mapper
+
+  # Without the mapper's code: the Exporter uses it only to make a mapping file.
+  export:
+    cmd: >-
+      ${run.python} -m wrfdb_exporter --log-level INFO
+      --should-download-dependencies true
+      --batch-export-release ${cue4parse_release} --ue4ss-release ${ue4ss_release}
+      --should-batch-export true
+      --steam-game-download-dir ../../data/steam-download
+      --output-mapper-file mapper/mapping.usmap
+      --output-data-dir export
+    deps:
+      - ../../data/steam-download/manifest.txt
+      - mapper
+      - ${run.code_dir}/apps/exporter/src/wrfdb_exporter
+      - ${run.code_dir}/uv.lock
+    params:
+      - cue4parse_release
+      - again.export
+    outs:
+      - export
+
+  parse:
+    cmd: >-
+      ${run.python} -m wrfdb_parser --log-level INFO
+      --should-parse true --game-name WRFrontiers --robot-ids chassis
+      --should-parse-maps true --maps-export-dir export/map-export
+      --should-push-data false
+      --export-dir export --output-dir parsed --texture-output-dir textures
+    # Not export/blueprint-decompiled, for people to read: it differs between two runs.
+    deps:
+      - export/WRFrontiers
+      - export/map-export
+      - ${run.code_dir}/apps/parser/src/wrfdb_parser
+      - ${run.code_dir}/uv.lock
+    params:
+      - again.parse
+    outs:
+      - parsed
+      - textures
+
+  images:
+    cmd: >-
+      ${run.python} -m wrfdb_textures convert
+      --parsed parsed --textures textures --out assets
+    deps:
+      - parsed
+      - textures
+      - ${run.code_dir}/apps/textures/src/wrfdb_textures
+      - ${run.code_dir}/packages/common/src/wrfdb_common
+      - ${run.code_dir}/packages/models/src/wrfdb_models
+      - ${run.code_dir}/uv.lock
+    params:
+      - again.images
+    outs:
+      - assets
+
+  # Ends well also when a check failed: the gate reads database/report.json (ADR-0014).
+  database:
+    cmd: >-
+      ${run.python} -m wrfdb_db_build
+      --parsed parsed --assets assets/assets.json --state state.tar.gz
+      --release ${run.release} --manifest-id ${run.manifest_id}
+      --buildid ${run.buildid} --patch-utc ${run.patch_utc}
+      --code-version ${run.code_version} --out database
+    deps:
+      - parsed
+      - assets/assets.json
+      - state.tar.gz
+      - ${run.code_dir}/apps/db-build/src/wrfdb_db_build
+      - ${run.code_dir}/packages/build-codes/src/wrfdb_build_codes
+      - ${run.code_dir}/packages/common/src/wrfdb_common
+      - ${run.code_dir}/packages/models/src/wrfdb_models
+      - ${run.code_dir}/uv.lock
+    params:
+      - run.release
+      - run.manifest_id
+      - run.buildid
+      - run.patch_utc
+      - run.code_version
+      - again.database
+    outs:
+      - database

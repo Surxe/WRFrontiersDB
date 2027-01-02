@@ -71,7 +71,8 @@ Status values:
 | Dependencies outside the project directory, including local absolute paths, are tracked for changes. Outputs outside the project are tracked but **not cached**; caching them was deprecated in DVC 3. | Verified 2026-10-12 | https://doc.dvc.org/user-guide/pipelines/external-dependencies-and-outputs |
 | `dvc gc` removes cache entries not referenced by the chosen scope (the workspace, given revisions, the last N commits, branches, tags). It does nothing without a scope option. | Verified 2026-10-12 | https://doc.dvc.org/command-reference/gc |
 | With a cache shared between projects, `dvc gc` in one project "will break those overlapping data links in the other projects"; `--projects` lists other projects whose data must be kept. | Verified 2026-10-12 | same page |
-| Whether `dvc gc` also prunes run-cache records is not stated. | Not documented | same page |
+| `dvc gc` does not prune run-cache records. One whose outputs are gone is ignored and the stage runs; but DVC stops with an error at a record's folder that is empty. | Measured 2027-01-01 | DVC 3.67.1 |
+| A file in the cache, and so every hard-linked output, is read-only (mode 444). | Measured 2027-01-01 | same |
 | The run cache is stored under the cache directory (`runs/`). | Verified 2026-10-12 | https://doc.dvc.org/user-guide/pipelines/run-cache |
 | Cache writes are atomic per entry: a file is added by `os.link` or by a copy to a temporary name then a rename; directory manifests the same way, after their files. An interrupted write leaves only a stray temporary file or unreferenced objects. | Read in source 2026-12-10 | dvc-objects 5.3.1 (`fs/local.py`, `fs/generic.py`, `fs/utils.py`), dvc-data 3.18.3 |
 

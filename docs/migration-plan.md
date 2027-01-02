@@ -160,12 +160,13 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
       (G-0020-9; content-hashed names, G-0020-1). Done 2026-12-31, with the `textures` and `files`
       tables. The upload was tried against a local S3 server only: there is no bucket until
       phase 3.
-- [ ] DVC: stage definitions (G-0016-7), project directory and checkout (G-0016-1),
-      where it runs (G-0016-2), shared cache and its clean-up (G-0016-3), determinism
-      check (G-0016-5), tool set-up (G-0016-9).
+- [x] DVC: stage definitions (G-0016-7), workspaces (G-0016-1), shared cache and its clean-up
+      (G-0016-3), determinism check (G-0016-5), tool set-up (G-0016-9). Done 2027-01-01:
+      `dvc.yaml`, and `wrfdb_orchestrator.workspace` to run it. Starting the stages that have an
+      image of their own (G-0016-2) comes with the Dockerfiles (phase 3).
 - [x] Split the mapper out of `apps/exporter` into `apps/mapper`, runnable on its own
       (ADR-0027). It gets its own image (G-0027-1). Until the cutover the Exporter still
-      calls it, and still downloads UE4SS for it. Its DVC stage comes with the item above.
+      calls it, and still downloads UE4SS for it. Its DVC stage is in the item above.
 - [ ] Exporter: stop passing the Steam password on a command line; decide where the
       remembered login is kept (G-0022-2).
 - [ ] Orchestrator: profiles and configurable sinks (ADR-0008; G-0008-10); release ids

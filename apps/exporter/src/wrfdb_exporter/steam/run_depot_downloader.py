@@ -1,5 +1,6 @@
 import os
 import shutil
+from pathlib import Path
 from loguru import logger
 from typing import Optional
 
@@ -42,6 +43,8 @@ class DepotDownloader:
             logger.info(f"Already downloaded manifest {manifest_id}")
             return True
 
+        # It patches the files in place: stopped halfway, they are of neither version
+        Path(self.manifest_path).unlink(missing_ok=True)
         self._download(manifest_id)
         self._write_downloaded_manifest_id(manifest_id)
 

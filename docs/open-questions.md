@@ -20,16 +20,16 @@ A gap is in one of three states:
   note);
 - **resolved**: settled by the maintainer.
 
-Open: 46. Defaulted: 84. Resolved: 88.
+Open: 44. Defaulted: 84. Resolved: 90.
 
 ## Counts
 
 | Kind | Open | Defaulted |
 |---|---|---|
 | decision | 3 | 31 |
-| verification | 26 | 0 |
+| verification | 25 | 0 |
 | design | 5 | 53 |
-| action | 12 | 0 |
+| action | 11 | 0 |
 
 ## By ADR
 
@@ -117,8 +117,6 @@ Open: 46. Defaulted: 84. Resolved: 88.
 |---|---|---|---|
 | [G-0016-4](adr/0016-pipeline-stage-caching.md) | verification | phase 2 | How fast the cache grows |
 | [G-0016-5](adr/0016-pipeline-stage-caching.md) | verification | phase 2 | Whether stages are deterministic |
-| [G-0016-8](adr/0016-pipeline-stage-caching.md) | verification | phase 2 | A failed stage leaves its output missing |
-| [G-0016-9](adr/0016-pipeline-stage-caching.md) | action | phase 2 | Tool housekeeping |
 
 ### ADR-0017: Discount data
 
@@ -347,6 +345,8 @@ note under each gap says what was adopted.
 | [G-0016-1](adr/0016-pipeline-stage-caching.md) | 2026-12-10 | Where DVC's project directory is, and what is checked out in it |
 | [G-0016-2](adr/0016-pipeline-stage-caching.md) | 2026-12-10 | Where DVC runs relative to the containers |
 | [G-0016-7](adr/0016-pipeline-stage-caching.md) | 2026-12-12 | Stage boundaries |
+| [G-0016-8](adr/0016-pipeline-stage-caching.md) | 2027-01-01 | A failed stage leaves its output missing |
+| [G-0016-9](adr/0016-pipeline-stage-caching.md) | 2027-01-01 | Tool housekeeping |
 | [G-0017-1](adr/0017-discount-data.md) | 2026-12-11 | What happens when an announced item cannot be mapped |
 | [G-0017-9](adr/0017-discount-data.md) | 2026-12-10 | The Discord scheduled event as a second announcement source |
 | [G-0018-3](adr/0018-api-rollout.md) | 2026-10-20 | Picking up a new database |
