@@ -71,10 +71,16 @@ import {
   chassisRig,
   type ChassisRigRef,
 } from '../../movement/data/chassis_rig';
+import {
+  wheelAnimSettings,
+  type WheelAnimSettings,
+} from '../../movement/data/wheel_anim';
 import { parseRigProgram } from '../../movement/data/rig_program';
 import type { RigProgram } from '../../movement/data/rig_program';
 import type { ModelBone } from '../../movement/rules/mesh_pose/rig/leg_rig';
+import { MeshPose } from '../../movement/rules/mesh_pose/mesh_pose';
 import { RobotLegs } from '../../movement/rules/mesh_pose/legs/robot_legs';
+import { RobotWheels } from '../../movement/rules/mesh_pose/wheels/robot_wheels';
 import { RollingStats, summarize, type Summary } from './stats';
 import { downloadRecording, RunRecorder } from './run_recorder';
 import type {
@@ -221,10 +227,12 @@ export class DriveMode {
   /** The chassis model on the capsule (null until loaded, or without a
    * model). */
   private robotModel: RobotModel | null = null;
-  /** The stepped legs, with `legs=1`. */
-  private legs: RobotLegs | null = null;
+  /** The stepped legs, or the monowheel's wheels, with `legs=1`. */
+  private legs: RobotLegs | RobotWheels | null = null;
   /** What makes them anew for a new session (a recording's attempt). */
-  private legsFor: ((session: MovementSession) => RobotLegs) | null = null;
+  private legsFor:
+    | ((session: MovementSession) => RobotLegs | RobotWheels)
+    | null = null;
   /** The last frame's leg stepping and rig, ms. */
   private legsMs = 0;
   private readonly input: KeyboardMouseInput;
@@ -461,7 +469,6 @@ export class DriveMode {
       characterModules,
       chassisAnimations,
     });
-    // The monowheel has no legs.
     const legs = options.legs && !!meshPose;
     if (options.legs && !legs)
       console.warn(`[movement] ${chassisId}: no legs, legs=1 ignored`);
@@ -512,7 +519,8 @@ export class DriveMode {
         await this.loadLegs(
           this.robotModel,
           model,
-          chassisRig(chassisId, characterModules, chassisAnimations)
+          meshPose.wheel ??
+            chassisRig(chassisId, characterModules, chassisAnimations)
         );
       if (this.disposed) return;
     }
@@ -668,7 +676,7 @@ export class DriveMode {
   private async loadLegs(
     drawn: RobotModel,
     model: ModuleModel,
-    ref: ChassisRigRef
+    ref: ChassisRigRef | WheelAnimSettings
   ): Promise<void> {
     const url = `${this.start.dataRoot}/Rigs/${ref.rigId}.json`;
     const program: RigProgram = parseRigProgram(
@@ -682,11 +690,14 @@ export class DriveMode {
       scale: b.scale ?? [1, 1, 1],
     }));
     this.legsFor = (s) => {
-      const settings = s.robot.meshPose?.settings;
-      if (!settings) throw new Error('the legs need the mesh pose');
+      if (!('feet' in ref))
+        return new RobotWheels({ robot: s.robot, program, bones });
+      const pose = s.robot.meshPose;
+      if (!(pose instanceof MeshPose))
+        throw new Error('the legs need the mesh pose');
       return new RobotLegs({
         robot: s.robot,
-        settings,
+        settings: pose.settings,
         rig: ref,
         program,
         bones,
@@ -711,10 +722,10 @@ export class DriveMode {
       return null;
     }
     try {
-      return {
-        settings: chassisAnimSettings(chassisId, tables),
-        pivot,
-      };
+      const wheel = wheelAnimSettings(chassisId, tables);
+      return wheel
+        ? { wheel, pivot }
+        : { settings: chassisAnimSettings(chassisId, tables), pivot };
     } catch (err) {
       console.warn('[movement]', err);
       return null;
@@ -953,7 +964,7 @@ export class DriveMode {
       fellOutOfWorld: this.fellOutOfWorld,
       error: this.error,
       legsMs: this.legsMs,
-      legs: this.legs?.stepping.mode ?? null,
+      legs: this.legs?.mode ?? null,
     };
   }
 

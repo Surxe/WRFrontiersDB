@@ -12,10 +12,16 @@ import {
   drivableChassis,
   monowheelChassis,
 } from '../../../src/scripts/movement/data/chassis_list';
+import { wheelAnimSettings } from '../../../src/scripts/movement/data/wheel_anim';
 import { parseRigProgram } from '../../../src/scripts/movement/data/rig_program';
-import { quatFromEuler } from '../../../src/scripts/movement/math/transform';
-import { vec } from '../../../src/scripts/movement/math/vec';
+import { quatMul } from '../../../src/scripts/movement/math/quat';
+import {
+  quatFromEuler,
+  transform,
+} from '../../../src/scripts/movement/math/transform';
+import { add, vec } from '../../../src/scripts/movement/math/vec';
 import type { AnimProperties } from '../../../src/scripts/movement/rules/mesh_pose/anim_properties';
+import type { WheelAnimProperties } from '../../../src/scripts/movement/rules/mesh_pose/wheels/wheel_properties';
 import {
   LegRig,
   type ModelBone,
@@ -47,10 +53,21 @@ export const riggedChassis = (): RiggedChassis[] =>
       ...chassisRig(chassisId, characterModules, chassisAnimations),
     }));
 
+/** Helios: a rig without feet. */
+const wheeledChassis = (): RiggedChassis[] =>
+  monowheelChassis(characterModules).map((chassisId) => {
+    const settings = wheelAnimSettings(chassisId, {
+      characterModules,
+      chassisAnimations,
+    });
+    if (!settings) throw new Error(`${chassisId}: no wheel settings`);
+    return { chassisId, rigId: settings.rigId, feet: [] };
+  });
+
 /** One chassis per rig: the relic variants share their original's. */
 export function onePerRig(): RiggedChassis[] {
   const byRig = new Map<string, RiggedChassis>();
-  for (const chassis of riggedChassis())
+  for (const chassis of [...riggedChassis(), ...wheeledChassis()])
     if (!byRig.has(chassis.rigId)) byRig.set(chassis.rigId, chassis);
   return [...byRig.values()];
 }
@@ -71,7 +88,7 @@ export const FRAME_COUNT = 150;
 
 export interface RigFrame {
   dt: number;
-  properties: AnimProperties;
+  properties: AnimProperties | WheelAnimProperties;
 }
 
 /**
@@ -80,6 +97,7 @@ export interface RigFrame {
  * and an uneven time step.
  */
 export function rigFrames(rig: LegRig, { feet }: ChassisRigRef): RigFrame[] {
+  if (feet.length === 0) return wheelRigFrames(rig);
   const { sin, cos, abs, max, min, PI } = Math;
   return Array.from({ length: FRAME_COUNT }, (_, i): RigFrame => {
     const t = i / 60;
@@ -139,6 +157,62 @@ export function rigFrames(rig: LegRig, { feet }: ChassisRigRef): RigFrame[] {
         Foot_L: { ...standing.Foot_L, Rotation: turn(1) },
         Foot_R: { ...standing.Foot_R, Rotation: turn(-1) },
         ...back,
+      },
+    };
+  });
+}
+
+/** The same for the monowheel: every part moves about its rest, each to a
+ * beat of its own. */
+function wheelRigFrames(rig: LegRig): RigFrame[] {
+  const { sin, cos } = Math;
+  return Array.from({ length: FRAME_COUNT }, (_, i): RigFrame => {
+    const t = i / 60;
+    const go = Math.min(i / 30, 1);
+    const moved = (bone: string, beat: number, far: number, turn: number) => {
+      const rest = rig.restBone(bone)!;
+      return transform(
+        quatMul(
+          quatFromEuler(
+            vec(
+              turn * go * sin(t * beat),
+              turn * go * cos(t * beat * 1.3),
+              turn * go * sin(t * beat * 0.7)
+            ),
+            'ZYX'
+          ),
+          rest.Rotation
+        ),
+        add(
+          rest.Translation,
+          vec(
+            0.4 * far * go * sin(t * beat * 1.1),
+            0.3 * far * go * cos(t * beat),
+            far * go * sin(t * beat * 0.9)
+          )
+        )
+      );
+    };
+    const turned = (x: number, y: number) =>
+      transform(quatFromEuler(vec(x, y, 0), 'ZYX'), vec(0, 0, 0));
+    return {
+      dt: i % 7 === 3 ? 1 / 30 : 1 / 60,
+      properties: {
+        PelvisOffset: moved('Pelvis', 2.1, 60, 12),
+        ChassisOffset: moved('Chassis', 2.6, 50, 9),
+        WheelLeft: moved('Wheel_L', 3.3, 45, 14),
+        WheelRight: moved('Wheel_R', 3.9, 45, 14),
+        TyreLeft: turned(0, -400 * t),
+        TyreRight: turned(0, -380 * t),
+        TorsoOffset: moved('Torso', 1.7, 30, 10),
+        WingLeftOffset: turned(28 * go * sin(t * 2), 0),
+        Wing1LeftOffset: turned(18 * go * cos(t * 3), 0),
+        Wing2LeftOffset: turned(9 * go * sin(t * 4), 0),
+        WingRightOffset: turned(-25 * go * sin(t * 2.5), 0),
+        Wing1RightOffset: turned(16 * go * cos(t * 2), 0),
+        Wing2RightOffset: turned(-8 * go * sin(t * 3), 0),
+        TowerRotation: { pitch: 6 * sin(t), yaw: 30 * sin(t), roll: 4 },
+        Spread: i > 60 && i < 110 ? 1 : 0,
       },
     };
   });

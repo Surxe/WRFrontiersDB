@@ -19,6 +19,7 @@ import { parseCameraSpring } from '../../../src/scripts/movement/data/camera_spr
 import { parseLandedCameraShake } from '../../../src/scripts/movement/data/camera_shake';
 import { parseMapPhysics } from '../../../src/scripts/movement/data/map_physics';
 import { pelvisPivot } from '../../../src/scripts/movement/data/model_pivot';
+import { wheelAnimSettings } from '../../../src/scripts/movement/data/wheel_anim';
 import type { Vec3 } from '../../../src/scripts/movement/math/vec';
 import { MovementSession } from '../../../src/scripts/movement/session';
 import { ROBOT_CAPSULE } from '../../../src/scripts/movement/rules/tuned_movement';
@@ -73,10 +74,13 @@ export function driveSession(options: DriveSessionOptions): MovementSession {
     const model = readModel(options.chassisId);
     const pivot = pelvisPivot(model.bones);
     if (!pivot) throw new Error(`${options.chassisId}: no Pelvis bone`);
-    meshPose = {
-      settings: chassisAnim(options.chassisId),
-      pivot,
-    };
+    const wheel = wheelAnimSettings(options.chassisId, {
+      characterModules: readTable('CharacterModule'),
+      chassisAnimations: readTable('ChassisAnimation'),
+    });
+    meshPose = wheel
+      ? { wheel, pivot }
+      : { settings: chassisAnim(options.chassisId), pivot };
   }
   return new MovementSession({
     collision: options.world,

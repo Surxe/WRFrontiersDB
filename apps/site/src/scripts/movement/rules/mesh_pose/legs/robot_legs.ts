@@ -11,6 +11,7 @@ import { transform, type Transform } from '../../../math/transform';
 import { vec } from '../../../math/vec';
 import type { RobotCharacter } from '../../robot_character';
 import type { AnimProperties } from '../anim_properties';
+import { MeshPose } from '../mesh_pose';
 import { LegRig, type ModelBone } from '../rig/leg_rig';
 import type { LegInput } from './body';
 import { LegStepping } from './stepping';
@@ -65,6 +66,10 @@ export class RobotLegs {
     }
   }
 
+  get mode(): string {
+    return this.stepping.mode;
+  }
+
   /** A respawn: the legs start again from the reference pose. */
   reset(): void {
     this.stepping.reset();
@@ -82,13 +87,15 @@ export class RobotLegs {
 /** What the animation reads of the robot this frame. */
 export function legInput(robot: RobotCharacter, dt: number): LegInput {
   const m = robot.movement;
-  const pose = robot.meshPose?.pose;
-  if (!pose) throw new Error('the legs need the mesh pose');
+  const { meshPose } = robot;
+  if (!(meshPose instanceof MeshPose))
+    throw new Error('the legs need the mesh pose');
+  const { pose } = meshPose;
   const floor = m.currentFloor;
   const falling = m.isFalling();
   const dash = robot.dash;
   const duration = dash ? Math.fround(dash.initialDuration) : 0;
-  const lead = robot.meshPose?.fourLegs;
+  const lead = meshPose.fourLegs;
   return {
     dt,
     mesh: transform([...pose.rotation], pose.location),

@@ -40,7 +40,8 @@
  *             near; default on: the map is untextured, and a plain floor
  *             shows no motion). Key G toggles it live.
  *   legs      1 steps and poses the legs as the game does: its stepping
- *             (rules/mesh_pose/legs/) and the chassis's Control Rig. Off by
+ *             (rules/mesh_pose/legs/; the monowheel's wheels:
+ *             rules/mesh_pose/wheels/) and the chassis's Control Rig. Off by
  *             default until checked against the recordings.
  *   details   1 turns on key H, the developer details: every value with
  *             its source, and the aim marker. Off by default: H does
@@ -220,7 +221,7 @@ export function optionValues(options: DriveOptions): ValueProvenance[] {
             name: 'Legs',
             value: 'legs=1: stepped and posed',
             source: 'finding' as const,
-            note: "the game's leg stepping (USMasterChassisAnimInstance, findings/leg-live-2026-12-12.md; four legs, findings/4l-5-legs-2026-12-31.md) and the chassis's own Control Rig (findings/leg-rigs-2026-12-12.md). Not yet checked against the recordings. The hoses are rigid (the game swings them; accepted, Ethan 2026-12-12), the hitboxes stay in the reference pose, the torso's turn against the legs is not passed to the rig, and every floor counts as a plain one (no surface types in the export). Angler, Artemis, Garuda, Heike, Hitcher, Mercury, Mesa and Wyrm draw their feet 9 to 41 cm off, Anansi, Nipper, Norna and Spire 27 to 100, and Alpha its pelvis 250 cm high: their own rigs do that",
+            note: "the game's leg stepping (USMasterChassisAnimInstance, findings/leg-live-2026-12-12.md; four legs, findings/4l-5-legs-2026-12-31.md) and the chassis's own Control Rig (findings/leg-rigs-2026-12-12.md); on Helios, its wheels' suspension (USMonowheelChassisAnimInstance, findings/mw-4-wheel-anim-2027-01-01.md), without dust, trails and the torso's aim. Not yet checked against the recordings. The hoses are rigid (the game swings them; accepted, Ethan 2026-12-12), the hitboxes stay in the reference pose, the torso's turn against the legs is not passed to the rig, and every floor counts as a plain one (no surface types in the export). Angler, Artemis, Garuda, Heike, Hitcher, Mercury, Mesa and Wyrm draw their feet 9 to 41 cm off, Anansi, Nipper, Norna and Spire 27 to 100, and Alpha its pelvis 250 cm high: their own rigs do that",
           },
         ]
       : []),

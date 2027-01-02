@@ -15,6 +15,7 @@ import {
 } from '../../../math/transform';
 import { vec } from '../../../math/vec';
 import type { AnimProperties } from '../anim_properties';
+import type { WheelAnimProperties } from '../wheels/wheel_properties';
 import type { RigTrace } from './operand';
 import { RigVM } from './vm';
 
@@ -73,7 +74,10 @@ export class LegRig {
    * springs move by it. Returns each bone's transform in the mesh
    * component's space (cm), in the model's bone order.
    */
-  evaluate(properties: AnimProperties, dt: number): readonly Transform[] {
+  evaluate(
+    properties: AnimProperties | WheelAnimProperties,
+    dt: number
+  ): readonly Transform[] {
     const { vm } = this;
     const { hierarchy } = vm;
     hierarchy.resetBones();
