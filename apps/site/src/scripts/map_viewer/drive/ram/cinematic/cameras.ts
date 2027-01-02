@@ -108,7 +108,7 @@ export class CameraDirector {
       }
       case 'trackside': {
         const location = this.stand(shot, () => this.tracksideSpots(shot));
-        return { location, target: offset(body, way, 0, 0, 150), fov: 46 };
+        return { location, target: offset(body, way, 0, 0, 250), fov: 46 };
       }
       case 'impact':
         return this.impact(shot, time, robot);
@@ -200,7 +200,7 @@ export class CameraDirector {
     const at = this.timeline.robotAt(time);
     const way = this.timeline.headingAt(time);
     const first = this.sideBefore(shot);
-    return [3000, 2200, -3000, -2200].map((side) =>
+    return [3900, 2800, -3900, -2800].map((side) =>
       offset(at, way, 300, first * side, GROUND + 330)
     );
   }
