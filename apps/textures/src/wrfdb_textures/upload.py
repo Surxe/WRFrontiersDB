@@ -10,9 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import boto3
-from botocore.config import Config
-from wrfdb_common.settings import AssetStorageSettings
+from wrfdb_common.storage import CONNECTIONS
 
 CACHE_CONTROL = "public, max-age=31536000, immutable"
 CONTENT_TYPES = {
@@ -22,7 +20,6 @@ CONTENT_TYPES = {
     ".png": "image/png",
     ".webp": "image/webp",
 }
-THREADS = 16
 
 
 class UploadError(Exception):
@@ -35,23 +32,6 @@ class Uploaded:
     bytes: int
     held: int
     """Files that were there already."""
-
-
-def connect(settings: AssetStorageSettings) -> Any:
-    return boto3.client(
-        "s3",
-        endpoint_url=settings.storage_endpoint,
-        region_name="auto",
-        aws_access_key_id=settings.assets_key_id.get_secret_value(),
-        aws_secret_access_key=settings.assets_secret_key.get_secret_value(),
-        config=Config(
-            max_pool_connections=THREADS,
-            retries={"mode": "standard", "max_attempts": 5},
-            # By default boto3 adds a CRC32, which R2 does not list as supported for a whole object.
-            request_checksum_calculation="when_required",
-            response_checksum_validation="when_required",
-        ),
-    )
 
 
 def held_names(client: Any, bucket: str) -> Iterator[str]:
@@ -80,7 +60,7 @@ def upload(client: Any, bucket: str, files_dir: Path) -> Uploaded:
             )
         return files[name].stat().st_size
 
-    pool = ThreadPoolExecutor(THREADS)
+    pool = ThreadPoolExecutor(CONNECTIONS)
     try:
         sent = sum(pool.map(put, new))
     finally:

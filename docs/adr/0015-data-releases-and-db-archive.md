@@ -146,6 +146,11 @@ uploaded, so its number is used by the next build; reports name it as a candidat
 Building the same inputs twice gives two numbers. Staging counts in its own bucket
 (G-0008-6).
 
+*Implemented 2027-01-01* (`wrfdb_orchestrator.release_state`), with one addition: the names in
+`state/` are counted as well as those in `dbs/releases/`. The databases are deleted after 90 days
+(decision 5), so for a game version that lives longer, they alone could give a number twice.
+The snapshots carry the release id too, and production's never expire.
+
 ### G-0015-3. What a rollback restores
 
 - **Kind:** design

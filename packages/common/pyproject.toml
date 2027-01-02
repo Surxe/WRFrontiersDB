@@ -11,6 +11,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+storage = [
+    "boto3==1.45.11",
+]
 dev = [
     "loguru==0.7.3",   # the redaction tests log through it, as the apps do
 ]

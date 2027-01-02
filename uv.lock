@@ -1666,16 +1666,20 @@ dependencies = [
 dev = [
     { name = "loguru" },
 ]
+storage = [
+    { name = "boto3" },
+]
 
 [package.metadata]
 requires-dist = [
+    { name = "boto3", marker = "extra == 'storage'", specifier = "==1.45.11" },
     { name = "loguru", marker = "extra == 'dev'", specifier = "==0.7.3" },
     { name = "pydantic", specifier = "==2.14.2" },
     { name = "pydantic-settings", specifier = "==2.16.4" },
     { name = "rapidfuzz", specifier = "==3.14.6" },
     { name = "wrfdb-models", editable = "packages/models" },
 ]
-provides-extras = ["dev"]
+provides-extras = ["storage", "dev"]
 
 [[package]]
 name = "wrfdb-db-build"
@@ -1747,6 +1751,8 @@ dependencies = [
     { name = "optionsconfig" },
     { name = "python-dotenv" },
     { name = "pyyaml" },
+    { name = "wrfdb-common", extra = ["storage"] },
+    { name = "wrfdb-models" },
 ]
 
 [package.metadata]
@@ -1756,6 +1762,8 @@ requires-dist = [
     { name = "optionsconfig", specifier = "==0.5.0" },
     { name = "python-dotenv", specifier = "==1.2.4" },
     { name = "pyyaml", specifier = "==6.0.3" },
+    { name = "wrfdb-common", extras = ["storage"], editable = "packages/common" },
+    { name = "wrfdb-models", editable = "packages/models" },
 ]
 
 [[package]]
@@ -1788,17 +1796,15 @@ name = "wrfdb-textures"
 version = "0.1.0"
 source = { editable = "apps/textures" }
 dependencies = [
-    { name = "boto3" },
     { name = "pillow" },
-    { name = "wrfdb-common" },
+    { name = "wrfdb-common", extra = ["storage"] },
     { name = "wrfdb-models" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "boto3", specifier = "==1.45.11" },
     { name = "pillow", specifier = "==13.0.0" },
-    { name = "wrfdb-common", editable = "packages/common" },
+    { name = "wrfdb-common", extras = ["storage"], editable = "packages/common" },
     { name = "wrfdb-models", editable = "packages/models" },
 ]
 

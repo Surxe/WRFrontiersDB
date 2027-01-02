@@ -31,7 +31,8 @@ def _with_dependencies(name: str, skipped: set[str]) -> set[str]:
     folder = CODE_DIR / _folder(name).split("/src/")[0]
     project = tomllib.loads((folder / "pyproject.toml").read_text())["project"]
     found = {name}
-    for dependency in project["dependencies"]:
+    for requirement in project["dependencies"]:
+        dependency = requirement.split("[")[0]  # without its extras
         if dependency.startswith("wrfdb-") and dependency.removeprefix("wrfdb-") not in skipped:
             found |= _with_dependencies(dependency, skipped)
     return found

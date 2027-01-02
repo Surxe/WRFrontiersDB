@@ -1,19 +1,29 @@
 """Runs real DVC on small stages, with the repository's own .dvc/config."""
 
 import fcntl
+import json
 import os
 import shutil
 import tempfile
 import unittest
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest import mock
 
 import yaml
 
+from wrfdb_common.state import write_snapshot
+from wrfdb_common.storage import FolderStorage
+
 from wrfdb_orchestrator import workspace
 from wrfdb_orchestrator.workspace import CODE_DIR, RunInputs, Workspaces
 
+from state_fixture import empty_state
+
 INPUTS = RunInputs("1", "2", "2026-12-22T14:59:36Z", "2026-12-22.1", "abc")
+
+IMPORTED = datetime(2026, 12, 31, tzinfo=UTC)
+STATE = empty_state()
 
 STAGES = """
 stages:
@@ -115,6 +125,16 @@ class TestWorkspaces(unittest.TestCase):
                 self._run(manifest_id=manifest_id, until="export")
                 self.assertEqual(self._ran(), expected)
 
+    def test_clean_knows_the_order_of_releases(self):
+        """A tenth build of a day is later than the second, and staging ids are marked."""
+        releases = ["2026-10-06-10.1", "2026-10-06-2.1", "2026-10-06-9.2-staging"]
+        self._run()
+        for release in releases:
+            self.workspaces.record_release("production", release)
+        self.workspaces.clean()
+        self.assertFalse((self.workspaces.work_dir / "release-2026-10-06-2.1").exists())
+        self.assertTrue((self.workspaces.work_dir / "release-2026-10-06-10.1").exists())
+
     def test_clean_drops_run_records_without_outputs(self):
         self._run(manifest_id="1")
         self._run(manifest_id="2")
@@ -162,6 +182,92 @@ class TestWorkspaces(unittest.TestCase):
         with mock.patch.object(workspace.logger, "info", side_effect=let_go) as mock_info:
             with self.workspaces.locked():
                 mock_info.assert_called_once()
+
+
+# Makes what db-build makes, as far as the runner reads it.
+DATABASE_STAGE = """
+stages:
+  parse:
+    cmd: test ! -e ../../broken && echo ${run.manifest_id} > parsed
+    params: [run.manifest_id]
+    outs: [parsed]
+  database:
+    cmd: >-
+      mkdir -p database/state && cp state.tar.gz database/state/20270101T120000Z-${run.release}.tar.gz &&
+      echo '{"release":"${run.release}","state":"20270101T120000Z-${run.release}.tar.gz"}' > database/report.json
+    deps: [parsed, state.tar.gz]
+    params: [run.release]
+    outs: [database]
+"""
+
+
+class TestStateOfARun(unittest.TestCase):
+    """`run` and `store-state` with the folder storage and real DVC."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        code_dir = Path(temp.name) / "code"
+        (code_dir / ".dvc").mkdir(parents=True)
+        shutil.copyfile(CODE_DIR / ".dvc" / "config", code_dir / ".dvc" / "config")
+        shutil.copyfile(CODE_DIR / "params.yaml", code_dir / "params.yaml")
+        (code_dir / "dvc.yaml").write_text(DATABASE_STAGE)
+        prepare = Workspaces.prepare
+        patcher = mock.patch.object(Workspaces, "prepare", lambda *args: prepare(*args, code_dir))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.root = Path(temp.name) / "root"
+        self.state_dir = self.root / "databases" / "production" / "state"
+
+    def _main(self, command: str, name: str = "production", *options: str) -> int:
+        return workspace.main([command, "--root", str(self.root), "--name", name, *options])
+
+    def _run(self, name: str = "production", manifest_id: str = "1") -> int:
+        options = f"--manifest-id {manifest_id} --buildid 2 --patch-utc x --game-version 2026-12-22 --code-version x"
+        return self._main("run", name, *options.split())
+
+    def _stored(self, name: str = "production") -> list[str]:
+        return [Path(n).name for n in FolderStorage(self.root / "databases" / name).names("state")]
+
+    def test_run_without_a_state_writes_nothing(self):
+        self.assertEqual(self._run(), 1)
+        self.assertEqual([path.name for path in self.root.iterdir()], ["pipeline.lock"])
+
+    def test_run_with_an_unreadable_state_writes_nothing(self):
+        self.state_dir.mkdir(parents=True)
+        (self.state_dir / "20270101T000000Z-import.tar.gz").write_bytes(b"not a snapshot")
+        self.assertEqual(self._run(), 1)
+        self.assertFalse((self.root / "work").exists())
+
+    def test_store_state_then_the_next_number(self):
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        self.assertEqual(self._run(), 0)
+        self.assertEqual(len(self._stored()), 1)  # a run stores nothing
+        for _ in range(2):  # it can be repeated
+            self.assertEqual(self._main("store-state"), 0)
+        new = "20270101T120000Z-2026-12-22.1.tar.gz"
+        self.assertEqual(self._stored(), ["20261231T000000Z-import.tar.gz", new])
+        self.assertEqual([path.name for path in (self.root / "state-copies").iterdir()], [new])
+        self.assertEqual(self._run(), 0)
+        report = json.loads((self.root / "work" / "production" / "database" / "report.json").read_text())
+        self.assertEqual(report["release"], "2026-12-22.2")
+
+    def test_store_state_of_staging_leaves_production_alone(self):
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        self.assertEqual(self._run("staging"), 0)
+        self.assertEqual(self._main("store-state", "staging"), 0)
+        self.assertEqual(self._stored("staging"), ["20270101T120000Z-2026-12-22.1-staging.tar.gz"])
+        self.assertEqual(len(self._stored()), 1)
+        self.assertFalse((self.root / "state-copies").exists())
+
+    def test_store_state_refuses_what_a_failed_run_left(self):
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        self._run()
+        (self.root / "broken").touch()
+        self.assertEqual(self._run(manifest_id="2"), 1)
+        self.assertTrue((self.root / "work" / "production" / "database" / "report.json").exists())
+        self.assertEqual(self._main("store-state"), 1)
+        self.assertEqual(len(self._stored()), 1)
 
 
 class TestMain(unittest.TestCase):

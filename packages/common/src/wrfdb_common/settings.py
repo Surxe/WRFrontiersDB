@@ -130,3 +130,25 @@ class AssetStorageSettings(Settings):
     assets_bucket: str = Field(description="The environment's bucket of public assets")
     assets_key_id: Secret = Field(description="Id of the token that may write to the bucket")
     assets_secret_key: Secret = Field(description="Its secret key")
+
+
+class DatabaseStorageSettings(Settings):
+    """The environment's own private bucket of databases and state snapshots (ADR-0012, ADR-0015)."""
+
+    read_by = ("pipeline",)
+
+    storage_endpoint: str = Field(description="S3 address of the storage account")
+    databases_bucket: str = Field(description="The environment's private bucket")
+    databases_key_id: Secret = Field(description="Id of the token that may write to the bucket")
+    databases_secret_key: Secret = Field(description="Its secret key")
+
+
+class ProductionStateSettings(Settings):
+    """Production's private bucket, as staging and dev read it (ADR-0012, decision 10)."""
+
+    read_by = ("pipeline",)
+
+    storage_endpoint: str = Field(description="S3 address of the storage account")
+    production_databases_bucket: str = Field(description="Production's private bucket")
+    production_databases_key_id: Secret = Field(description="Id of a token that may only read the bucket")
+    production_databases_secret_key: Secret = Field(description="Its secret key")

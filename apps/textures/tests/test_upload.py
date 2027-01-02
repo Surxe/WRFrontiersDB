@@ -1,16 +1,14 @@
 import contextlib
 import io
-import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
 from botocore.exceptions import EndpointConnectionError
-from wrfdb_common.settings import AssetStorageSettings
 
 from wrfdb_textures import __main__ as command
-from wrfdb_textures.upload import UploadError, connect, upload
+from wrfdb_textures.upload import UploadError, upload
 
 
 class FakeStorage:
@@ -85,7 +83,7 @@ class TestCommand(UploadCase):
     def setUp(self):
         super().setUp()
         settings = mock.Mock(assets_bucket="bucket")
-        for target, value in (("AssetStorageSettings", lambda: settings), ("connect", lambda _: self.storage)):
+        for target, value in (("AssetStorageSettings", lambda: settings), ("connect", lambda *_: self.storage)):
             patcher = mock.patch.object(command, target, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -108,22 +106,6 @@ class TestCommand(UploadCase):
         self.assertEqual(self.run_command()[0], 1)
         self.storage.fails = False
         self.assertEqual(self.run_command()[0], 0)
-
-
-class TestConnect(unittest.TestCase):
-    def test_no_checksum_that_r2_does_not_support(self):
-        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, clear=True):
-            for name in ("assets_key_id", "assets_secret_key"):
-                (Path(folder) / name).write_text(f"value-of-{name}")
-            os.environ.update(STORAGE_ENDPOINT="https://storage.test", ASSETS_BUCKET="bucket")
-            client = connect(AssetStorageSettings(_secrets_dir=folder))  # pyright: ignore[reportCallIssue]
-        sent = {}
-        client.meta.events.register("before-send.s3.PutObject", lambda request, **_: sent.update(request.headers))
-        with mock.patch("botocore.httpsession.URLLib3Session.send", side_effect=InterruptedError):
-            with contextlib.suppress(Exception):
-                client.put_object(Bucket="bucket", Key="a", Body=b"a")
-        self.assertIn("Authorization", sent)
-        self.assertEqual([name for name in sent if "checksum" in name.lower()], [])
 
 
 if __name__ == "__main__":

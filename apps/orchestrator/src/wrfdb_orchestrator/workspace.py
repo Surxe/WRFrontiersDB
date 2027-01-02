@@ -1,23 +1,27 @@
 """Runs the pipeline's stages with DVC, in a workspace on the data volume (ADR-0016, ADR-0026).
 
-    python -m wrfdb_orchestrator.workspace run --root <WRF_ROOT> --name production --state <snapshot> \\
+    python -m wrfdb_orchestrator.workspace run --root <WRF_ROOT> --name production --game-version 2026-12-22 \\
         --manifest-id <id> --buildid <id> --patch-utc 2026-12-22T14:59:36Z \\
-        --release 2026-12-22.1 --code-version <tag or commit> [--force <stage>] [--until <stage>]
+        --code-version <tag or commit> [--force <stage>] [--until <stage>]
+    python -m wrfdb_orchestrator.workspace store-state --root <WRF_ROOT> --name production
     python -m wrfdb_orchestrator.workspace clean --root <WRF_ROOT>
 
 The stages are in dvc.yaml at the repository's root. `run` needs an environment with every app
-in it (`uv sync --all-packages --all-extras`). The exit code is 1 when a stage failed.
+in it (`uv sync --all-packages --all-extras`). It starts from production's latest state snapshot
+and chooses the next release id. `store-state` stores the snapshot the run made, and is for after
+the checks and the Site build (ADR-0014). The exit code is 1 when a stage or a command failed.
 """
 
 from __future__ import annotations
 
 import argparse
 import fcntl
+import json
 import os
-import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
@@ -25,8 +29,13 @@ from pathlib import Path
 
 import yaml
 from loguru import logger
+from wrfdb_common.redaction import redact
+from wrfdb_common.state import StateError, read_snapshot
+from wrfdb_common.storage import StorageError
+from wrfdb_models.release import DataRelease
 
 from wrfdb_orchestrator.paths import APPS_DIR
+from wrfdb_orchestrator.release_state import fetch_latest, next_release, open_stores, store_snapshot
 
 CODE_DIR = APPS_DIR.parent
 
@@ -69,6 +78,8 @@ class Workspaces:
         self.work_dir = self.root / "work"
         self.cache_dir = self.root / "dvc-cache"
         self.lock_file = self.root / "pipeline.lock"
+        self.databases_dir = self.root / "databases"
+        self.state_copies_dir = self.root / "state-copies"
 
     def workspace_dir(self, name: str) -> Path:
         return self.work_dir / name
@@ -87,12 +98,7 @@ class Workspaces:
 
     def prepare(self, name: str, inputs: RunInputs, state_file: Path, code_dir: Path = CODE_DIR) -> Path:
         """Makes the workspace if there is none, and gives it this code's stages and the run's inputs."""
-        # Left in a checkout by tests and other commands; DVC would take them for changed code.
-        for caches_dir in [
-            *code_dir.glob("apps/*/src/**/__pycache__"),
-            *code_dir.glob("packages/*/src/**/__pycache__"),
-        ]:
-            shutil.rmtree(caches_dir)
+        _remove_python_caches(code_dir)
         workspace_dir = self.workspace_dir(name)
         (workspace_dir / ".dvc").mkdir(parents=True, exist_ok=True)
         for file in (".dvc/config", "dvc.yaml"):
@@ -111,6 +117,20 @@ class Workspaces:
         if force and self._dvc(name, "repro", "--single-item", "--force", force) != 0:
             return False
         return self._dvc(name, "repro", *([until] if until else [])) == 0
+
+    def new_snapshot(self, name: str) -> Path:
+        """The snapshot that the workspace's last run made, if that run was finished."""
+        workspace_dir = self.workspace_dir(name)
+        report_file = workspace_dir / "database" / "report.json"
+        if not report_file.is_file():
+            raise StateError(f"{workspace_dir} has no finished database")
+        run = yaml.safe_load((workspace_dir / "params.yaml").read_text())["run"]
+        report = json.loads(report_file.read_text())
+        _remove_python_caches(Path(run["code_dir"]))
+        # A failed run can leave the database of the one before.
+        if report["release"] != run["release"] or self._dvc(name, "status", "--quiet", "--with-deps", "database") != 0:
+            raise StateError(f"the database in {workspace_dir} is not of its last run, {run['release']}: run it again")
+        return report_file.parent / "state" / report["state"]
 
     def record_release(self, name: str, release: str) -> None:
         """Keeps what made a published release, so that `clean` leaves its outputs in the cache."""
@@ -163,12 +183,47 @@ class Workspaces:
         }
 
 
-def _release_order(record_dir: Path) -> tuple[str, int]:
-    """By game version, then by the counter as a number: .10 comes after .9."""
-    match = re.fullmatch(r"release-(.+)\.(\d+)", record_dir.name)
-    if not match:
-        raise ValueError(f"not a release's record: {record_dir}")
-    return match[1], int(match[2])
+def _release_order(record_dir: Path) -> tuple:
+    return DataRelease.parse(record_dir.name.removeprefix("release-")).order
+
+
+def _remove_python_caches(code_dir: Path) -> None:
+    """Left in a checkout by tests and other commands; DVC would take them for changed code."""
+    for caches_dir in [
+        *code_dir.glob("apps/*/src/**/__pycache__"),
+        *code_dir.glob("packages/*/src/**/__pycache__"),
+    ]:
+        shutil.rmtree(caches_dir)
+
+
+def _game_version(text: str) -> str:
+    return DataRelease(text, 1).game_version
+
+
+def _run(workspaces: Workspaces, args: argparse.Namespace) -> bool:
+    with tempfile.TemporaryDirectory() as temp:
+        # Before anything is written: without a good state there is no run (ADR-0012, decision 7).
+        if args.state:
+            read_snapshot(args.state)
+        if args.state and args.release:  # needs no storage
+            state_file, release = args.state, args.release
+        else:
+            stores = open_stores(args.name, args.storage, workspaces.databases_dir)
+            state_file = args.state or fetch_latest(stores.production, Path(temp))
+            release = args.release or next_release(stores.own, args.game_version, staging=args.name != "production")
+        logger.info(f"Release {release}, from the state {state_file.name}")
+        inputs = RunInputs(args.manifest_id, args.buildid, args.patch_utc, str(release), args.code_version)
+        workspaces.prepare(args.name, inputs, state_file)
+    return workspaces.reproduce(args.name, force=args.force, until=args.until)
+
+
+def _store_state(workspaces: Workspaces, args: argparse.Namespace) -> None:
+    snapshot = workspaces.new_snapshot(args.name)
+    stores = open_stores(args.name, args.storage, workspaces.databases_dir)
+    # The copies are for the guest's daily dump, which needs production's only.
+    copies_dir = workspaces.state_copies_dir if args.name == "production" else None
+    name = store_snapshot(stores, snapshot, workspaces.workspace_dir(args.name) / "state.tar.gz", copies_dir)
+    logger.info(f"{stores.own} holds {name}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -177,31 +232,46 @@ def main(argv: list[str] | None = None) -> int:
     )
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="run the stages whose inputs changed")
-    run.add_argument("--name", choices=ENVIRONMENTS, required=True, help="the workspace")
-    run.add_argument("--state", type=Path, required=True, help="the latest state snapshot")
+    run.add_argument("--state", type=Path, help="a snapshot to start from, for a trial; not the latest stored one")
     run.add_argument("--manifest-id", required=True, help="of the Steam build; not 'latest'")
     run.add_argument("--buildid", required=True, help="of the Steam build")
     run.add_argument("--patch-utc", required=True, help="when the Steam build came out")
-    run.add_argument("--release", required=True, help="<game version>.<n>")
+    release = run.add_mutually_exclusive_group(required=True)
+    release.add_argument("--game-version", type=_game_version, help="of the build; the release gets its next number")
+    release.add_argument("--release", type=DataRelease.parse, help="<game version>.<n>, for a trial")
     run.add_argument("--code-version", required=True, help="tag or commit")
     run.add_argument("--force", metavar="STAGE", help="run this stage again although nothing changed")
     run.add_argument("--until", metavar="STAGE", help="stop after this stage")
+    store = commands.add_parser("store-state", help="store the state snapshot that the last run made")
+    for command in (run, store):
+        command.add_argument("--name", choices=ENVIRONMENTS, required=True, help="the workspace")
+        command.add_argument(
+            "--storage",
+            choices=("folder", "bucket"),
+            default="folder",
+            help="where snapshots and databases are: <WRF_ROOT>/databases/<name> (the default), or object storage",
+        )
     clean = commands.add_parser("clean", help="remove from the cache what nothing uses any more")
-    for command in (run, clean):
+    for command in (run, store, clean):
         command.add_argument("--root", type=Path, required=True, help="WRF_ROOT, the data volume")
     args = parser.parse_args(argv)
 
     os.umask(0o002)  # the cache is shared through its group
     workspaces = Workspaces(args.root)
-    with workspaces.locked():
-        if args.command == "clean":
-            workspaces.clean()
-            return 0
-        if not args.manifest_id.isdigit():
-            parser.error("--manifest-id must be a number: DVC cannot see what 'latest' stands for")
-        inputs = RunInputs(args.manifest_id, args.buildid, args.patch_utc, args.release, args.code_version)
-        workspaces.prepare(args.name, inputs, args.state)
-        return 0 if workspaces.reproduce(args.name, force=args.force, until=args.until) else 1
+    if args.command == "run" and not args.manifest_id.isdigit():
+        parser.error("--manifest-id must be a number: DVC cannot see what 'latest' stands for")
+    try:
+        with workspaces.locked():
+            if args.command == "run":
+                return 0 if _run(workspaces, args) else 1
+            if args.command == "store-state":
+                _store_state(workspaces, args)
+            else:
+                workspaces.clean()
+    except (StateError, StorageError) as e:
+        logger.error(f"STOP: {redact(str(e))}")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

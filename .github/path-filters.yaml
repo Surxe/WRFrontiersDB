@@ -47,6 +47,8 @@ orchestrator:
   - '.dvc/**'
   - 'apps/*/pyproject.toml'
   - 'packages/*/pyproject.toml'
+  - 'packages/common/**'
+  - 'packages/models/**'
 
 parser:
   - *python

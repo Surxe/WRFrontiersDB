@@ -15,9 +15,10 @@ from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import ValidationError
 from wrfdb_common.redaction import redact
 from wrfdb_common.settings import AssetStorageSettings
+from wrfdb_common.storage import connect
 
 from wrfdb_textures.convert import FILES_DIR, LIST_FILE, ConvertError, convert
-from wrfdb_textures.upload import UploadError, connect, upload
+from wrfdb_textures.upload import UploadError, upload
 
 
 def _convert(args: argparse.Namespace) -> None:
@@ -32,7 +33,12 @@ def _upload(args: argparse.Namespace) -> None:
     if not (args.assets / LIST_FILE).is_file():
         raise UploadError(f"{args.assets} has no {LIST_FILE}: not a finished output of convert")
     settings = AssetStorageSettings()  # pyright: ignore[reportCallIssue] - its fields come from files
-    done = upload(connect(settings), settings.assets_bucket, args.assets / FILES_DIR)
+    client = connect(
+        settings.storage_endpoint,
+        settings.assets_key_id.get_secret_value(),
+        settings.assets_secret_key.get_secret_value(),
+    )
+    done = upload(client, settings.assets_bucket, args.assets / FILES_DIR)
     print(
         f"uploaded {done.files} files ({done.bytes / 1e6:.1f} MB) to {settings.assets_bucket}; {done.held} were there"
     )

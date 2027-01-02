@@ -175,7 +175,9 @@ The design questions that blocked it (G-0025-4) were answered in ADR-0026.
       (G-0014-2); state snapshots: load, dump, copies and the empty-state guard (ADR-0012,
       G-0012-4, G-0012-6, G-0012-9); the new run report
       (G-0024-2); the discount watch and mapping (G-0017-1, G-0017-3, G-0017-4,
-      G-0017-7, G-0017-9).
+      G-0017-7, G-0017-9). Done so far, 2027-01-01: release ids, and loading and storing state
+      snapshots with the local copies and the empty-state guard (`release_state.py`). The
+      copy to B2 waits for phase 3, and the superset check of the grow-only tables for the gate.
 - [ ] Fold the News-Scraper into the Orchestrator as its discount watch (ADR-0003): the
       code of its `scripts/`, not its post archive, which goes into the state snapshot
       (ADR-0012).
