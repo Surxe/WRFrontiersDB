@@ -18,7 +18,7 @@ or WebGL, so it also runs in Node):
 - `model/math.ts` — UE FRotator / quaternion helpers on three.js `Matrix4`.
 - `model/hitbox.ts` — world-space hitbox primitives, shared by rendering and
   area measurement.
-- `model/mesh.ts` — FX-mesh classification and component-space bounds.
+- `model/mesh.ts` — FX-mesh classification.
 - `assembly.ts` — `assemble()`: load the needed models, place them, collect
   hitboxes.
 
@@ -87,10 +87,10 @@ radians).
 
 2. **Shoulders lifted ~2x, weapons ~3x (baked-root skeletons)** -> some skeletons
    bake the mount height into the root bone while the mesh stays root-relative, so
-   the full bone world double-counts down the chain. `mountBoneFrame` picks the
-   full vs root-at-origin bone world whose position lands INSIDE the parent mesh
-   bounds (`meshBounds`). No-op when the root isn't baked. Hitbox placement uses
-   `boneWorlds(bones, true)` in `model/hitbox.ts`.
+   the full bone world double-counts down the chain. No model in the data does
+   since 2027-01 (`tests/robot/hitbox.ts` fails if one comes back); fix it in the
+   Parser. Mounts and hitboxes use the full bones, root included, as the engine
+   does: some roots have a real offset (Artemis, 10 cm) or scale (Pulsar, 1.22).
 
 3. **Left shoulder renders the right mesh (or vice versa)** -> per-side shoulders
    are one module id with separate Left/Right BPs. `placeModules` derives
@@ -117,9 +117,7 @@ radians).
 
 7. **Stray cone/plane geometry off the body** -> a cosmetic FX/effect skeletal
    mesh component (`SK_*_Effect` / `*_FX`) rendered as solid. Filtered by `isFxMesh`
-   when rendering (`render/scene.ts`) AND in `meshBounds` (`model/mesh.ts`). Data
-   keeps the FX asset;
-   this is a render-side filter.
+   when rendering (`render/scene.ts`). Data keeps the FX asset; this is a render-side filter.
 
 8. **One weapon oriented inconsistently with its siblings** -> its hardpoint bone
    carries a rotation. Compare the parsed bone with the raw mesh's own skeleton

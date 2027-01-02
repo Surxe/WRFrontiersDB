@@ -73,7 +73,8 @@ export class RobotModel {
   }
 
   /** Draw the meshes and hitboxes by their bones from now on; `reference` is
-   * the bones' transforms in the model's reference pose. */
+   * the bones' transforms in the model's reference pose, where the hitboxes
+   * already stand. */
   useBones(reference: readonly Transform[]): void {
     const skeleton = new PosedSkeleton(reference);
     // addModel's meshes, one per model mesh in order, then the hitboxes.
@@ -88,7 +89,6 @@ export class RobotModel {
         this.posed.add(skeleton.skin(drawn[i], skin));
       });
     this.skeleton = skeleton;
-    this.placeHitboxes();
   }
 
   /** The bones' transforms in the model's space (after useBones). */

@@ -14,7 +14,7 @@ import {
   positionOf,
   transformPoint,
 } from '../../src/scripts/robot/model/math';
-import { meshBounds } from '../../src/scripts/robot/model/mesh';
+import { meshBounds } from './support/mesh_bounds';
 import { createObjectRef } from '../../src/utils/object_reference';
 import type { CharacterPresetModule } from '../../src/types/character_preset';
 import type {

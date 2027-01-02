@@ -14,7 +14,7 @@ import {
   poseMatrix,
 } from '../../src/scripts/map_viewer/drive/robot_pose';
 import { hitboxPrimitives } from '../../src/scripts/robot/model/hitbox';
-import { meshBounds } from '../../src/scripts/robot/model/mesh';
+import { meshBounds } from '../robot/support/mesh_bounds';
 import {
   quatRotateVector,
   quatRotator,
