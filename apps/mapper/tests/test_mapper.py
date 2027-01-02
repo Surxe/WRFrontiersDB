@@ -8,15 +8,18 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from usmap_files import A_DUMP, THE_SAME_DUMP
+
 from wrfdb_mapper import mapper
 from wrfdb_mapper.__main__ import main
+from wrfdb_mapper.usmap import canonical
 
 APP_DIR = Path(__file__).resolve().parents[1]
 
 # Does what the game does as far as the mapper can tell: a mapping file in its own folder.
 DUMPS = """#!/bin/sh
 echo "launched $1 with prefix $WINEPREFIX and proton $PROTONPATH"
-printf new > "$(dirname "$1")/5.4-WRFrontiers.usmap"
+cp "$DUMP" "$(dirname "$1")/5.4-WRFrontiers.usmap"
 """
 DUMPS_NOTHING = "#!/bin/sh\nexit 3\n"
 
@@ -65,9 +68,10 @@ class TestCommand(unittest.TestCase):
         self.out = self.dir / "mapper" / "game.usmap"
         self.log_file = self.dir / "logs" / "umu-run.log"
 
-    def run_mapper(self, umu_run: str) -> int:
+    def run_mapper(self, umu_run: str, dump: bytes = A_DUMP) -> int:
         bin_dir = self.dir / "bin"
-        bin_dir.mkdir()
+        bin_dir.mkdir(exist_ok=True)
+        (self.dir / "dump").write_bytes(dump)
         (bin_dir / "umu-run").write_text(umu_run)
         (bin_dir / "umu-run").chmod(0o755)
         args = {
@@ -79,14 +83,14 @@ class TestCommand(unittest.TestCase):
             "--log-file": self.log_file,
         }
         with (
-            patch.dict(os.environ, {"PATH": f"{bin_dir}:{os.environ['PATH']}"}),
+            patch.dict(os.environ, {"PATH": f"{bin_dir}:{os.environ['PATH']}", "DUMP": str(self.dir / "dump")}),
             patch.object(mapper, "_POLL_INTERVAL", 0.05),
         ):
             return main(["--no-headless", *(str(part) for pair in args.items() for part in pair)])
 
     def test_writes_the_mapping_file(self):
         self.assertEqual(self.run_mapper(DUMPS), 0)
-        self.assertEqual(self.out.read_text(), "new")
+        self.assertEqual(self.out.read_bytes(), canonical(A_DUMP))
         self.assertTrue((self.win64_dir / "dwmapi.dll").is_file())
         self.assertIn("with prefix /prefix and proton /proton", self.log_file.read_text())
 
@@ -94,7 +98,35 @@ class TestCommand(unittest.TestCase):
         self.out.parent.mkdir()
         self.out.write_text("old")
         self.assertEqual(self.run_mapper(DUMPS), 0)
-        self.assertEqual(self.out.read_text(), "new")
+        self.assertEqual(self.out.read_bytes(), canonical(A_DUMP))
+
+    def test_two_launches_give_the_same_bytes(self):
+        self.assertEqual(self.run_mapper(DUMPS, A_DUMP), 0)
+        first = self.out.read_bytes()
+        self.assertEqual(self.run_mapper(DUMPS, THE_SAME_DUMP), 0)
+        self.assertEqual(self.out.read_bytes(), first)
+
+    def test_asks_for_native_types_only(self):
+        self.assertEqual(self.run_mapper(DUMPS), 0)
+        script = self.win64_dir / "Mods" / "USMapAutoStart" / "Scripts" / "main.lua"
+        self.assertIn("DumpUSMAP(false)", script.read_text())
+
+    def test_a_dump_cut_short_keeps_the_existing_file(self):
+        self.out.parent.mkdir()
+        self.out.write_text("old")
+        self.assertEqual(self.run_mapper(DUMPS, A_DUMP[:-1]), 1)
+        self.assertEqual(self.out.read_text(), "old")
+
+    def test_waits_until_the_dump_is_complete(self):
+        slowly = """#!/bin/sh
+file="$(dirname "$1")/game.usmap"
+head -c 40 "$DUMP" > "$file"
+sleep 0.5
+cp "$DUMP" "$file"
+exec sleep 60
+"""
+        self.assertEqual(self.run_mapper(slowly), 0)
+        self.assertEqual(self.out.read_bytes(), canonical(A_DUMP))
 
     def test_an_earlier_dump_does_not_count(self):
         (self.win64_dir / "stale.usmap").write_text("stale")

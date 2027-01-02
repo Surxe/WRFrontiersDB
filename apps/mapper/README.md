@@ -28,20 +28,26 @@ cd apps/mapper
 - The exit code is 1 when there is no new mapping file. The game gets 120 seconds.
 - Run headless as a service, it needs `/usr/games` on the `PATH` (gamescope) and `XDG_RUNTIME_DIR`
   set; the Orchestrator's export stage sets both.
-- Two runs on one game give different bytes: UE4SS writes the records in the engine's order
-  (ADR-0006, G-0006-2).
+- Runs on one game give the same bytes. UE4SS's own file does not: its order changes from launch
+  to launch, so `usmap.py` sorts it. It holds the game's native types only, as the Blueprint types
+  in memory depend on the moment (`docs/research/2027-01-usmap-bytes.md`).
+- `usmap.py` knows one layout, the one UE4SS writes now, and stops at any other. Run the mapper
+  once when UE4SS is updated.
+- A run changes files in the game's `Win64` folder (UE4SS, its log, a shader cache), so the folder
+  is no measure of whether the game changed. `manifest.txt` is.
 
 ## What it does
 
 - Deploys UE4SS into the game's `Win64` directory (`dwmapi.dll` proxy + `UE4SS.dll`)
   along with a small `USMapAutoStart` Lua mod that calls UE4SS's built-in
-  `DumpUSMAP()` and then exits
+  `DumpUSMAP(false)` (native types only) and then exits
 - Launches `Shipping.exe` under the custom WRF-TLS Proton build via `umu-run`,
   by default wrapped in gamescope's headless backend (`gamescope --backend
   headless`) so no window appears on screen and
   no interactive desktop session is required (`--no-headless` launches on
   the real display instead)
 - Waits for UE4SS to write the `.usmap`, then terminates the game
+- Writes the mappings to `--out`, sorted
 - Requires the one-time [Linux setup](#linux-setup) (umu-launcher + custom Proton
   + gamescope)
 
@@ -118,6 +124,9 @@ The UE4SS log is `UE4SS.log` in `<game-dir>/13_2017027/WRFrontiers/Binaries/Win6
 - `PROTON_PATH` doesn't point at the extracted `GE-Proton10-34-WRF-TLS` dir
 - No display/GPU available — the game must be able to open a window. Run from
   a graphical session, not a bare SSH shell.
+- `STOP: not a mapping file as UE4SS writes it`, or another complaint about the mapping file's
+  layout: UE4SS changed its format. Bring `src/wrfdb_mapper/usmap.py` up to date with UE4SS's
+  `UE4SS/src/USMapGenerator/Generator.cpp`.
 - UE4SS log shows `PS scan timed out` / `Failed to find FText::FText` — the
   game updated and the bundled AOB no longer matches; the
   `FText_Constructor.lua` signature in `src/wrfdb_mapper/ue4ss.py` needs

@@ -83,7 +83,8 @@ the umu directory alone, not the whole home directory.
 The mapper does not produce the same bytes twice: two runs in the container differed
 from each other and from production, at the same size (2,477,625 bytes). The file is an
 uncompressed usmap (version 4) and the difference is ordering. UE4SS writes enums and
-structs in the order the engine happens to list them.
+structs in the order the engine happens to list them. (Later found in full, and fixed in
+`apps/mapper`: `2027-01-usmap-bytes.md`.)
 
 `2026-10-mapper-in-container/usmap_canon.py` decodes every byte of the file, including
 UE4SS's two extensions (`PPTH`, object paths; `EATR`, enum, struct and property flags).

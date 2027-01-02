@@ -24,6 +24,7 @@ from typing import Optional
 from loguru import logger
 
 from wrfdb_mapper.ue4ss import deploy as deploy_ue4ss, get_mappings_dir
+from wrfdb_mapper.usmap import canonical, is_complete
 
 # Relative path from the game's folder to Win64 directory
 _WIN64_REL = os.path.join("13_2017027", "WRFrontiers", "Binaries", "Win64")
@@ -129,11 +130,11 @@ def make_mapping_file(
     4. Launch Shipping.exe under umu-run.
     5. Poll for *.usmap until it appears or timeout.
     6. Kill umu-run (if still alive).
-    7. Copy .usmap to output_file.
+    7. Write the mappings to output_file, sorted, so that the same game gives the same bytes.
 
     Args:
         game_dir: The game, as DepotDownloader leaves it. UE4SS is deployed into it.
-        output_file: Where to copy the .usmap.
+        output_file: Where to write the .usmap.
         ue4ss_dir: The staged UE4SS files.
         wine_prefix: WINEPREFIX.
         proton_dir: PROTONPATH, the WRF-TLS custom build.
@@ -146,7 +147,7 @@ def make_mapping_file(
     Raises:
         FileNotFoundError: If Shipping.exe or Win64 dir not found.
         TimeoutError: If the .usmap does not appear within _DUMP_TIMEOUT seconds.
-        RuntimeError: On any other unrecoverable failure.
+        RuntimeError: On any other unrecoverable failure, a dump cut short included.
     """
     win64_dir = game_dir / _WIN64_REL
     shipping_exe = win64_dir / "WRFrontiers-Win64-Shipping.exe"
@@ -214,7 +215,7 @@ def make_mapping_file(
                 break
 
             usmap_path = _find_usmap(mappings_dir)
-            if usmap_path:
+            if usmap_path and is_complete(usmap_path):
                 logger.info(f"USMAP dump detected: {usmap_path}")
                 break
 
@@ -243,9 +244,10 @@ def make_mapping_file(
                 "Check umu-run output above."
             )
 
-        # 6. Copy to output location
+        # 6. Write it in an order of its own, as UE4SS's order changes from launch to launch
+        mappings = canonical(usmap_path.read_bytes())
         output_file.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(usmap_path, output_file)
+        output_file.write_bytes(mappings)
         logger.success(f"USMAP written to: {output_file}")
 
         return output_file
