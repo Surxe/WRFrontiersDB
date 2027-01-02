@@ -206,6 +206,10 @@ check compares the game version and `n` and ignores the suffix.
 *Extended 2027-01-01:* dev's ids end in `-dev`, for the same reason: dev counts in its own folder,
 so with staging's suffix the two could give one id to different databases.
 
+*Changed 2027-01-01:* outside production the gate compares the game version only, not `n`. Since
+staging counts on its own, its first build of a game version would otherwise count as older than
+production's second, and be blocked.
+
 ### G-0008-7. Credentials that staging shares with production
 
 - **Kind:** decision

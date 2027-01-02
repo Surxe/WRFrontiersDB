@@ -22,9 +22,9 @@ def check_sqlite() -> None:
         raise DatabaseError(f"SQLite {sqlite3.sqlite_version} is too old, {MIN_SQLITE_VERSION} is needed") from e
 
 
-def open_database(file: Path) -> sqlite3.Connection:
+def open_database(file: Path, *, any_schema: bool = False) -> sqlite3.Connection:
     """Read-only, without locks or side files (G-0009-4). Raises DatabaseError for a file that is
-    not a finished database of this code's schema."""
+    not a finished database of this code's schema. `any_schema`: to compare with an older release."""
     check_sqlite()
     db = None
     try:
@@ -32,7 +32,7 @@ def open_database(file: Path) -> sqlite3.Connection:
         meta = dict(db.execute("SELECT key, value FROM meta"))
         if "complete" not in meta:
             raise DatabaseError(f"{file}: only partly written")
-        if meta.get("schema_version") != str(SCHEMA_VERSION):
+        if not any_schema and meta.get("schema_version") != str(SCHEMA_VERSION):
             raise DatabaseError(
                 f"{file}: schema version {meta.get('schema_version')}, but this code reads {SCHEMA_VERSION}"
             )

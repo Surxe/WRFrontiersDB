@@ -90,6 +90,9 @@ def latest_snapshot(folder: Path) -> Path:
     return max(files, key=lambda f: f.name)
 
 
+GROW_ONLY = ("build_codes", "slug_history", "discount_weeks", "news_posts")
+
+
 @dataclass(frozen=True)
 class Changes:
     entries: int
@@ -120,3 +123,17 @@ def changes(before: State | None, after: State) -> dict[str, Changes]:
             removed=len(old.keys() - new.keys()),
         )
     return found
+
+
+def lost_entries(before: State, after: State) -> list[str]:
+    """What the tables that only ever grow no longer hold (ADR-0012, decision 7). An entry may
+    change, but an object keeps every slug it ever had."""
+    lost = []
+    for name in GROW_ONLY:
+        old, new = _entries(before[name]), _entries(after[name])
+        lost += [f"{name}: {key}" for key in old if key not in new]
+        if name == "slug_history":
+            for key in old.keys() & new.keys():
+                gone = {old[key]["current"], *old[key]["previous"]} - {new[key]["current"], *new[key]["previous"]}
+                lost += [f"{name}: {key}, its slug {slug}" for slug in sorted(gone)]
+    return lost

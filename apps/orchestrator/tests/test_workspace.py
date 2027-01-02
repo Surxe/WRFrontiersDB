@@ -19,6 +19,8 @@ from wrfdb_common.storage import FolderStorage
 from wrfdb_orchestrator import workspace
 from wrfdb_orchestrator.workspace import CODE_DIR, RunInputs, Workspaces
 
+import database_fixture
+from database_fixture import write_assets
 from state_fixture import empty_state
 
 INPUTS = RunInputs("1", "2", "2026-12-22T14:59:36Z", "2026-12-22.1", "abc")
@@ -193,9 +195,7 @@ stages:
     params: [run.manifest_id]
     outs: [parsed]
   database:
-    cmd: >-
-      mkdir -p database/state && cp state.tar.gz database/state/20270101T120000Z-${run.release}.tar.gz &&
-      echo '{"release":"${run.release}","state":"20270101T120000Z-${run.release}.tar.gz"}' > database/report.json
+    cmd: ${run.python} ${run.code_dir}/database_fixture.py ${run.release} state.tar.gz
     deps: [parsed, state.tar.gz]
     params: [run.release]
     outs: [database]
@@ -213,10 +213,15 @@ class TestStateOfARun(unittest.TestCase):
         shutil.copyfile(CODE_DIR / ".dvc" / "config", code_dir / ".dvc" / "config")
         shutil.copyfile(CODE_DIR / "params.yaml", code_dir / "params.yaml")
         (code_dir / "dvc.yaml").write_text(DATABASE_STAGE)
+        shutil.copyfile(Path(database_fixture.__file__), code_dir / "database_fixture.py")
         prepare = Workspaces.prepare
-        patcher = mock.patch.object(Workspaces, "prepare", lambda *args: prepare(*args, code_dir))
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        for patcher in (
+            mock.patch.object(Workspaces, "prepare", lambda *args: prepare(*args, code_dir)),
+            # Needs apps/textures, which is not installed for these tests.
+            mock.patch.object(workspace, "_upload_assets", self._upload_assets),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.root = Path(temp.name) / "root"
         self.other_stores: dict[str, str] = {}
         self.state_dir = self.root / "databases" / "production" / "state"
@@ -229,6 +234,9 @@ class TestStateOfARun(unittest.TestCase):
         }
         with mock.patch.dict(os.environ, stores | self.other_stores):
             return workspace.main([command, "--root", str(self.root), "--profile", name, *options])
+
+    def _upload_assets(self, _workspaces, profile) -> None:
+        write_assets(profile.assets.path)
 
     def _run(self, name: str = "production", manifest_id: str = "1") -> int:
         options = f"--manifest-id {manifest_id} --buildid 2 --patch-utc x --game-version 2026-12-22 --code-version x"
@@ -260,6 +268,9 @@ class TestStateOfARun(unittest.TestCase):
         write_snapshot(self.state_dir, "import", STATE, IMPORTED)
         self.assertEqual(self._run(), 0)
         self.assertEqual(len(self._stored()), 1)  # a run stores nothing
+        self.assertEqual(self._main("store-state"), 1)  # not without the gate
+        self.assertEqual(self._main("gate"), 0)
+        self.assertEqual(len(self._stored()), 1)
         for _ in range(2):  # it can be repeated
             self.assertEqual(self._main("store-state"), 0)
         new = "20270101T120000Z-2026-12-22.1.tar.gz"
@@ -272,6 +283,7 @@ class TestStateOfARun(unittest.TestCase):
     def test_store_state_of_staging_leaves_production_alone(self):
         write_snapshot(self.state_dir, "import", STATE, IMPORTED)
         self.assertEqual(self._run("staging"), 0)
+        self.assertEqual(self._main("gate", "staging"), 0)
         self.assertEqual(self._main("store-state", "staging"), 0)
         self.assertEqual(self._stored("staging"), ["20270101T120000Z-2026-12-22.1-staging.tar.gz"])
         self.assertEqual(len(self._stored()), 1)
@@ -280,11 +292,23 @@ class TestStateOfARun(unittest.TestCase):
     def test_store_state_refuses_what_a_failed_run_left(self):
         write_snapshot(self.state_dir, "import", STATE, IMPORTED)
         self._run()
+        self.assertEqual(self._main("gate"), 0)
         (self.root / "broken").touch()
         self.assertEqual(self._run(manifest_id="2"), 1)
         self.assertTrue((self.root / "work" / "production" / "database" / "report.json").exists())
         self.assertEqual(self._main("store-state"), 1)
         self.assertEqual(len(self._stored()), 1)
+
+    def test_blocked_candidate_is_not_stored_until_it_is_accepted(self):
+        write_snapshot(self.state_dir, "import", STATE, IMPORTED)
+        (self.root / "bad-images").touch()
+        self.assertEqual(self._run(), 0)
+        self.assertEqual(self._main("gate"), 1)
+        self.assertEqual(self._main("store-state"), 1)
+        self.assertEqual(FolderStorage(self.root / "databases").names("production/dbs/releases"), [])
+        self.assertEqual(self._main("gate", "production", "--accept", "images"), 0)
+        self.assertEqual(self._main("store-state"), 0)
+        self.assertEqual(len(FolderStorage(self.root / "databases").names("production/dbs/releases")), 2)
 
 
 class TestMain(unittest.TestCase):

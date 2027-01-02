@@ -13,6 +13,7 @@ from wrfdb_common.state import (
     StateError,
     changes,
     latest_snapshot,
+    lost_entries,
     read_snapshot,
     table_from_json,
     write_snapshot,
@@ -118,3 +119,21 @@ class TestChanges(unittest.TestCase):
         self.assertEqual(found["discount_weeks"], Changes(entries=3, added=1, changed=1, removed=1))
         self.assertEqual(found["patch_manifests"], Changes(entries=1, added=0, changed=0, removed=0))
         self.assertEqual(changes(None, after)["discount_weeks"].added, 3)
+
+
+class TestLostEntries(unittest.TestCase):
+    def state(self, name: str, document: dict):
+        return {**STATE, name: table_from_json(name, json.dumps({"format": 1, **document}))}
+
+    def test_only_tables_that_grow_count(self):
+        self.assertEqual(lost_entries(STATE, self.state("news_posts", {"posts": {}})), ["news_posts: posts 272@1"])
+        self.assertEqual(lost_entries(self.state("news_posts", {"posts": {}}), STATE), [])
+        self.assertEqual(lost_entries(STATE, self.state("patch_manifests", {"patches": {}})), [])
+
+    def test_object_keeps_every_slug_it_had(self):
+        def state(current, *previous):
+            record = {"current": current, "previous": previous}
+            return self.state("slug_history", {"types": {"Module": {"Gun": record}}})
+
+        self.assertEqual(lost_entries(state("b", "a"), state("c", "a", "b")), [])
+        self.assertEqual(lost_entries(state("b", "a"), state("c", "a")), ["slug_history: Module Gun, its slug b"])

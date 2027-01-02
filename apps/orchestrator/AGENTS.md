@@ -23,6 +23,11 @@ Shared standards are in the root `AGENTS.md`.
 - Secrets reach the apps through the subprocess **environment**, never as arguments, so they
   don't show in `ps`. Other values are passed as explicit arguments.
 
+## The gate
+
+- Never run `workspace gate` with `--accept`: only the maintainer applies an override (ADR-0014,
+  G-0014-7). Explain the failed check and hand over the command, which a blocked run prints.
+
 ## Logging
 
 - Every stage's child process is streamed to the console **and** to

@@ -35,6 +35,7 @@ class TestOpenDatabase(unittest.TestCase):
         self.write({"schema_version": str(SCHEMA_VERSION + 1), "complete": "1"})
         with self.assertRaisesRegex(DatabaseError, "schema version"):
             open_database(self.file)
+        open_database(self.file, any_schema=True).close()
 
     def test_missing_file_is_refused_and_not_made(self):
         with self.assertRaises(DatabaseError):

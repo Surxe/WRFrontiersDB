@@ -43,21 +43,29 @@ set -a; . deploy/dev/settings.env; set +a   # where the outputs go
 .venv/bin/python -m wrfdb_orchestrator.workspace run --root "$WRF_ROOT" --profile dev \
     --game-version 2026-12-22 --manifest-id <id> --buildid <id> --patch-utc 2026-12-22T14:59:36Z \
     --code-version "$(git rev-parse HEAD)"
+.venv/bin/python -m wrfdb_orchestrator.workspace gate --root "$WRF_ROOT" --profile dev
 .venv/bin/python -m wrfdb_orchestrator.workspace store-state --root "$WRF_ROOT" --profile dev
 .venv/bin/python -m wrfdb_orchestrator.workspace clean --root "$WRF_ROOT"   # empties the cache of what nothing uses
 ```
 
-- **Where the outputs go** is in `deploy/<profile>/settings.env`. `run` and `store-state` stop before
-  they write anything when one of those destinations is not the profile's own, by its name
+- **Where the outputs go** is in `deploy/<profile>/settings.env`. Every command
+  that takes a profile stops before it writes anything when one of those destinations is not the profile's own, by its name
   (ADR-0008, G-0008-10): a folder ends in `databases/<profile>` or `assets/<profile>`, a bucket is
   `wrfdb-<profile>-databases` or `wrfdb-<profile>-assets`. Dev never writes to a bucket.
 - A run starts from **production's latest state snapshot**, in every environment, and stops before
   it writes anything when there is none or it cannot be read (ADR-0012). It takes the next free
   number of the game version as its release id; in staging and dev the id ends in `-staging` or `-dev`.
   For a trial, give it another snapshot with `--state`, or an id with `--release`.
+- **`gate`** decides whether the run's database may go live (ADR-0014). It uploads the run's images,
+  models and maps, adds its own checks (`gate.py`) to those of `apps/db-build`, and writes the result
+  to `work/<profile>/gate.json`. If nothing blocks, it stores the database and its `dvc.lock`.
+  Otherwise it exits with 1 and prints the command with `--accept <check>`, which is for the
+  maintainer only. A blocked run keeps its release id. The Site build is not part of it yet.
+- "Production's release" is its latest one whose state was stored. Before the first there is nothing
+  to compare with. Staging and dev compare only the game version, since they count on their own.
 - `store-state` stores the snapshot that the last run made, in the environment's own storage. It is a
-  step of its own because it comes after the checks and the Site build (ADR-0014); it does not look at
-  the checks itself. It refuses when production's latest snapshot is no longer the one the run started
+  step of its own because it comes after the Site build. It refuses a candidate that the gate has not
+  let through, and when production's latest snapshot is no longer the one the run started
   from: run again. Production's latest three are also kept in `<WRF_ROOT>/state-copies`.
 - The databases' store holds `state/` and `dbs/releases/`. It is a folder until there are buckets
   (phase 3). To start, copy the state import's snapshot into `databases/production/state/`. Buckets
