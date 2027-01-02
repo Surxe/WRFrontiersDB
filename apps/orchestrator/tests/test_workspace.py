@@ -340,12 +340,13 @@ class TestStateOfARun(unittest.TestCase):
         code, report = self._release()
         self.assertEqual((code, report.subject()), (0, "WRFrontiersDB 2026-12-22.1 - PASSED the gate"))
         self.assertEqual({n: s.outcome for n, s in report.stages.items()}, {"parse": CACHED, "database": RAN})
-        self.assertIsNone(report.parse_warnings)
+        self.assertIsNotNone(report.parse_warnings)  # of the log that staging's parse left
 
     def test_release_marks_parse_warnings_that_production_did_not_have(self):
         write_snapshot(self.state_dir, "import", STATE, IMPORTED)
         (self.root / "warning").write_text("WARNING | m:f:1 - old\n")
-        self._release()
+        self._release("staging")
+        self._release()  # reuses the parse, as it does when a branch was tried in staging first
         (self.root / "warning").write_text("WARNING | m:f:1 - old\nWARNING | m:f:2 - something else\n")
         groups = self._release("dev", manifest_id="2")[1].parse_warnings.groups
         self.assertEqual({group.title.split(" ")[-1]: group.new for group in groups}, {"old": False, "else": True})
@@ -392,8 +393,13 @@ class TestStateOfARun(unittest.TestCase):
         today = f"{datetime.now():%Y-%m-%d_%H%M%S}"
         for name in ("2026-01-01_000000", today, "notes"):
             (logs_dir / name).mkdir(parents=True)
+        parse_logs_dir = self.root / "ops" / "parse-logs"
+        for name in (f"a/{today}", "b/2026-01-01_000000"):
+            (parse_logs_dir / name).mkdir(parents=True)
+            (parse_logs_dir / name / "parse.log").touch()
         Workspaces(self.root).drop_old_logs("dev")
         self.assertEqual(sorted(d.name for d in logs_dir.iterdir()), [today, "notes"])
+        self.assertEqual([d.name for d in parse_logs_dir.iterdir()], ["a"])
 
 
 class TestAccepting(unittest.TestCase):

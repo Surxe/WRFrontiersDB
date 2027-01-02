@@ -112,7 +112,8 @@ point at paths under the operational state directory (G-0023-5), readable from t
 *Built 2027-01-01:* `wrfdb_orchestrator.release_report`, sent by `workspace release`, which runs the
 stages and the gate. Every outcome is reported: passed, blocked, a failed stage, stopped before or
 between the stages, and a crash. It also groups the parse's warnings as today's report does, and
-marks those that production's last parse did not have, in staging too. The logs are in
+marks those that production's last parse did not have, in staging too. Production mostly reuses
+staging's parse, so a parse's log is kept under the identity of its output. The logs are in
 `ops/logs/<environment>/` under `WRF_ROOT`, for 90 days (ADR-0007, G-0007-8). The outcome of the Site
 deployment and of the promotion is added with the promotion (ADR-0014, G-0014-2). A process that is
 killed sends nothing; whoever stops it has to report that (ADR-0008, G-0008-13).

@@ -54,7 +54,8 @@ set -a; . deploy/dev/settings.env; set +a   # where the outputs go
   the state that changed, and the parse's warnings, marked NEW when production's last parse did not
   have them. Outside production the subject starts with `[staging]` or `[dev]`. The Site build,
   `store-state` and the promotion are not part of it yet, so a release that passed is not live.
-- The report and the logs are in `<WRF_ROOT>/ops/logs/<profile>/<time>/`, for 90 days. The email needs
+- The report and the logs are in `<WRF_ROOT>/ops/logs/<profile>/<time>/`, for 90 days. A parse's
+  log is also kept in `ops/parse-logs/`, for the environments that reuse its output. The email needs
   the secrets of `RunReportSettings` (`packages/common`); without them the report is only written.
 - **Where the outputs go** is in `deploy/<profile>/settings.env`. Every command
   that takes a profile stops before it writes anything when one of those destinations is not the profile's own, by its name

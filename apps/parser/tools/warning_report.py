@@ -130,10 +130,10 @@ def _parse_log_in(run_dir: Path) -> Path | None:
     return logs[-1] if logs else None
 
 
-def default_baseline(log: Path, logs_root: Path = PIPELINE_LOG_ROOT) -> Path | None:
+def default_baseline(log: Path) -> Path | None:
     """Newest completed pipeline parse log older than `log` (not `log` itself)."""
     candidates = []
-    for run_dir in logs_root.glob("*/"):
+    for run_dir in PIPELINE_LOG_ROOT.glob("*/"):
         cand = _parse_log_in(run_dir)
         if cand is None or cand.resolve() == log.resolve():
             continue
@@ -617,12 +617,6 @@ def main() -> int:
     ap.add_argument(
         "--baseline", help="log to compare against for NEW markers (default: newest earlier completed pipeline parse)"
     )
-    ap.add_argument(
-        "--logs-root",
-        type=Path,
-        default=PIPELINE_LOG_ROOT,
-        help="folder of pipeline run dirs in which to find the baseline (default: $WRF_ROOT/logs)",
-    )
     ap.add_argument("--no-baseline", action="store_true", help="skip NEW detection")
     ap.add_argument("--export-dir", help="export tree to resolve files in (default: exports/<version> for the log)")
     ap.add_argument("--no-resolve", action="store_true", help="don't index the export tree")
@@ -643,7 +637,7 @@ def main() -> int:
 
     baseline = None
     if not args.no_baseline:
-        baseline = Path(args.baseline) if args.baseline else default_baseline(log, args.logs_root)
+        baseline = Path(args.baseline) if args.baseline else default_baseline(log)
         if baseline is not None:
             if not baseline.is_file():
                 print(f"baseline not found: {baseline}", file=sys.stderr)

@@ -59,12 +59,13 @@ def collect(repos: Repos, run_dir: Path, wrf_root: Path) -> ParseWarnings | None
         return None
     # The tool finds the baseline parse and the export tree under WRF_ROOT.
     env = {**os.environ, "WRF_ROOT": str(wrf_root)}
-    return group([str(repos.venv_python(repos.parser_dir)), str(tool)], run_dir, env)
+    return group([str(repos.venv_python(repos.parser_dir)), str(tool)], run_dir, run_dir, env)
 
 
-def group(tool: list[str], run_dir: Path, env: dict[str, str]) -> ParseWarnings | None:
-    """`tool`: the command that runs warning_report.py, with options of the caller's own."""
-    base = [*tool, str(run_dir), "--no-decisions"]
+def group(tool: list[str], log: Path, run_dir: Path, env: dict[str, str]) -> ParseWarnings | None:
+    """`tool`: the command that runs warning_report.py, with options of the caller's own.
+    `log`: a parse log, or the run dir that holds it."""
+    base = [*tool, str(log), "--no-decisions"]
     data = _run(base + ["--json"], run_dir, env)
     if data is None:
         return None

@@ -191,7 +191,7 @@ class RunReport:
 
     def _parse_warning_details(self) -> list[tuple[str, list[str]]]:
         parsed = any(stage == "parse" for stage, _path in self._runlog.stage_logs)
-        if not parsed:
+        if not parsed and self.parse_warnings is None:
             return []
         pw = self.parse_warnings
         if pw is None:

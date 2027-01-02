@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -55,7 +56,7 @@ from wrfdb_orchestrator.gate import Candidate, GateError, Result, require_passed
 from wrfdb_orchestrator.logging_stream import RunLogger
 from wrfdb_orchestrator.paths import APPS_DIR
 from wrfdb_orchestrator.release_state import fetch_latest, next_release, open_assets, open_stores, store_snapshot
-from wrfdb_orchestrator.release_report import ReleaseReport, StageOutput, deliver, load_email_settings
+from wrfdb_orchestrator.release_report import RAN, ReleaseReport, StageOutput, deliver, load_email_settings
 
 CODE_DIR = APPS_DIR.parent
 
@@ -108,6 +109,7 @@ class Workspaces:
         self.lock_file = self.root / "pipeline.lock"
         self.state_copies_dir = self.root / "state-copies"
         self.logs_dir = self.root / "ops" / "logs"
+        self.parse_logs_dir = self.root / "ops" / "parse-logs"
 
     def workspace_dir(self, name: str) -> Path:
         return self.work_dir / name
@@ -215,6 +217,30 @@ class Workspaces:
         for run_dir in (self.logs_dir / name).glob("*"):
             if re.fullmatch(r"\d{4}-\d\d-\d\d_\d{6}", run_dir.name) and run_dir.name < oldest:
                 shutil.rmtree(run_dir)
+        in_use = {self._parse_key(environment) for environment in ENVIRONMENTS}
+        for log in self.parse_logs_dir.glob("*/*/parse.log"):
+            if log.parent.name < oldest and log.parent.parent.name not in in_use:
+                shutil.rmtree(log.parent.parent)
+
+    def _parse_key(self, name: str) -> str | None:
+        """Names the workspace's last finished parse: the same wherever its output is reused."""
+        lock_file = self.workspace_dir(name) / "dvc.lock"
+        if not lock_file.is_file():
+            return None
+        stage = yaml.safe_load(lock_file.read_text())["stages"].get("parse")
+        return stage and hashlib.sha256(json.dumps(stage, sort_keys=True).encode()).hexdigest()[:16]
+
+    def keep_parse_log(self, name: str, log: Path) -> None:
+        """Production mostly reuses what staging parsed, and then has no log of its own."""
+        key_dir = self.parse_logs_dir / str(self._parse_key(name))
+        shutil.rmtree(key_dir, ignore_errors=True)
+        kept = key_dir / log.parent.name / "parse.log"  # by the run's time, which the report shows
+        kept.parent.mkdir(parents=True)
+        shutil.copyfile(log, kept)
+
+    def parse_log(self, name: str) -> Path | None:
+        """The log of the workspace's last finished parse, whichever environment ran it."""
+        return next(self.parse_logs_dir.glob(f"{self._parse_key(name)}/*/parse.log"), None)
 
     def _dvc(self, name: str, *arguments: str, output: Callable[[str], None] | None = None) -> int:
         command = [sys.executable, "-m", "dvc", *arguments]
@@ -376,14 +402,18 @@ def _make_release(workspaces: Workspaces, args: argparse.Namespace, runlog: RunL
     inputs = _prepare(workspaces, profile, args)
     report.release = report.known["Release"] = inputs.release
 
+    # Before the run, which in production replaces it. New is what production's last parse did not say.
+    baseline = workspaces.parse_log("production")
     output = StageOutput(runlog)
     report.stages = output.stages
     try:
         made = workspaces.reproduce(profile.environment, force=args.force, output=output)
     finally:
         output.close()
-    if any(stage == "parse" for stage, _ in runlog.stage_logs):  # also when it failed
-        report.parse_warnings = _group_parse_warnings(workspaces, profile, runlog, inputs)
+    if (parse := output.stages.get("parse")) and parse.outcome == RAN:
+        workspaces.keep_parse_log(profile.environment, dict(runlog.stage_logs)["parse"])
+    if parse:
+        report.parse_warnings = _group_parse_warnings(workspaces, profile.environment, runlog, inputs, baseline)
     if not made:
         report.finalize(f"FAILED at {output.failed}")
         report.last_lines = list(output.last_lines)
@@ -409,14 +439,17 @@ def _make_release(workspaces: Workspaces, args: argparse.Namespace, runlog: RunL
 
 
 def _group_parse_warnings(
-    workspaces: Workspaces, profile: Profile, runlog: RunLogger, inputs: RunInputs
+    workspaces: Workspaces, environment: str, runlog: RunLogger, inputs: RunInputs, baseline: Path | None
 ) -> parse_warnings.ParseWarnings | None:
-    """New is what production's last parse did not say, in every environment."""
+    """Also when the parse was reused: then of the log that it left where it ran."""
+    log = next((log for stage, log in runlog.stage_logs if stage == "parse"), workspaces.parse_log(environment))
+    if log is None:
+        return None
     tool = [sys.executable, str(APPS_DIR / "parser" / "tools" / "warning_report.py")]
-    tool += ["--logs-root", str(workspaces.logs_dir / "production")]
-    tool += ["--export-dir", str(workspaces.workspace_dir(profile.environment) / "export")]
+    tool += ["--baseline", str(baseline)] if baseline else ["--no-baseline"]
+    tool += ["--export-dir", str(workspaces.workspace_dir(environment) / "export")]
     tool += ["--version", DataRelease.parse(inputs.release).game_version]
-    return parse_warnings.group(tool, runlog.run_dir, {**os.environ, "WRF_ROOT": str(workspaces.root)})
+    return parse_warnings.group(tool, log, runlog.run_dir, {**os.environ, "WRF_ROOT": str(workspaces.root)})
 
 
 def _store_state(workspaces: Workspaces, profile: Profile) -> None:
