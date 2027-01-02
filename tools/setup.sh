@@ -3,7 +3,7 @@
 #
 #   tools/setup.sh [app ...]
 #
-# Apps: exporter parser orchestrator bot site (default: all). Every step is
+# Apps: exporter mapper parser orchestrator bot site (default: all). Every step is
 # idempotent, so it is also how to refresh a checkout after a pull. Run it as the
 # user who owns the checkout; it never needs root.
 #
@@ -26,7 +26,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPOS_DIR="${REPOS_DIR:-/srv/dev/repos}"
 DATA_DIR="$REPOS_DIR/WRFrontiersDB-Data"
-ALL="exporter parser orchestrator bot site"
+ALL="exporter mapper parser orchestrator bot site"
 
 stop() { echo "STOP: $*" >&2; exit 1; }
 apps="${*:-$ALL}"

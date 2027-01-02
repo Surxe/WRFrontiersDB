@@ -51,7 +51,7 @@ and a **weekly discount announcement**.
 | Part | Where the code is | Runs | ADR |
 |---|---|---|---|
 | Exporter | `apps/exporter` | pipeline stages (download, export), on patch days | 0016 |
-| Mapper | `apps/mapper`; inside `apps/exporter` until phase 2 | pipeline stage, when the game changes | 0016, 0027 |
+| Mapper | `apps/mapper` | pipeline stage, when the game changes; until the cutover the Exporter calls it | 0016, 0027 |
 | CUE4Parse export tool (C#) | `apps/cue4parse` from phase 6; until then a release of `WRFrontiersDB-CUE4Parse` | run by the export stage | 0027 |
 | Parser | `apps/parser` | pipeline stage | 0011, 0016 |
 | Image conversion | `apps/textures` | pipeline stage | 0020 |

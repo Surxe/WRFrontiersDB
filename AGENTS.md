@@ -11,6 +11,7 @@ beside it; edit only the latter. Skills are in `.claude/skills/`, for every app.
 | Path                   | What it is                                                                      |
 | ---------------------- | ------------------------------------------------------------------------------- |
 | `apps/exporter`        | Downloads the game and exports its files to JSON, meshes and maps               |
+| `apps/mapper`          | Launches the game once to write the mapping file the export needs               |
 | `apps/parser`          | Turns the export into the objects the Data repository publishes                 |
 | `apps/orchestrator`    | Runs the pipeline on the server, patch day included (`PATCH_DAY.md`)            |
 | `apps/db-build`        | Builds the SQLite database of a data release; not used yet                      |

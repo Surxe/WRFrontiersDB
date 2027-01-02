@@ -6,7 +6,6 @@ import unittest
 from pathlib import Path
 
 from wrfdb_exporter import dependency_manager, paths
-from wrfdb_exporter.mapper import ue4ss_deployer
 
 APP_DIR = Path(__file__).resolve().parents[1]
 
@@ -19,7 +18,7 @@ class TestPaths(unittest.TestCase):
         self.assertEqual(
             dependency_manager.BATCH_EXPORT_DIR, APP_DIR / "src" / "batch_export" / "WRFrontiersDB-CUE4Parse"
         )
-        self.assertEqual(ue4ss_deployer._STAGED_DIR, APP_DIR / "src" / "mapper" / "ue4ss")
+        self.assertEqual(paths.UE4SS_DIR, APP_DIR / "src" / "mapper" / "ue4ss")
         self.assertEqual(paths.LOGS_DIR, APP_DIR / "logs")
 
     def test_runs_as_a_module(self):
