@@ -46,6 +46,10 @@
  *   details   1 turns on key H, the developer details: every value with
  *             its source, and the aim marker. Off by default: H does
  *             nothing.
+ *   ram       1 fits the invented Ram ability (key Q) and puts dummies on the
+ *             map: a throwaway prototype, not the game's (ram/). Helios also
+ *             gets the larger ram body.
+ *   cinematic demo plays the checked-in ram run on load (implies ram=1).
  *   record    1 starts the run recorder once loaded (key C starts and stops
  *             it; run_recorder.ts): each recording begins a new attempt at
  *             the spawn pin in use and is saved as a JSON download.
@@ -95,6 +99,10 @@ export interface DriveOptions {
   details: boolean;
   /** Start the run recorder once loaded. */
   record: boolean;
+  /** The ram bot prototype (ram/). */
+  ram: boolean;
+  /** Play the checked-in ram run once loaded. */
+  cinematicDemo: boolean;
 }
 
 /** Degrees of view turn per mouse count per percent of the game's camera
@@ -178,8 +186,16 @@ function fuelOption(params: URLSearchParams): boolean {
   throw bad('fuel', value, 'expected full');
 }
 
+function cinematicOption(params: URLSearchParams): boolean {
+  const value = raw(params, 'cinematic');
+  if (value === null) return false;
+  if (value === 'demo') return true;
+  throw bad('cinematic', value, 'expected demo');
+}
+
 /** The options a /maps query asks for; throws on a malformed value. */
 export function readDriveOptions(params: URLSearchParams): DriveOptions {
+  const cinematicDemo = cinematicOption(params);
   return {
     chassis: raw(params, 'chassis'),
     torso: raw(params, 'torso'),
@@ -198,6 +214,8 @@ export function readDriveOptions(params: URLSearchParams): DriveOptions {
     legs: flag(params, 'legs'),
     details: flag(params, 'details'),
     record: flag(params, 'record'),
+    ram: flag(params, 'ram') || cinematicDemo,
+    cinematicDemo,
   };
 }
 
