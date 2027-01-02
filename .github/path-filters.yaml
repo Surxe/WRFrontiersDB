@@ -67,6 +67,7 @@ build-codes:
 
 common:
   - *python
+  - 'deploy/*/settings.env'   # checked as profiles
   - 'packages/common/**'
   - 'packages/models/**'
 

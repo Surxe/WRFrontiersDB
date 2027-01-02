@@ -6,6 +6,7 @@ pipeline use it yet; the others switch to it during the migration (`docs/migrati
 | Module              | What it does                                                                        |
 | ------------------- | ----------------------------------------------------------------------------------- |
 | `settings`          | One settings class per concern; secrets come from files, never from the environment |
+| `profiles`          | Where an environment's outputs go, and the check that they are its own              |
 | `state`             | Reads and writes the state snapshots                                                |
 | `storage`           | Files in a folder or a bucket, never overwritten (needs the extra `storage`)        |
 | `database`          | Opens a release's database, and refuses an unfinished or mismatched one             |
@@ -48,12 +49,12 @@ logger.add(RedactedStream(sys.stderr))
 | `GUILD_IDS` | DiscordSettings: Servers to register the commands in, comma-separated; none means everywhere | none | bot |
 | `SMTP_HOST` | RunReportSettings: Mail server | `smtp.gmail.com` | pipeline |
 | `SMTP_PORT` | RunReportSettings: Its port (587 is STARTTLS) | `587` | pipeline |
+| `DATABASES_STORE` | DestinationSettings: The environment's private store of databases and state snapshots | required | pipeline |
+| `ASSETS_STORE` | DestinationSettings: The environment's public store of images, models and maps | required | pipeline |
+| `PRODUCTION_DATABASES_STORE` | DestinationSettings: Production's private store, which staging and dev read; required there | none | pipeline |
 | `STORAGE_ENDPOINT` | AssetStorageSettings: S3 address of the storage account | required | pipeline |
-| `ASSETS_BUCKET` | AssetStorageSettings: The environment's bucket of public assets | required | pipeline |
 | `STORAGE_ENDPOINT` | DatabaseStorageSettings: S3 address of the storage account | required | pipeline |
-| `DATABASES_BUCKET` | DatabaseStorageSettings: The environment's private bucket | required | pipeline |
 | `STORAGE_ENDPOINT` | ProductionStateSettings: S3 address of the storage account | required | pipeline |
-| `PRODUCTION_DATABASES_BUCKET` | ProductionStateSettings: Production's private bucket | required | pipeline |
 
 <!-- /settings -->
 

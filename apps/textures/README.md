@@ -8,7 +8,8 @@ is no bucket until phase 3.
 uv sync --all-packages --all-extras   # once, at the root
 .venv/bin/python -m wrfdb_textures convert \
     --parsed <the Parser's OUTPUT_DIR> --textures <its TEXTURE_OUTPUT_DIR> --out <folder>
-.venv/bin/python -m wrfdb_textures upload --assets <folder>
+set -a; . deploy/dev/settings.env; set +a   # where the files go
+.venv/bin/python -m wrfdb_textures upload --assets <folder> --root "$WRF_ROOT" --profile dev
 ```
 
 The Parser must have run with the models and the maps.
@@ -28,9 +29,11 @@ The Parser must have run with the models and the maps.
   versions of the game.
 - `Models/`, `Maps/` and `Rigs/` are copied unchanged.
 
-**`upload`** sends the files whose names the bucket does not hold. It overwrites and deletes
-nothing, so a stopped upload is finished by running it again. Its settings are
-`AssetStorageSettings` in `packages/common`.
+**`upload`** sends the files whose names the environment's store does not hold. It overwrites and
+deletes nothing, so a stopped upload is finished by running it again. The store is `ASSETS_STORE` in
+`deploy/<profile>/settings.env`: a folder, or a bucket, which needs the secrets of
+`AssetStorageSettings` (`packages/common`). It stops at once when a destination there is not the
+profile's own (ADR-0008, G-0008-10).
 
 The names are made by `assets.py` in `packages/models`, for every app.
 

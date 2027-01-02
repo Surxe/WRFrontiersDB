@@ -127,8 +127,8 @@ staging database that the pull request names ([ADR-0028](adr/0028-ci-staging-dat
 No data is checked into the repository.
 
 Staging and production share one guest, one stage cache and one lock, so their
-pipelines never run at the same time ([ADR-0008](adr/0008-environments.md)). Whether a
-separate "dev" environment exists on the server is open (ADR-0008, G-0008-1).
+pipelines never run at the same time ([ADR-0008](adr/0008-environments.md)). "Dev", a working
+copy on the server started by hand, writes only to its own folders (ADR-0008, G-0008-1).
 
 ## 6. Where each kind of data lives
 

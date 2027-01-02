@@ -1,5 +1,6 @@
 import contextlib
 import io
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,7 +9,7 @@ from unittest import mock
 from botocore.exceptions import EndpointConnectionError
 
 from wrfdb_textures import __main__ as command
-from wrfdb_textures.upload import UploadError, upload
+from wrfdb_textures.upload import AssetBucket, AssetFolder, UploadError, upload
 
 
 class FakeStorage:
@@ -50,7 +51,7 @@ class UploadCase(unittest.TestCase):
             file.write_text(name)
 
     def upload(self):
-        return upload(self.storage, "bucket", self.assets / "files")
+        return upload(AssetBucket(self.storage, "bucket"), self.assets / "files")
 
 
 class TestUpload(UploadCase):
@@ -78,19 +79,38 @@ class TestUpload(UploadCase):
         with self.assertRaises(UploadError):
             self.upload()
 
+    def test_folder_gets_only_new_names(self):
+        self.write("textures/a.1.webp", "b.json")
+        store = AssetFolder(self.assets / "store")
+        self.assertEqual(upload(store, self.assets / "files").files, 2)
+        self.assertEqual((self.assets / "store" / "textures" / "a.1.webp").read_text(), "textures/a.1.webp")
+        (self.assets / "store" / ".c.png.partial").touch()
+        self.write("c.png")
+        done = upload(store, self.assets / "files")
+        self.assertEqual((done.files, done.held), (1, 2))
+
 
 class TestCommand(UploadCase):
     def setUp(self):
         super().setUp()
-        settings = mock.Mock(assets_bucket="bucket")
-        for target, value in (("AssetStorageSettings", lambda: settings), ("connect", lambda *_: self.storage)):
-            patcher = mock.patch.object(command, target, value)
+        stores = {
+            "DATABASES_STORE": "bucket:wrfdb-staging-databases",
+            "ASSETS_STORE": "bucket:wrfdb-staging-assets",
+            "PRODUCTION_DATABASES_STORE": "bucket:wrfdb-production-databases",
+        }
+        for patcher in (
+            mock.patch.object(command, "AssetStorageSettings", mock.Mock()),
+            mock.patch.object(command, "connect", lambda *_: self.storage),
+            mock.patch.dict(os.environ, stores),
+        ):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def run_command(self) -> tuple[int, str]:
+    def run_command(self, profile: str = "staging") -> tuple[int, str]:
         with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(out):
-            code = command.main(["upload", "--assets", str(self.assets)])
+            code = command.main(
+                ["upload", "--assets", str(self.assets), "--root", str(self.assets), "--profile", profile]
+            )
         return code, out.getvalue()
 
     def test_unfinished_conversion_is_not_uploaded(self):
@@ -106,6 +126,21 @@ class TestCommand(UploadCase):
         self.assertEqual(self.run_command()[0], 1)
         self.storage.fails = False
         self.assertEqual(self.run_command()[0], 0)
+
+    def test_another_environments_bucket_is_refused(self):
+        self.write("a.png")
+        (self.assets / "assets.json").write_text("{}")
+        code, text = self.run_command("production")
+        self.assertEqual((code, self.storage.held), (1, {}))
+        self.assertIn("but production's is", text)
+
+    def test_folder_needs_no_credentials(self):
+        self.write("a.png")
+        (self.assets / "assets.json").write_text("{}")
+        os.environ.update(DATABASES_STORE="folder:databases/dev", ASSETS_STORE="folder:assets/dev")
+        self.assertEqual(self.run_command("dev")[0], 0)
+        self.assertTrue((self.assets / "assets" / "dev" / "a.png").is_file())
+        self.assertEqual(self.storage.held, {})
 
 
 if __name__ == "__main__":

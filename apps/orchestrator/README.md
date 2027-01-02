@@ -39,25 +39,29 @@ one lock: a second run waits.
 
 ```bash
 uv sync --all-packages --all-extras   # once, at the root: the stages need every app
-.venv/bin/python -m wrfdb_orchestrator.workspace run --root "$WRF_ROOT" --name dev \
+set -a; . deploy/dev/settings.env; set +a   # where the outputs go
+.venv/bin/python -m wrfdb_orchestrator.workspace run --root "$WRF_ROOT" --profile dev \
     --game-version 2026-12-22 --manifest-id <id> --buildid <id> --patch-utc 2026-12-22T14:59:36Z \
     --code-version "$(git rev-parse HEAD)"
-.venv/bin/python -m wrfdb_orchestrator.workspace store-state --root "$WRF_ROOT" --name dev
+.venv/bin/python -m wrfdb_orchestrator.workspace store-state --root "$WRF_ROOT" --profile dev
 .venv/bin/python -m wrfdb_orchestrator.workspace clean --root "$WRF_ROOT"   # empties the cache of what nothing uses
 ```
 
+- **Where the outputs go** is in `deploy/<profile>/settings.env`. `run` and `store-state` stop before
+  they write anything when one of those destinations is not the profile's own, by its name
+  (ADR-0008, G-0008-10): a folder ends in `databases/<profile>` or `assets/<profile>`, a bucket is
+  `wrfdb-<profile>-databases` or `wrfdb-<profile>-assets`. Dev never writes to a bucket.
 - A run starts from **production's latest state snapshot**, in every environment, and stops before
   it writes anything when there is none or it cannot be read (ADR-0012). It takes the next free
-  number of the game version as its release id; outside production the id ends in `-staging`.
+  number of the game version as its release id; in staging and dev the id ends in `-staging` or `-dev`.
   For a trial, give it another snapshot with `--state`, or an id with `--release`.
 - `store-state` stores the snapshot that the last run made, in the environment's own storage. It is a
   step of its own because it comes after the checks and the Site build (ADR-0014); it does not look at
   the checks itself. It refuses when production's latest snapshot is no longer the one the run started
   from: run again. Production's latest three are also kept in `<WRF_ROOT>/state-copies`.
-- Storage is a folder, `<WRF_ROOT>/databases/<environment>` with `state/` and `dbs/releases/`, until
-  there are buckets (phase 3). To start, copy the state import's snapshot into
-  `databases/production/state/`. `--storage bucket` uses object storage, with the settings
-  `DatabaseStorageSettings` and `ProductionStateSettings` of `packages/common`.
+- The databases' store holds `state/` and `dbs/releases/`. It is a folder until there are buckets
+  (phase 3). To start, copy the state import's snapshot into `databases/production/state/`. Buckets
+  need the secrets of `DatabaseStorageSettings` and `ProductionStateSettings` (`packages/common`).
 - `--force <stage>` runs a stage again although nothing changed. If that was needed because an
   input is not declared, declare it, and raise the stage's number under `again` in `params.yaml`.
 - A stage gets none of the caller's environment variables except those in `PASSED_ON`
