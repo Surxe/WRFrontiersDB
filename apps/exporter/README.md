@@ -29,8 +29,25 @@ launches it under Proton, which needs a one-time [Linux setup](#linux-setup).
 - Runs `run_depot_downloader` to download/update the latest War Robots Frontiers game version from Steam
 - Download is saved at `STEAM_GAME_DOWNLOAD_DIR`
 - Supports downloading specific manifest versions or latest version
-- Uses Steam credentials for authentication
+- Logs in with the saved Steam login, or with the password (see [Steam login](#steam-login))
 - Manifest id (if downloaded latest via `MANIFEST_ID`=`latest`) is saved to `STEAM_GAME_DOWNLOAD_DIR`/manifest.txt
+
+#### Steam login
+DepotDownloader saves its login after the first one, and uses it while Steam accepts it. When there
+is none, or Steam rejects it, the Exporter writes `STEAM_PASSWORD` to DepotDownloader's standard
+input. The password is never on a command line or in a log.
+
+If Steam asks for Steam Guard (a code, or an approval in the phone app), the run stops and says so.
+Then log in once by hand, as the user that runs the Exporter and with the same DepotDownloader,
+since the saved login belongs to that user and that path. It asks for the password and the code:
+
+```bash
+apps/exporter/src/steam/DepotDownloader/DepotDownloader -app 1491000 -depot 1491005 \
+  -username <username> -remember-password -manifest-only -dir "$(mktemp -d)"
+```
+
+The saved login is as secret as the password. It is `account.config`, somewhere under
+`~/.local/share/IsolatedStorage/`.
 
 ### 3. Mapper Generation
 Runs [`apps/mapper`](../mapper/README.md): it launches WRF's `Shipping.exe` from the downloaded
@@ -169,9 +186,9 @@ Copy `.env.example` to `.env` and configure the following parameters, unless the
   - Command line: `--steam-username`
   - Depends on: `SHOULD_DOWNLOAD_STEAM_GAME`
 
-* **STEAM_PASSWORD** - Steam password for authentication.
+* **STEAM_PASSWORD** - Steam password. Used when there is no saved login or Steam rejects it, so an unattended run needs it. Set it in the environment or .env: an argument is visible to every user of the machine.
   - Example: `"example_password"`
-  - Default: None - required when SHOULD_DOWNLOAD_STEAM_GAME is True
+  - Default: `""` (empty)
   - Command line: `--steam-password`
   - Depends on: `SHOULD_DOWNLOAD_STEAM_GAME`
 
@@ -271,7 +288,7 @@ Copy `.env.example` to `.env` and configure the following parameters, unless the
 
 1. **Steam Authentication Fails**
    - Verify your Steam username and password are correct
-   - Check that Steam Guard is not blocking the login
+   - If the run stopped because Steam asks for Steam Guard, log in once by hand (see [Steam login](#steam-login))
    - Ensure DepotDownloader has the latest version
 
 2. **Path Not Found Errors**

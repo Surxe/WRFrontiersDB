@@ -222,6 +222,23 @@ type it. To verify at implementation: that DepotDownloader takes the password th
 If Steam asks for a Steam Guard code on a new login, the run stops and reports it; that
 step cannot be automated.
 
+**Done 2027-01-01** in the Exporter. DepotDownloader 3.4.0 reads the password from standard
+input when it has no saved login. When Steam rejects the saved login, DepotDownloader deletes
+it and stops, so the Exporter starts it a second time. This was read in its source and tested
+with a stand-in; the first real login with it is still to be seen.
+
+The saved login is `account.config`, in .NET's isolated storage:
+`~/.local/share/IsolatedStorage/<random>/<random>/Url.<hash>/AssemFiles/`. The two random
+names are made on first use and the hash depends on the path of DepotDownloader's binary.
+For the container (phase 3) this means:
+
+- the volume is mounted at `~/.local/share/IsolatedStorage` as a whole, and holds nothing
+  else. On the guest it is the folder next to the secrets that ADR-0023 (G-0023-5) names;
+- the binary has the same path in every image version, or the saved login is not found;
+- the mounted folder has mode 0700 and belongs to the user the pipeline runs as, which has to
+  write in it. DepotDownloader itself creates the file readable by everyone;
+- the update probe uses the same volume and the same binary path.
+
 ### G-0022-3. File permissions for secrets inside containers
 
 - **Kind:** design
@@ -373,6 +390,22 @@ Split from G-0022-1 on 2026-12-11. A second agent harness runs on these machines
 guard covers only the first. A quick search of its guide found no equivalent of a hook
 that can refuse a command; its source and plugin interface were not read. If it has none,
 the choice is to accept the gap or to keep that harness off the server.
+
+### G-0022-11. An expired Steam login stops the update probe
+
+- **Kind:** decision
+- **Needed by:** phase 3
+
+Found on 2027-01-01 in DepotDownloader's source: a saved login is written only by a login
+with the password, and using it does not renew it. The update probe uses only the saved
+login (`apps/orchestrator/src/wrfdb_orchestrator/probe.py`). So when it expires, the probe is
+likely the first to meet that: DepotDownloader deletes it, every later probe fails, no patch
+is detected, and the download that would supply the password never starts. G-0022-2 wants no
+one to be needed here. This was already so before the password left the command line.
+
+**Recommendation:** the probe supplies the password the same way the Exporter does, through
+the same code. Until then, a failing probe is repaired by any Exporter run that downloads, or
+by a login by hand (`apps/exporter/README.md`, "Steam login").
 
 ## References
 

@@ -65,13 +65,11 @@ class TestDepotDownloaderProcesses(unittest.TestCase):
                 depot.depot_id,
                 "-manifest",
                 manifest_id,
-                "-username",
-                self.steam_username,
-                "-password",
-                self.steam_password,
-                "-remember-password",
                 "-dir",
                 self.wrf_dir,
+                "-username",
+                self.steam_username,
+                "-remember-password",
             ]
 
             self.assertEqual(call_args, expected_options)
@@ -112,15 +110,13 @@ class TestDepotDownloaderProcesses(unittest.TestCase):
             depot.app_id,
             "-depot",
             depot.depot_id,
-            "-username",
-            self.steam_username,
-            "-password",
-            self.steam_password,
-            "-remember-password",
             "-dir",
             temp_dir,
             "-manifest-only",
             "-validate",
+            "-username",
+            self.steam_username,
+            "-remember-password",
         ]
 
         self.assertEqual(call_args, expected_options)
@@ -262,12 +258,9 @@ class TestDepotDownloaderProcesses(unittest.TestCase):
         # Verify run_process was called and options include special characters
         call_args = mock_run_process.call_args[0][0]
 
-        # Find username and password in the options
-        username_idx = call_args.index("-username")
-        password_idx = call_args.index("-password")
-
-        self.assertEqual(call_args[username_idx + 1], special_username)
-        self.assertEqual(call_args[password_idx + 1], special_password)
+        self.assertEqual(call_args[call_args.index("-username") + 1], special_username)
+        self.assertEqual(mock_run_process.call_args[1]["stdin_line"], special_password)
+        self.assertNotIn(special_password, call_args)
 
 
 if __name__ == "__main__":

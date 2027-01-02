@@ -71,39 +71,14 @@ class TestDepotDownloader(unittest.TestCase):
 
         self.assertIn("Is DepotDownloader installed?", str(context.exception))
 
-    @patch("os.path.exists")
-    def test_init_missing_username(self, mock_exists):
-        """Test DepotDownloader initialization with missing username."""
-        mock_exists.return_value = True
-
-        with self.assertRaises(Exception) as context:
-            DepotDownloader(
-                wrf_dir=self.wrf_dir, steam_username="", steam_password=self.steam_password, force=self.force
-            )
-
-        self.assertIn("Steam username and password are required", str(context.exception))
-
-    @patch("os.path.exists")
-    def test_init_missing_password(self, mock_exists):
-        """Test DepotDownloader initialization with missing password."""
-        mock_exists.return_value = True
-
-        with self.assertRaises(Exception) as context:
-            DepotDownloader(
-                wrf_dir=self.wrf_dir, steam_username=self.steam_username, steam_password="", force=self.force
-            )
-
-        self.assertIn("Steam username and password are required", str(context.exception))
-
-    @patch("os.path.exists")
-    def test_init_missing_both_credentials(self, mock_exists):
-        """Test DepotDownloader initialization with missing both username and password."""
-        mock_exists.return_value = True
-
-        with self.assertRaises(Exception) as context:
-            DepotDownloader(wrf_dir=self.wrf_dir, steam_username=None, steam_password=None, force=self.force)
-
-        self.assertIn("Steam username and password are required", str(context.exception))
+    @patch("os.path.exists", return_value=True)
+    def test_run_already_downloaded_needs_no_credentials(self, mock_exists):
+        """Nothing to download: no login, so no credentials."""
+        Path(self.wrf_dir, "manifest.txt").write_text("123")
+        depot = DepotDownloader(wrf_dir=self.wrf_dir, steam_username=None, steam_password=None, force=False)
+        with patch.object(src_run_depot_downloader, "run_process") as mock_run_process:
+            self.assertTrue(depot.run("123"))
+        mock_run_process.assert_not_called()
 
     @patch("os.path.exists")
     def test_read_downloaded_manifest_id_file_exists(self, mock_exists):

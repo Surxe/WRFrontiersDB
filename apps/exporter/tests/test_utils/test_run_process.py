@@ -95,6 +95,36 @@ class TestRunProcess(unittest.TestCase):
             time.sleep(2)
             self.assertFalse(late.exists(), "the process went on after the timeout")
 
+    def test_timeout_during_a_prompt_without_a_line_end(self):
+        code = "import time; print('Code: ', end='', flush=True); time.sleep(30)"
+        started = time.monotonic()
+        with self.assertRaises(Exception) as caught:
+            run_process(python(code), name="prompt", timeout=0.5)
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertIn("timed out after 0.5 seconds", str(caught.exception.args[1]))
+
+    def test_stdin_line_is_written_then_closed_and_not_logged(self):
+        code = "import sys; print(len(sys.stdin.readline())); print(repr(sys.stdin.readline()))"
+        run_process(python(code), name="in", stdin_line="s3cret")
+        self.assertEqual(self.logged(), ["[process: in] 7", "[process: in] ''"])
+
+    def test_empty_stdin_line_only_closes_the_input(self):
+        run_process(python("import sys; print(repr(sys.stdin.read()))"), name="in", stdin_line="")
+        self.assertEqual(self.logged(), ["[process: in] ''"])
+
+    def test_stdin_line_that_is_not_read(self):
+        with self.assertRaises(ProcessExitError) as caught:
+            run_process(["sh", "-c", "exec <&-; exit 3"], name="deaf", stdin_line="s3cret")
+        self.assertEqual(caught.exception.exit_code, 3)
+
+    def test_stop_on_stops_the_process(self):
+        code = "import time\nfor word in ('one', 'two', 'three'): print(word, flush=True)\ntime.sleep(30)"
+        started = time.monotonic()
+        with self.assertRaises(ProcessExitError):
+            run_process(python(code), name="stop", stop_on=lambda line: "two" in line)
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual(self.logged(), ["[process: stop] one", "[process: stop] two"])
+
     def test_background_returns_the_running_process(self):
         process = run_process(["sleep", "30"], name="bg", background=True)
         try:

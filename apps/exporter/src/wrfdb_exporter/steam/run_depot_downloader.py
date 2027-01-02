@@ -5,19 +5,41 @@ from loguru import logger
 from typing import Optional
 
 from wrfdb_exporter.paths import DEPOT_DOWNLOADER_DIR
-from wrfdb_exporter.utils import run_process
+from wrfdb_exporter.utils import ProcessExitError, run_process
 
 APP_ID = "1491000"  # war robots: frontier's app_id
 DEPOT_ID = "1491005"  # the big depot
 
 
+class SteamLoginError(Exception):
+    """DepotDownloader could not log in to Steam, and trying again by itself will not help."""
+
+
+class _LoginWatch:
+    """Reads in DepotDownloader's output (3.4.0) how the login went."""
+
+    def __init__(self, has_password: bool) -> None:
+        self.has_password = has_password
+        self.saved_login_rejected = False
+        self.guard_asked = False
+        self.password_missing = False
+
+    def must_stop(self, line: str) -> bool:
+        if "Access token was rejected" in line:
+            self.saved_login_rejected = True
+        # Stop at once: it may wait for an approval in the phone app, or ask again and again
+        if "steam guard" in line.lower():
+            self.guard_asked = True
+        if not self.has_password and line.startswith("Enter account password"):
+            self.password_missing = True
+        return self.guard_asked or self.password_missing
+
+
 class DepotDownloader:
-    def __init__(self, wrf_dir: str, steam_username: str, steam_password: str, force: bool) -> None:
+    def __init__(self, wrf_dir: str, steam_username: str | None, steam_password: str | None, force: bool) -> None:
         self.depot_downloader_cmd_path = str(DEPOT_DOWNLOADER_DIR / "DepotDownloader")
         if not os.path.exists(self.depot_downloader_cmd_path):
             raise Exception("Is DepotDownloader installed? Run dependency_manager.py")
-        if not steam_username or not steam_password:
-            raise Exception("Steam username and password are required")
 
         self.app_id = APP_ID
         self.depot_id = DEPOT_ID
@@ -50,6 +72,41 @@ class DepotDownloader:
 
         return True
 
+    def _run_logged_in(self, options: list[str], name: str) -> None:
+        """Runs DepotDownloader with the saved login, or with the password if there is none.
+
+        The password goes through standard input: a command line is readable by every user of
+        the machine. DepotDownloader reads it only when it has no saved login. When Steam
+        rejects the saved login, DepotDownloader deletes it and stops, so a second run asks
+        for the password (ADR-0022, G-0022-2).
+
+        Raises:
+            SteamLoginError: If a person has to act: Steam Guard, or no password.
+            ProcessExitError: If it failed in another way.
+        """
+        if not self.steam_username:
+            raise SteamLoginError("STEAM_USERNAME is required to download from Steam")
+        command = [*options, "-username", self.steam_username, "-remember-password"]
+
+        for is_retry in (False, True):
+            watch = _LoginWatch(has_password=bool(self.steam_password))
+            try:
+                run_process(command, name=name, stdin_line=self.steam_password or "", stop_on=watch.must_stop)
+                return
+            except ProcessExitError:
+                if watch.guard_asked:
+                    raise SteamLoginError(
+                        "Steam asks for Steam Guard, which cannot be automated. Log in once by hand: "
+                        "see 'Steam login' in apps/exporter/README.md"
+                    ) from None
+                if watch.password_missing:
+                    raise SteamLoginError(
+                        "There is no saved Steam login (or it expired), and STEAM_PASSWORD is not set"
+                    ) from None
+                if not watch.saved_login_rejected or is_retry:
+                    raise
+                logger.warning("Steam rejected the saved login; logging in with the password")
+
     def _download(self, manifest_id: str) -> None:
         logger.debug(f"Downloading game with manifest id {manifest_id}")
 
@@ -61,15 +118,10 @@ class DepotDownloader:
             self.depot_id,
             "-manifest",
             manifest_id,
-            "-username",
-            self.steam_username,
-            "-password",
-            self.steam_password,
-            "-remember-password",
             "-dir",
             self.wrf_dir,
         ]
-        run_process(subprocess_options, name="download-game-files")
+        self._run_logged_in(subprocess_options, name="download-game-files")
 
         # TODO, verify files are downloaded
 
@@ -91,17 +143,12 @@ class DepotDownloader:
             self.app_id,
             "-depot",
             self.depot_id,
-            "-username",
-            self.steam_username,
-            "-password",
-            self.steam_password,
-            "-remember-password",
             "-dir",
             temp_dir,
             "-manifest-only",
             "-validate",
         ]
-        run_process(subprocess_options, name="get-latest-manifest-id")
+        self._run_logged_in(subprocess_options, name="get-latest-manifest-id")
 
         manifest_id = None
         for filename in os.listdir(temp_dir):
