@@ -320,6 +320,13 @@ export const MATH_FUNCTIONS: FunctionTable = {
   FRigVMFunction_MathVectorMakeAbsolute: binary(add),
   FRigVMFunction_MathVectorSub: binary(sub),
   FRigVMFunction_MathVectorScale: binary(scale),
+  // Zero on every axis when it divides by 0 on one
+  // (RigVMFunction_MathVector.cpp).
+  FRigVMFunction_MathVectorDiv: binary((a: Vec3, b: Vec3) =>
+    [b.x, b.y, b.z].some((d) => Math.abs(d) <= 1e-8)
+      ? ZERO
+      : vec(a.x / b.x, a.y / b.y, a.z / b.z)
+  ),
   FRigVMFunction_MathVectorFloor: unary((v: Vec3) =>
     vec(f32(Math.floor(v.x)), f32(Math.floor(v.y)), f32(Math.floor(v.z)))
   ),

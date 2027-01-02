@@ -38,14 +38,17 @@ import { PilotTalents } from './pilot_talents';
 import type { TalentData } from '../data/pilot_talent';
 import type { TunedCharacterMovement } from './tuned_movement';
 import { MeshPose } from './mesh_pose/mesh_pose';
+import { WheelMeshPose } from './mesh_pose/wheel_response';
 import type { ChassisAnimSettings } from '../data/chassis_anim';
+import type { WheelAnimSettings } from '../data/wheel_anim';
 
 /** What the mesh pose needs (display only): the chassis animation values
- * and the model's `Pelvis` pivot. */
-export interface MeshPoseSetup {
-  settings: ChassisAnimSettings;
-  pivot: Vec3;
-}
+ * (a legged chassis's, or the monowheel's) and the model's `Pelvis`
+ * pivot. */
+export type MeshPoseSetup = { pivot: Vec3 } & (
+  | { settings: ChassisAnimSettings; wheel?: undefined }
+  | { wheel: WheelAnimSettings; settings?: undefined }
+);
 
 /** Where the fuel maximum comes from: the chassis's `FuelCapacity` at its
  * level (D29). */
@@ -95,7 +98,7 @@ export class RobotCharacter {
   /** The Repulsor gear (null: not fitted). */
   readonly repulsor: RepulsorAbility | null;
   /** The visible mesh's pose (null: no model to pose). */
-  readonly meshPose: MeshPose | null;
+  readonly meshPose: MeshPose | WheelMeshPose | null;
   /** The pilot's talents (none: no pilot, the MVP's robot). */
   readonly talents: PilotTalents;
   /** Runs at the start of `characterMovementUpdated`, before the abilities
@@ -164,11 +167,13 @@ export class RobotCharacter {
     if (this.repulsor)
       this.repulsor.onActivated = () => this.talents.gearActivated();
     movement.onMovementUpdated = (dt) => this.characterMovementUpdated(dt);
-    this.meshPose = meshPose
-      ? new MeshPose(movement, meshPose.settings, meshPose.pivot)
-      : null;
+    this.meshPose = !meshPose
+      ? null
+      : meshPose.wheel
+        ? new WheelMeshPose(movement, meshPose.wheel, meshPose.pivot, burst)
+        : new MeshPose(movement, meshPose.settings, meshPose.pivot);
     const pose = this.meshPose;
-    if (pose) {
+    if (pose instanceof MeshPose) {
       movement.onPhysicsRotation = (dt) => pose.afterRotation(dt);
       if (this.jetpack) this.jetpack.onJumpStarted = () => pose.jumpStarted();
       if (this.glide)

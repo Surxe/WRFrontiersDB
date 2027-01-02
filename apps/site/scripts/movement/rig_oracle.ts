@@ -12,6 +12,7 @@
  * --exports  holds the Exporter's CR_*_Chassis.json files
  *            (WRFrontiersDB-CUE4Parse) of the same patch as the
  *            WRFrontiersDB-Data checkout
+ * --only     one rig's id: the others' kept poses stay as they are
  *
  * UE runs the rigs rebuilt from the export; the port runs the same frames.
  * Any missing file, or a port further from UE than the test allows, stops
@@ -68,7 +69,7 @@ function writeJobs(exportDir: string, file: string): void {
       .filter((name) => /CR_[^/]*_Chassis\.json$/.test(name))
       .map((name) => [path.basename(name, '.json'), path.join(exportDir, name)])
   );
-  const rigs = onePerRig();
+  const rigs = wanted();
   const missing = rigs.filter(({ rigId }) => !exported.has(rigId));
   if (missing.length > 0)
     throw new Error(
@@ -172,7 +173,7 @@ function checkRig(
 
 /** Write ue_poses.json, unless the port is off on any rig. */
 function importPoses(out: string): void {
-  const checks = onePerRig().map(
+  const checks = wanted().map(
     (chassis) => [chassis.rigId, checkRig(chassis, out)] as const
   );
   const show = ({ position, rotation }: RigCheck) =>
@@ -190,9 +191,12 @@ function importPoses(out: string): void {
   fs.mkdirSync(path.dirname(UE_POSES), { recursive: true });
   fs.writeFileSync(
     UE_POSES,
-    JSON.stringify(
-      Object.fromEntries(checks.map(([id, { poses }]) => [id, poses]))
-    ) + '\n'
+    JSON.stringify({
+      ...(only
+        ? (JSON.parse(fs.readFileSync(UE_POSES, 'utf8')) as UePoses)
+        : {}),
+      ...Object.fromEntries(checks.map(([id, { poses }]) => [id, poses])),
+    }) + '\n'
   );
   const worst = (key: 'position' | 'rotation') =>
     Math.max(...checks.map(([, check]) => check[key]));
@@ -201,16 +205,24 @@ function importPoses(out: string): void {
   );
 }
 
-const { ue, project, exports } = parseArgs({
+/** The rigs to run: all, or --only's. */
+function wanted(): ReturnType<typeof onePerRig> {
+  const rigs = onePerRig().filter(({ rigId }) => !only || rigId === only);
+  if (rigs.length === 0) throw new Error(`no rig ${only}`);
+  return rigs;
+}
+
+const { ue, project, exports, only } = parseArgs({
   options: {
     ue: { type: 'string' },
     project: { type: 'string' },
     exports: { type: 'string' },
+    only: { type: 'string' },
   },
 }).values;
 if (!ue || !project || !exports)
   throw new Error(
-    'usage: rig_oracle.ts --ue <engine> --project <wrf-movement-ref> --exports <dir>'
+    'usage: rig_oracle.ts --ue <engine> --project <wrf-movement-ref> --exports <dir> [--only <rig>]'
   );
 const editor = existing(
   path.join(ue, 'Engine/Binaries/Linux/UnrealEditor-Cmd'),

@@ -151,7 +151,9 @@ exported tuning, every value kept with its source.
     slowdown), `movement_properties.ts` (the tier-blending provider),
     `mesh_pose/` (the visible mesh's pose relative to the capsule: the
     spring-damper, pelvis sway, tilt and jump dip; display only, never
-    read by movement).
+    read by movement). In it, `legs/` steps the legs and `wheels/` springs
+    the monowheel's wheels, and `rig/` runs the chassis's Control Rig on
+    what they give.
   - `data/`: loaders for `MovementType.json`, `CharacterModule.json`,
     UE's `FRichCurve` and the map collision export
     (`collision_file.ts`, `Maps/<Map>.collision.bin`, with part selection);
@@ -183,8 +185,8 @@ exported tuning, every value kept with its source.
   has `details=1`. It asks for frames only while the mouse is captured or
   the robot is still moving. `MapViewer` loads it on demand. The
   chassis list is the data's two-legged, four-legged and monowheel
-  chassis minus the Spider prototypes (`movement/data/chassis_list.ts`);
-  the monowheel (Helios) is drawn as its capsule. Spawns are the mode's spawn pins,
+  chassis minus the Spider prototypes (`movement/data/chassis_list.ts`).
+  Spawns are the mode's spawn pins,
   facing their yaw; maps without one (the firing range) start at the
   playable box's centre (`movement/start_point.ts`, labelled as a
   stand-in).

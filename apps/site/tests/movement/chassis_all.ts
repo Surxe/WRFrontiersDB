@@ -223,8 +223,6 @@ describe('Helios, the monowheel', () => {
         level,
         spawn: vec(0, 0, restingZ(0) + 50),
         spawnYaw: 90,
-        // No chassis_animation_ref: drive mode draws the capsule.
-        meshPose: false,
       });
       expect(session.abilities.map((a) => a.kind)).toEqual([
         'burst',
@@ -249,8 +247,8 @@ describe('Helios, the monowheel', () => {
     }
   });
 
-  it("the animation settings throw, which is drive mode's cue for the capsule", () => {
-    expect(() => chassisAnim(HELIOS)).toThrow(/no chassis_animation_ref/);
+  it('has no legs: its animation is the wheels (wheel_anim.ts)', () => {
+    expect(() => chassisAnim(HELIOS)).toThrow(/neither two legs nor four/);
   });
 });
 

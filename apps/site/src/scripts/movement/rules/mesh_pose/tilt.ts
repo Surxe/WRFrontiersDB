@@ -153,6 +153,29 @@ export function airLean(input: AirLeanInput): Tilt {
   };
 }
 
+/** `0x145584990` with nothing but a speed: the monowheel's lean on the
+ * ground, `most` at `fullSpeed`. */
+export function velocityLean(
+  forwardIn: Vec3,
+  velocity: Vec3,
+  fullSpeed: number,
+  most: Tilt
+): Tilt {
+  const forward = safeNormal(vec(forwardIn.x, forwardIn.y, 0));
+  const right = vec(-forward.y, forward.x, 0);
+  let s = vec(velocity.x / fullSpeed, velocity.y / fullSpeed, 0);
+  const length = Math.sqrt(dot(s, s));
+  if (length > 0)
+    s = scale(
+      s,
+      softClamp(length, MESH_RESPONSE.tiltDampingStartRatio, 1) / length
+    );
+  return {
+    pitch: -dot(forward, s) * most.pitch,
+    roll: dot(right, s) * most.roll,
+  };
+}
+
 export const clampTilt = (t: Tilt, limit: Tilt): Tilt => ({
   pitch: Math.min(Math.max(t.pitch, -limit.pitch), limit.pitch),
   roll: Math.min(Math.max(t.roll, -limit.roll), limit.roll),

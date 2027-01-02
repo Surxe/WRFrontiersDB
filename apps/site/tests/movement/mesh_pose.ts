@@ -637,7 +637,7 @@ describe('the pivot and the chassis animation values (data)', () => {
     expect(twoLegged).toContain('BP_Module_Loki_Chassis.0');
     for (const id of twoLegged) expect(() => chassisAnim(id)).not.toThrow();
     expect(() => chassisAnim('BP_Module_Helios_Chassis.0')).toThrow(
-      /chassis_animation_ref/
+      /neither two legs nor four/
     );
   });
 

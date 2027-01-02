@@ -63,7 +63,7 @@ function stand(
 }
 
 describe('every rig against UE 5.4.4', () => {
-  it('covers the rig of every legged chassis', () => {
+  it('covers the rig of every drivable chassis', () => {
     const four = byRig.filter((c) => c.feet.length === 2);
     expect(four.map((c) => c.rigId).sort()).toEqual([
       'CR_Anansi_Chassis',
@@ -73,6 +73,7 @@ describe('every rig against UE 5.4.4', () => {
       'CR_Spire_Chassis',
     ]);
     expect(byRig.map((c) => c.rigId)).toContain('CR_Loki_Chassis');
+    expect(byRig.map((c) => c.rigId)).toContain('CR_Helios_Chassis');
     expect(Object.keys(uePoses).sort()).toEqual(
       byRig.map((c) => c.rigId).sort()
     );
@@ -159,7 +160,8 @@ describe('the feet', () => {
    * where the stepping puts them, in UE too.
    */
   it('rest at the foot bones, but for twelve rigs', () => {
-    const apart = byRig.flatMap((c) => {
+    const legged = byRig.filter((c) => c.feet.length > 0);
+    const apart = legged.flatMap((c) => {
       const foot = legRig(c).restBone(c.feet[0].left)!.Translation;
       const gap = distance(controlRest(c)[0].Translation, foot);
       return gap > 1 ? [[c.rigId, Math.round(gap)]] : [];
