@@ -224,8 +224,8 @@ step cannot be automated.
 
 **Done 2027-01-01** in the Exporter. DepotDownloader 3.4.0 reads the password from standard
 input when it has no saved login. When Steam rejects the saved login, DepotDownloader deletes
-it and stops, so the Exporter starts it a second time. This was read in its source and tested
-with a stand-in; the first real login with it is still to be seen.
+it and stops, so the Exporter starts it a second time. On the server, a download with
+the saved login and a login with the password both worked, the latter without Steam Guard.
 
 The saved login is `account.config`, in .NET's isolated storage:
 `~/.local/share/IsolatedStorage/<random>/<random>/Url.<hash>/AssemFiles/`. The two random
@@ -403,9 +403,11 @@ likely the first to meet that: DepotDownloader deletes it, every later probe fai
 is detected, and the download that would supply the password never starts. G-0022-2 wants no
 one to be needed here. This was already so before the password left the command line.
 
-**Recommendation:** the probe supplies the password the same way the Exporter does, through
-the same code. Until then, a failing probe is repaired by any Exporter run that downloads, or
-by a login by hand (`apps/exporter/README.md`, "Steam login").
+**Resolved 2027-01-01:** The probe also supplies the password, through standard input. Its
+code is its own, not the Exporter's: it runs every 20 minutes, so after a login with the
+password fails (a wrong password, or Steam Guard) it does not send the password again for
+6 hours. Repeated logins would get the account rate-limited. A login by hand
+(`apps/exporter/README.md`, "Steam login") ends that at the next probe.
 
 ## References
 

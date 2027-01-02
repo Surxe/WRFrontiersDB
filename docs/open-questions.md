@@ -20,13 +20,13 @@ A gap is in one of three states:
   note);
 - **resolved**: settled by the maintainer.
 
-Open: 45. Defaulted: 84. Resolved: 90.
+Open: 44. Defaulted: 84. Resolved: 91.
 
 ## Counts
 
 | Kind | Open | Defaulted |
 |---|---|---|
-| decision | 4 | 31 |
+| decision | 3 | 31 |
 | verification | 25 | 0 |
 | design | 5 | 53 |
 | action | 11 | 0 |
@@ -166,7 +166,6 @@ Open: 45. Defaulted: 84. Resolved: 90.
 |---|---|---|---|
 | [G-0022-1](adr/0022-secrets-and-agent-access.md) | action | phase 0 | The guard does not exist yet |
 | [G-0022-10](adr/0022-secrets-and-agent-access.md) | verification | with G-0022-1 | A guard for the second agent harness |
-| [G-0022-11](adr/0022-secrets-and-agent-access.md) | decision | phase 3 | An expired Steam login stops the update probe |
 
 ### ADR-0023: Backups and recovery
 
@@ -362,6 +361,7 @@ note under each gap says what was adopted.
 | [G-0022-7](adr/0022-secrets-and-agent-access.md) | 2026-10-30 | Rotation |
 | [G-0022-8](adr/0022-secrets-and-agent-access.md) | 2026-12-31 | What the log filter cannot catch |
 | [G-0022-9](adr/0022-secrets-and-agent-access.md) | 2026-12-11 | Account security outside the machines |
+| [G-0022-11](adr/0022-secrets-and-agent-access.md) | 2027-01-01 | An expired Steam login stops the update probe |
 | [G-0023-2](adr/0023-backups-and-recovery.md) | 2026-12-11 | Secrets in an unencrypted dump |
 | [G-0023-3](adr/0023-backups-and-recovery.md) | 2026-12-11 | A backup that silently stops |
 | [G-0023-4](adr/0023-backups-and-recovery.md) | 2026-12-11 | The drill covers one failure, not the worst one |

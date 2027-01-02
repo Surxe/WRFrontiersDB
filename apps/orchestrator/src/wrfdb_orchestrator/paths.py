@@ -16,6 +16,6 @@ STATE_DIR = APP_DIR / "data"
 
 # The Exporter's DepotDownloader (SteamKit: websocket CMs, maintained upstream).
 # Its saved login token lives in IsolatedStorage keyed on the binary's path, so the
-# probe must run THIS binary -- the same one the patch-day export runs, whose
-# `-remember-password` login keeps that token fresh.
+# probe must run THIS binary -- the same one the patch-day export runs, so that either
+# one's login with the password serves both.
 DEPOT_DOWNLOADER = APPS_DIR / "exporter" / "src" / "steam" / "DepotDownloader" / "DepotDownloader"

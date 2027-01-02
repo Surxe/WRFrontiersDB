@@ -1,7 +1,8 @@
 """wrfdb_orchestrator.probe: the DepotDownloader manifest query and the state/hand-off logic.
 
 No network: DepotDownloader is replaced by a fake shell script whose behaviour is
-picked with $FAKE_DD (ok / hang / fail / prompt).
+picked with $FAKE_DD (ok / hang / fail / prompt / login, which has a saved login in files
+beside it and reads the password as DepotDownloader 3.4.0 does).
 
 Run: .venv/bin/python -m unittest discover -s tests -v
 """
@@ -24,14 +25,29 @@ GID = "822505689140754553"
 OLD_GID = "5201536607974914215"
 
 # Args arrive as: -app A -depot D -username U -remember-password -loginid N -manifest-only -dir DIR
+PASSWORD = "pass !@#$% word"
 FAKE_DD = f"""#!/bin/sh
+here=$(dirname "$0")
+echo "$*" >> "$here/calls"
 dir=""
 while [ $# -gt 0 ]; do [ "$1" = "-dir" ] && dir="$2"; shift; done
 case "$FAKE_DD" in
   hang) sleep 30 ;;
   fail) echo "Logging 'u' into Steam3... InvalidPassword"; exit 1 ;;
   prompt) read -r pw; echo "got password from stdin"; exit 1 ;;
-  ok) printf 'Content Manifest for Depot 1491005\\n\\nManifest ID / date     : {GID} / 12/17/2026 15:35:43\\n' \\
+  login)
+    if [ -e "$here/expired" ]; then
+      rm "$here/expired"; echo "Access token was rejected (Expired)."; exit 1
+    elif [ ! -e "$here/saved" ]; then
+      printf 'Enter account password for "u": '; read -r pw; echo
+      [ -e "$here/offline" ] && {{ echo "Could not connect to Steam after 10 tries"; exit 1; }}
+      [ "$pw" = '{PASSWORD}' ] || {{ echo "Failed to authenticate with Steam: InvalidPassword" >&2; exit 1; }}
+      [ -e "$here/guard" ] && {{ echo "STEAM GUARD! Use the Steam Mobile App to confirm your sign in..." >&2; exec sleep 30; }}
+      touch "$here/saved"
+    fi ;;
+esac
+case "$FAKE_DD" in
+  ok|login) printf 'Content Manifest for Depot 1491005\\n\\nManifest ID / date     : {GID} / 12/17/2026 15:35:43\\n' \\
         > "$dir/manifest_1491005_{GID}.txt" ;;
 esac
 """
@@ -49,6 +65,63 @@ class FakeDepotDownloaderMixin:
         patcher = mock.patch.dict(os.environ, {"FAKE_DD": behaviour})
         patcher.start()
         self.addCleanup(patcher.stop)
+
+
+class PasswordLoginTest(FakeDepotDownloaderMixin, unittest.TestCase):
+    """The saved login is missing or expired."""
+
+    def setUp(self):
+        super().setUp()
+        self.set_behaviour("login")
+        self.hold_file = self.tmp / "data" / "hold"
+
+    def query(self, password: str | None = PASSWORD, retries=3):
+        return probe.query_manifest(
+            "u", retries, 0, 1, depot_downloader=self.dd, password=password, hold_file=self.hold_file
+        )
+
+    def calls(self) -> list[str]:
+        return (self.tmp / "calls").read_text().splitlines()
+
+    def test_expired_login_is_renewed_with_the_password(self):
+        (self.tmp / "expired").touch()
+        self.assertEqual(self.query()["gid"], GID)
+        self.assertEqual(len(self.calls()), 2)
+        self.assertNotIn(PASSWORD, "".join(self.calls()))
+        self.assertEqual(self.query(password=None)["gid"], GID)  # the login it saved
+
+    def test_refused_password_is_sent_once_then_held(self):
+        with self.assertRaisesRegex(ProbeError, "by hand") as caught:
+            self.query(password="wrong one")
+        self.assertNotIn("wrong one", str(caught.exception))
+        self.assertEqual(len(self.calls()), 1)
+        with self.assertRaises(ProbeError):
+            self.query(retries=1)  # the right one now, but not sent yet
+        old = time.time() - probe.PASSWORD_HOLD_SECONDS - 1
+        os.utime(self.hold_file, (old, old))
+        self.assertEqual(self.query()["gid"], GID)
+        self.assertFalse(self.hold_file.exists())
+
+    def test_login_by_hand_ends_the_hold(self):
+        self.hold_file.parent.mkdir()
+        self.hold_file.touch()
+        (self.tmp / "saved").touch()
+        self.assertEqual(self.query()["gid"], GID)
+        self.assertFalse(self.hold_file.exists())
+
+    def test_steam_guard_in_the_phone_app_is_not_asked_again(self):
+        (self.tmp / "guard").touch()
+        with self.assertRaisesRegex(ProbeError, "Steam Guard"):
+            self.query()
+        self.assertEqual(len(self.calls()), 1)
+        self.assertTrue(self.hold_file.exists())
+
+    def test_no_connection_does_not_hold_the_password(self):
+        (self.tmp / "offline").touch()
+        with self.assertRaises(ProbeError):
+            self.query()
+        self.assertEqual(len(self.calls()), 3)
+        self.assertFalse(self.hold_file.exists())
 
 
 class QueryManifestTest(FakeDepotDownloaderMixin, unittest.TestCase):

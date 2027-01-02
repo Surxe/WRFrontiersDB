@@ -17,10 +17,15 @@ logon with ServiceUnavailable / TryAnotherCM; Steam's directory now offers only
 websocket CMs, which that unmaintained package can't speak). DepotDownloader is
 SteamKit-based (websockets) and the export already depends on it.
 
-Credentials: only STEAM_USERNAME. No password is passed: DepotDownloader reuses
-the login token that the patch-day export's `-remember-password` login saves (and
-refreshes) for this same binary. stdin is closed, so an expired token is a fast
-probe error, never a hang on a password prompt.
+Credentials: STEAM_USERNAME, and STEAM_PASSWORD for when the saved login has expired.
+DepotDownloader uses the login it saved for this same binary (the export's, or the
+probe's own). Using it does not renew it, and when Steam rejects it, DepotDownloader
+deletes it and stops; the next attempt then reads the password from stdin. Without the
+password here, an expired login would stop the probe, and with it the export that could
+renew the login (ADR-0022, G-0022-11). stdin is closed after the password, so a Steam
+Guard prompt is a probe error, never a hang. When Steam refuses the password or asks for
+Steam Guard, the probe does not send the password again for PASSWORD_HOLD_SECONDS:
+it runs every 20 minutes, and repeated logins would get the account rate-limited.
 
 This probe keeps its OWN state file (default: <repo>/data/update_probe_state.json).
 `timeupdated` there is when the probe first saw the current GID (~release time,
@@ -106,6 +111,9 @@ def _configure_logging() -> None:
 # kill the game download. Any fixed 32-bit value other than the default works.
 PROBE_LOGIN_ID = 0x57524650  # "WRFP"
 
+# How long the password is not sent again after a login with it failed.
+PASSWORD_HOLD_SECONDS = 6 * 60 * 60
+
 # manifest_<depot>_<gid>.txt line: "Manifest ID / date     : <gid> / 12/17/2026 15:35:43"
 _MANIFEST_LINE = re.compile(r"Manifest ID / date\s*:\s*(\d+)\s*/\s*(\S+ \S+)")
 
@@ -119,14 +127,43 @@ def _manifest_date_epoch(text: str) -> int | None:
     return int(dt.timestamp())
 
 
+def password_hold_file(state_path: Path) -> Path:
+    """Beside the state file; its modification time is when a login with the password failed."""
+    return state_path.parent / "steam_password_hold"
+
+
+def _password_held(hold_file: Path | None) -> bool:
+    try:
+        return hold_file is not None and time.time() - hold_file.stat().st_mtime < PASSWORD_HOLD_SECONDS
+    except FileNotFoundError:
+        return False
+
+
+def _password_login_failed(output: str) -> bool:
+    """Whether Steam refused the password or wants Steam Guard, from DepotDownloader's output (3.4.0).
+    Not a failure to connect, before which no password was sent."""
+    return "Enter account password" in output and (
+        "Failed to authenticate with Steam" in output or "steam guard" in output.lower()
+    )
+
+
 def query_manifest(
-    username: str, retries: int, delay: float, attempt_timeout: float, depot_downloader: Path = DEPOT_DOWNLOADER
+    username: str,
+    retries: int,
+    delay: float,
+    attempt_timeout: float,
+    depot_downloader: Path = DEPOT_DOWNLOADER,
+    *,
+    password: str | None = None,
+    hold_file: Path | None = None,
 ) -> dict:
     """Return {'gid', 'manifest_date'} for the public depot via DepotDownloader.
 
-    Runs `-manifest-only` as the Steam account (`username`), relying on the token
-    the Exporter's `-remember-password` login saved: no password is passed and
-    stdin is closed, so an expired token fails fast instead of prompting. Each
+    Runs `-manifest-only` as the Steam account (`username`) with the saved login.
+    `password` goes to stdin, which DepotDownloader reads only when it has no saved
+    login; an attempt that finds the saved login expired fails, and the next one uses
+    the password. If a login with the password fails, `hold_file` is written, no
+    attempt follows, and later calls leave the password out for a while. Each
     attempt is bounded by `attempt_timeout` seconds. Raises ProbeError if every
     attempt fails or no manifest file comes back.
 
@@ -137,6 +174,12 @@ def query_manifest(
         raise ProbeError("STEAM_USERNAME is not set")
     if not depot_downloader.exists():
         raise ProbeError(f"DepotDownloader not found at {depot_downloader} (install the Exporter's dependencies)")
+
+    if password and _password_held(hold_file):
+        logger.warning(
+            "a login with the password failed less than {:g} h ago; not sending it", PASSWORD_HOLD_SECONDS / 3600
+        )
+        password = None
 
     last_err: str | None = None
     for attempt in range(1, retries + 1):
@@ -156,31 +199,47 @@ def query_manifest(
                 "-dir",
                 tmp,
             ]
+            output = ""
             try:
                 proc = subprocess.run(
                     cmd,
                     cwd=depot_downloader.parent,
-                    stdin=subprocess.DEVNULL,
+                    input=f"{password}\n" if password else "",
                     capture_output=True,
                     text=True,
                     timeout=attempt_timeout,
                 )
+                output = proc.stdout + proc.stderr
                 files = sorted(Path(tmp).glob(f"manifest_{DEPOT_ID}_*.txt"))
                 if proc.returncode != 0 or not files:
-                    tail = " | ".join((proc.stdout + proc.stderr).strip().splitlines()[-3:])
+                    tail = " | ".join(output.strip().splitlines()[-3:])
                     raise ProbeError(f"DepotDownloader exited {proc.returncode} with no manifest: {tail}")
                 gid = files[0].stem.rsplit("_", 1)[-1]
                 m = _MANIFEST_LINE.search(files[0].read_text(encoding="utf-8", errors="replace"))
                 if not gid.isdigit() or (m and m.group(1) != gid):
                     raise ProbeError(f"unexpected manifest file {files[0].name}")
+                if hold_file is not None:
+                    hold_file.unlink(missing_ok=True)
                 return {"gid": gid, "manifest_date": _manifest_date_epoch(m.group(2)) if m else None}
-            except subprocess.TimeoutExpired:
+            except subprocess.TimeoutExpired as exc:
+                # bytes, even with text=True
+                output = b"".join(part for part in (exc.stdout, exc.stderr) if isinstance(part, bytes)).decode(
+                    errors="replace"
+                )
                 last_err = f"attempt timed out after {attempt_timeout:g}s"
             except ProbeError as exc:
                 last_err = str(exc)
             except OSError as exc:
                 last_err = repr(exc)
         logger.warning("manifest query attempt {}/{} failed: {}", attempt, retries, last_err)
+        if password and _password_login_failed(output):
+            if hold_file is not None:
+                hold_file.parent.mkdir(parents=True, exist_ok=True)
+                hold_file.touch()
+            raise ProbeError(
+                "Steam refused the login with the password, or asks for Steam Guard. Log in once by hand: "
+                f"see 'Steam login' in apps/exporter/README.md ({last_err})"
+            )
         if attempt < retries:
             time.sleep(delay)
 
@@ -269,14 +328,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--steam-username",
         default=os.environ.get("STEAM_USERNAME"),
-        help="Steam account whose saved DepotDownloader token is used (default: $STEAM_USERNAME)",
+        help="Steam account to log in as (default: $STEAM_USERNAME). Its password, for when the saved "
+        "DepotDownloader login has expired, is read from $STEAM_PASSWORD only",
     )
     args = parser.parse_args(argv)
 
     _configure_logging()
 
     try:
-        current = query_manifest(args.steam_username, args.retries, args.retry_delay, args.attempt_timeout)
+        current = query_manifest(
+            args.steam_username,
+            args.retries,
+            args.retry_delay,
+            args.attempt_timeout,
+            password=os.environ.get("STEAM_PASSWORD"),  # no argument for it: a command line is public
+            hold_file=password_hold_file(args.state),
+        )
     except ProbeError as exc:
         logger.error("probe failed, treating as no change (state untouched): {}", exc)
         emit({"event": "probe-error", "error": str(exc)})
