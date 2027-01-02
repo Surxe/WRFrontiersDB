@@ -6,17 +6,19 @@
  *   BP_Character's `MaxValue` (D29: measured in the firing range, F1; the
  *   native writer is unread).
  * - Starts full (`BeginPlay` `0x14567fe20`: `Value = MaxValue`).
- * - Regenerates a flat `RegenPerSecond` per second through its channel
- *   (pass-through: no talents or power-ups in the MVP) unless a regen
- *   blocker is held (`0x14568de30`). The Jump Jet holds one in Jump and Fly;
+ * - Regenerates a flat `RegenPerSecond` per second through its
+ *   `RegenPerSecondChannel` (the entry's `+0x10`; the talent Gas Guzzler)
+ *   unless a regen blocker is held (`0x14568de30`). The Jump Jet holds one in Jump and Fly;
  *   the dash (session 5) holds one too.
  * - Every add clamps to [0, MaxValue] (`0x14567cd90`); the native adds never
- *   change the maximum (`bAdjustMax` false at all 15 call sites).
+ *   change the maximum (`bAdjustMax` false at all 15 call sites); the talent
+ *   Superefficiency does.
  *
  * `FSGameplayResource`'s values are `float`s, so the arithmetic is float32.
  */
 import { f32 } from '../math/vec';
 import { Blockers } from './blockers';
+import { FloatChannel } from './stat_channel';
 
 const clamp = (x: number, lo: number, hi: number): number =>
   x < lo ? lo : x < hi ? x : hi;
@@ -26,9 +28,14 @@ export class GameplayResource {
   maxValue: number;
   readonly regenPerSecond: number;
   readonly regenBlockers = new Blockers();
+  /** `RegenPerSecondChannel`. */
+  readonly regenChannel = new FloatChannel();
+  /** The maximum a new robot starts with. */
+  private readonly capacity: number;
 
   constructor(maxValue: number, regenPerSecond: number) {
-    this.maxValue = f32(maxValue);
+    this.capacity = f32(maxValue);
+    this.maxValue = this.capacity;
     this.regenPerSecond = f32(regenPerSecond);
     this.value = this.maxValue;
   }
@@ -45,13 +52,15 @@ export class GameplayResource {
    * the update's time. */
   regenerate(deltaSeconds: number): void {
     if (this.regenBlockers.active) return;
-    const gain = f32(this.regenPerSecond * f32(deltaSeconds));
+    const rate = this.regenChannel.apply(this.regenPerSecond);
+    const gain = f32(rate * f32(deltaSeconds));
     this.value = f32(clamp(f32(this.value + gain), 0, this.maxValue));
   }
 
-  /** A new robot: full again, no blockers. */
+  /** A new robot: its own maximum, full, no blockers. */
   reset(): void {
     this.regenBlockers.clear();
+    this.maxValue = this.capacity;
     this.value = this.maxValue;
   }
 

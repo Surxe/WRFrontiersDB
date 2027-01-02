@@ -21,6 +21,8 @@
  * drive mode keeps the gear always ready (Ethan, 2026-12-07).
  */
 
+import { moduleMount, type AbilityMount } from './ability_mount';
+
 /** float32 rounding (data/ imports nothing else from movement/). */
 const f32 = Math.fround;
 
@@ -38,6 +40,8 @@ export interface RepulsorData {
   id: string;
   /** The module that mounts the gear, e.g. `DA_Module_Ability_Repulsor.1`. */
   moduleId: string;
+  /** Supply gear (Consumable), tagged Movement: what talents select by. */
+  mount: AbilityMount;
   level: number;
   maxLevel: number;
   /** The Blueprint's values, before the level scale. */
@@ -175,6 +179,7 @@ export function parseRepulsor(
   return {
     id,
     moduleId,
+    mount: moduleMount(raw),
     level: at,
     maxLevel,
     base,

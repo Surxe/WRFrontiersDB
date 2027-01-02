@@ -46,6 +46,7 @@ import {
 import type { VaultData } from '../../data/vault_ability';
 import type { GameplayResource } from '../fuel';
 import { lateralDrag } from '../lateral_drag';
+import { FloatChannel } from '../stat_channel';
 import type { TunedCharacterMovement } from '../tuned_movement';
 import { BaseAbility, type TransitionTable } from './base_ability';
 import { dashDirection } from './dash_direction';
@@ -59,7 +60,8 @@ export const VAULT_HOLDER = 'Pneumatic Vault';
  * counts 1.0 s (60 frames) on Kumo and Decker
  * (findings/4l-2-vault-2026-12-28.md 2.3), while the native `Cooldown`, the
  * ability scaler's and the data's are all 0. Ethan, 2026-12-28: use it
- * until the source is known, as for the dash (DASH_COOLDOWN_MEASURED).
+ * until the source is known, as for the dash (DASH_COOLDOWN_MEASURED), and
+ * as there without the cooldown channel.
  */
 export const VAULT_COOLDOWN_MEASURED = 1.0;
 
@@ -90,11 +92,15 @@ export class PneumaticVault extends BaseAbility {
   /** The last tick's push, cm/s^2 along `direction` (debug readout and
    * tests). */
   lastPush = 0;
+  override readonly usesDashCost = true;
+  protected override readonly cooldownMeasured = true;
 
   constructor(
     readonly movement: TunedCharacterMovement,
     private readonly fuel: GameplayResource,
-    readonly data: VaultData
+    readonly data: VaultData,
+    /** `DashCostChannel` (`ASCharacter+0xa58`). */
+    private readonly costChannel = new FloatChannel()
   ) {
     // InitialDuration is 0 and not stored: it only fires event 8 (no
     // transition here).
@@ -135,8 +141,9 @@ export class PneumaticVault extends BaseAbility {
     this.applyBrake(dt, v);
     this.applyPush(dt, v);
     this.applyPullDown(dt, v);
-    // DashCostChannel (`ASCharacter+0xa58`) passes the rate through.
-    const drain = f32(f32(this.data.fuelUsagePerSecond) * dt);
+    const drain = f32(
+      this.costChannel.apply(this.data.fuelUsagePerSecond) * dt
+    );
     this.fuel.add(-Math.min(this.fuel.value, drain));
   }
 
@@ -178,7 +185,7 @@ export class PneumaticVault extends BaseAbility {
     m.maxSpeed2D = null;
     this.direction = ZERO;
     // 0x145300730: Inactive waits for it.
-    this.cooldownRemaining = f32(this.cooldown);
+    this.startCooldown(this.cooldown);
   }
 
   /** Inactive's entry (`0x14532c710`) releases walking again: on a floor

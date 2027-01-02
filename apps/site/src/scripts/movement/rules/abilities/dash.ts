@@ -8,11 +8,13 @@
  * machine's tick, so the activation update already runs it):
  * 1. every action's tick (dash_action below), in data order;
  * 2. the lateral force (`0x145580290`, stock AddForce);
- * 3. the fuel drain `UsageFuelCost x min(1, dt / FuelConsumptionDuration)`;
+ * 3. the fuel drain `UsageFuelCost x min(1, dt / FuelConsumptionDuration)`,
+ *    the cost through the character's DashCostChannel;
  * 4. the input interrupt check (`0x1452fee90`);
  * 5. end (event 8) when interrupted or out of fuel.
  * Every update it refreshes "can dash" (`+0x499`): fuel at least
- * `MinimumDuration / FuelConsumptionDuration x UsageFuelCost`.
+ * `MinimumDuration / FuelConsumptionDuration x UsageFuelCost`, the cost
+ * through the same channel: a free dash (Free acceleration) needs none.
  *
  * On activation (`DoActivate` `0x1452ef390`) it records whether the robot
  * is on the ground and resets the actions; when the active state starts
@@ -37,6 +39,7 @@ import { rotatorRotateVector, vectorRotation } from '../../math/ue_rotation';
 import type { DashAction, DashData } from '../../data/dash_ability';
 import type { GameplayResource } from '../fuel';
 import { lateralDrag } from '../lateral_drag';
+import { FloatChannel } from '../stat_channel';
 import type { TunedCharacterMovement } from '../tuned_movement';
 import { BaseAbility } from './base_ability';
 import { dashDirection } from './dash_direction';
@@ -45,6 +48,8 @@ import { dashDirection } from './dash_direction';
  * The dash cooldown used, s: the HUD's 72 frames (1.2 s) on Loki and Tyr, with
  * and without the talent Gearhead (findings/techs-windows-2026-12-04.md), in
  * place of the data's 1.5 s (`DashData.cooldown`, kept for the readout).
+ * Gearhead's Blueprint does write this ability's CooldownChannel, so the
+ * measured value is used as it is, without the channel.
  * Ethan, 2026-12-04: use 1.2 s until the source is known (perhaps server code
  * overriding it); a known gap.
  */
@@ -193,14 +198,23 @@ export class DashAbility extends BaseAbility {
   /** The last lateral force request (debug readout and tests). */
   lastLateralForce: Vec3 = ZERO;
   readonly actions: DashActionState[];
+  override readonly usesDashCost = true;
+  protected override readonly cooldownMeasured = true;
 
   constructor(
     readonly movement: TunedCharacterMovement,
     private readonly fuel: GameplayResource,
-    readonly data: DashData
+    readonly data: DashData,
+    /** `DashCostChannel` (`ASCharacter+0xa58`). */
+    private readonly costChannel = new FloatChannel()
   ) {
     super(data.initialDuration, DASH_COOLDOWN_MEASURED);
     this.actions = data.actions.map((a) => new DashActionState(a, this));
+  }
+
+  /** `UsageFuelCost` through DashCostChannel. */
+  private fuelCost(): number {
+    return this.costChannel.apply(this.data.usageFuelCost);
   }
 
   /** The fuel needed to start a dash (`+0x499`'s threshold). */
@@ -208,7 +222,7 @@ export class DashAbility extends BaseAbility {
     const d = this.data;
     return f32(
       f32(f32(d.minimumDuration) / f32(d.fuelConsumptionDuration)) *
-        f32(d.usageFuelCost)
+        this.fuelCost()
     );
   }
 
@@ -222,7 +236,7 @@ export class DashAbility extends BaseAbility {
       this.applyLateralForce(dt);
       let frac = f32(dt / f32(this.data.fuelConsumptionDuration));
       if (1 <= frac) frac = 1;
-      this.fuel.add(-f32(f32(this.data.usageFuelCost) * frac));
+      this.fuel.add(-f32(this.fuelCost() * frac));
       const empty = this.fuel.value <= 0;
       this.interrupted = this.interruptCheck();
       if (this.interrupted || empty) this.end();

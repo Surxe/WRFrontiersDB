@@ -27,6 +27,12 @@
  *   (100), applied by the next update's `ApplyAccumulatedForces`.
  * - The three values are scaled by the gear's level once at init
  *   (data/repulsor_ability.ts). At level 13: 6801.86 cm/s back, 952.26 up.
+ * - **No talent changes the push.** That init reads the scaler's level table
+ *   (`0x145522f30`), not `GetModifiedPrimaryParameter`, and runs once. A
+ *   boost of the gear's primary parameter (Fast Reflexes, Vanguard) reaches
+ *   the projectile's push on enemies, which the Blueprint sets from the
+ *   modified value, and the secondary one is its damage
+ *   (findings/movement-talents-2027-01-02.md).
  *
  * The ability runs on WRF's base state machine (base_ability.ts) with
  * `InitialDuration` 0 (`USAbility`'s constructor, `0x1452cd2f0`; the
@@ -66,6 +72,7 @@
  * KEY_LAG (2) frames after the press, the key log's.
  */
 import { f32, isZero, sub, vec, type Vec3 } from '../../math/vec';
+import type { AbilityMount } from '../../data/ability_mount';
 import type { RepulsorData } from '../../data/repulsor_ability';
 import type { TunedCharacterMovement } from '../tuned_movement';
 import { BaseAbility } from './base_ability';
@@ -106,9 +113,7 @@ export class RepulsorAbility extends BaseAbility {
   lastImpulse: Vec3 | null = null;
   /** Kickbacks fired since the robot spawned. */
   fired = 0;
-  /** The character's ability-activated delegate (pilot talents' triggers;
-   * rules/pilot_talents.ts). */
-  onActivated: (() => void) | null = null;
+  override readonly mount: AbilityMount;
 
   constructor(
     private readonly movement: TunedCharacterMovement,
@@ -116,6 +121,12 @@ export class RepulsorAbility extends BaseAbility {
   ) {
     // InitialDuration 0 (USAbility constructor); cooldown not applied.
     super(0, 0);
+    this.mount = data.mount;
+  }
+
+  /** `GetModifiedPrimaryParameter`: the projectile's impulse on enemies. */
+  get primaryParameter(): number {
+    return this.channels.primaryParameter.apply(this.data.primaryParameter);
   }
 
   tick(deltaSeconds: number): void {
@@ -146,7 +157,6 @@ export class RepulsorAbility extends BaseAbility {
     );
     this.lastImpulse = impulse;
     this.fired++;
-    this.onActivated?.();
     // USDamageUtils::Push.
     this.movement.setMovementMode('falling');
     if (!isZero(impulse)) this.movement.addImpulse(impulse, false);

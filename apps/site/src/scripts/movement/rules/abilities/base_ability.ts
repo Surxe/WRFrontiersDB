@@ -30,6 +30,8 @@
  * FX, sounds and HUD notifications have no movement effect.
  */
 import { f32 } from '../../math/vec';
+import { CHASSIS_MOUNT, type AbilityMount } from '../../data/ability_mount';
+import { FloatChannel } from '../stat_channel';
 
 export type AbilityState = 'inactive' | 'idle' | 'cast' | 'active';
 
@@ -46,6 +48,23 @@ const TRANSITIONS: TransitionTable = {
   active: { 8: 'inactive', 9: 'inactive' },
 };
 
+/** `USAbility`'s own stat channels (`+0x250` to `+0x278`). Pilot talents
+ * write the cooldown and the two parameters; nothing ported writes the
+ * others. `GenericAbilityChannel` (`+0x260`) has no reader here. */
+export class AbilityChannels {
+  /** `CooldownChannel`: a cooldown's length as it starts (`0x145300730`). */
+  readonly cooldown = new FloatChannel();
+  /** `CooldownSpeedChannel`: the time a cooldown loses per update. */
+  readonly cooldownSpeed = new FloatChannel();
+  /** `InitialDurationChannel`: the active state's length. */
+  readonly initialDuration = new FloatChannel();
+  /** `PrimaryParameterChannel` (`GetModifiedPrimaryParameter`
+   * `0x1452e43c0`). */
+  readonly primaryParameter = new FloatChannel();
+  /** `SecondaryParameterChannel` (`0x1452e43e0`). */
+  readonly secondaryParameter = new FloatChannel();
+}
+
 export abstract class BaseAbility {
   state: AbilityState = 'inactive';
   /** The activation input flag (`+0x290`); Inactive's entry clears it. */
@@ -54,6 +73,18 @@ export abstract class BaseAbility {
   remaining = 0;
   /** Cooldown left, s (`+0x3a4`, float). */
   cooldownRemaining = 0;
+  /** The whole length of the last cooldown started, s (`+0x3b0`). */
+  cooldownDuration = 0;
+  readonly channels = new AbilityChannels();
+  /** Its placement and its module's tags; a gear passes its own. */
+  readonly mount: AbilityMount = CHASSIS_MOUNT;
+  /** Its fuel use runs through the character's DashCostChannel: the dash,
+   * the Vault and the burst (and `SHandbrakeAbility`, not ported). They
+   * are the four classes Free acceleration listens to (`0x145554d00`). */
+  readonly usesDashCost: boolean = false;
+  /** `cooldown` was measured in the game as it runs there, so the cooldown
+   * channel does not act on it again. */
+  protected readonly cooldownMeasured: boolean = false;
   /** The ability is blocked (interface `+0x30` slot `+0x20`); the spawn
    * lock blocks every ability (robot_character.ts). */
   blocked = false;
@@ -66,11 +97,15 @@ export abstract class BaseAbility {
    * (mesh_pose/legs/robot_legs.ts). */
   onStarted: (() => void) | null = null;
   onEnded: (() => void) | null = null;
+  /** `OnActivated` (`+0xb0`), and the character's ability-activated
+   * delegate (`+0x1398`), which follows it in the same entry
+   * (`0x1452cefe0`): the pilot talents listen. */
+  onActivated: (() => void) | null = null;
 
   constructor(
-    /** `InitialDuration` through `InitialDurationChannel` (pass-through). */
+    /** `InitialDuration`, before `InitialDurationChannel`. */
     readonly initialDuration: number,
-    /** `Cooldown` through `CooldownChannel` (pass-through). */
+    /** `Cooldown`, before `CooldownChannel`. */
     readonly cooldown: number
   ) {}
 
@@ -116,7 +151,7 @@ export abstract class BaseAbility {
 
   /** Time since the active state started, s (`0x1452e7e80`). */
   elapsed(): number {
-    const duration = f32(this.initialDuration);
+    const duration = this.channels.initialDuration.apply(this.initialDuration);
     return duration > 0 ? f32(duration - this.remaining) : duration;
   }
 
@@ -137,6 +172,29 @@ export abstract class BaseAbility {
       this.fire(4);
   }
 
+  /** Start the cooldown (`0x145300730`). */
+  protected startCooldown(seconds: number): void {
+    this.cooldownDuration = this.cooldownMeasured
+      ? f32(seconds)
+      : this.channels.cooldown.apply(seconds);
+    this.cooldownRemaining = this.cooldownDuration;
+  }
+
+  /** `GetCooldownDuration` (`0x1452e2750`): 0 when none was started. */
+  currentCooldownDuration(): number {
+    if (this.cooldownDuration > 0) return this.cooldownDuration;
+    if (!(this.cooldownRemaining > 0)) return 0;
+    const own = this.channels.cooldown.apply(this.cooldown);
+    return Math.max(this.cooldownRemaining, own);
+  }
+
+  /** `AddRemainingCooldownTime` (`0x1452d0510`): at 0 or less the ability
+   * is ready at once (event 1). */
+  addRemainingCooldown(seconds: number): void {
+    this.cooldownRemaining = f32(this.cooldownRemaining + f32(seconds));
+    if (this.cooldownRemaining <= 0) this.fire(1);
+  }
+
   /** End the ability (vtable `+0x330`, `0x1452deff0`): event 8. */
   end(): void {
     this.fire(8);
@@ -149,6 +207,7 @@ export abstract class BaseAbility {
     this.activationHeld = false;
     this.remaining = 0;
     this.cooldownRemaining = 0;
+    this.cooldownDuration = 0;
     this.queue.length = 0;
   }
 
@@ -186,13 +245,16 @@ export abstract class BaseAbility {
         this.beforeActiveEnter();
         this.doActivate();
         this.onStarted?.();
+        this.onActivated?.();
         // 0x145300a80: the active time; 0 or less ends at once.
-        this.remaining = f32(this.initialDuration);
+        this.remaining = this.channels.initialDuration.apply(
+          this.initialDuration
+        );
         if (this.remaining <= 0) this.end();
         // CooldownPolicy 0: the cooldown starts now (0x145300730; its
         // event 2 has no transition from Active).
         this.fire(2);
-        this.cooldownRemaining = f32(this.cooldown);
+        this.startCooldown(this.cooldown);
         this.onActiveStateStarted();
         return;
     }
@@ -230,7 +292,7 @@ export abstract class BaseAbility {
   }
 
   /** Every state's shared tick (`0x145301ea0`): the active time, then the
-   * cooldown through `CooldownSpeedChannel` (pass-through). */
+   * cooldown through `CooldownSpeedChannel`. */
   private commonTick(dt: number): void {
     if (this.remaining > 0) {
       let left = f32(this.remaining - dt);
@@ -239,6 +301,8 @@ export abstract class BaseAbility {
       if (left <= 0) this.end();
     }
     if (this.cooldownRemaining > 0)
-      this.cooldownRemaining = f32(this.cooldownRemaining - dt);
+      this.cooldownRemaining = f32(
+        this.cooldownRemaining - this.channels.cooldownSpeed.apply(dt)
+      );
   }
 }

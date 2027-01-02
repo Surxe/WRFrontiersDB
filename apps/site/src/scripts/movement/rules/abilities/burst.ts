@@ -21,6 +21,7 @@
 import { f32 } from '../../math/vec';
 import type { BurstData } from '../../data/burst_ability';
 import type { GameplayResource } from '../fuel';
+import { FloatChannel } from '../stat_channel';
 import type { TunedCharacterMovement } from '../tuned_movement';
 import { BaseAbility, type TransitionTable } from './base_ability';
 
@@ -38,10 +39,14 @@ const TRANSITIONS: TransitionTable = {
 };
 
 export class ThrottleBurst extends BaseAbility {
+  override readonly usesDashCost = true;
+
   constructor(
     readonly movement: TunedCharacterMovement,
     private readonly fuel: GameplayResource,
-    readonly data: BurstData
+    readonly data: BurstData,
+    /** `DashCostChannel` (`ASCharacter+0xa58`). */
+    private readonly costChannel = new FloatChannel()
   ) {
     // InitialDuration is 0 and not stored: it only fires event 8 (no
     // transition here). `Cooldown` is not stored either (0); the cooldown
@@ -65,8 +70,9 @@ export class ThrottleBurst extends BaseAbility {
       this.fire(6);
       return;
     }
-    // DashCostChannel (`ASCharacter+0xa58`) passes the rate through.
-    const drain = f32(f32(this.data.fuelUsagePerSecond) * dt);
+    const drain = f32(
+      this.costChannel.apply(this.data.fuelUsagePerSecond) * dt
+    );
     this.fuel.add(-Math.max(0, Math.min(this.fuel.value, drain)));
   }
 
@@ -110,7 +116,7 @@ export class ThrottleBurst extends BaseAbility {
     super.onActiveStateEnded();
     this.release();
     // 0x145300730: Inactive waits for it.
-    this.cooldownRemaining = f32(this.data.reactivationCooldown);
+    this.startCooldown(this.data.reactivationCooldown);
   }
 
   /** The end helpers (`0x145331990`, `0x145331bb0`, `0x145534220`). */
